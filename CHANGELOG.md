@@ -2,6 +2,33 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.2.1 (web page) - 2026-12-23
+
+Fixes from a check of the math engine. Rolls and win odds were already right and are unchanged.
+Some of the provider's rules are not published (mostly rounding in the last decimal), so DiceLabs follows
+them as closely as can be checked, but not every detail is confirmed yet.
+
+### Fixed
+- Payouts now round exact halves up. At 70.4% win chance the payout was shown and paid as
+  1.4062x and is now 1.4063x; this was the only win chance affected. About 4 in 10,000 winning
+  bets were also off by 0.00000001; the payout is now rounded first and the bet taken off after.
+- The suggested stop on loss was too high for strategies that raise the bet after losses. With
+  Martingale, a balance of 100 and a bet of 1, it suggested about 18 to stay under 20%, but a run
+  of losses goes 1, 3, 7, 15 and then 31 lost. The suggestion now follows a run of straight losses
+  bet by bet (15 in that example), shows the bets in that run, and points to a the provider condition such
+  as "On Streak greater than 3 Losses > Reset bet amount" for keeping the bets smaller.
+- The strategy builder no longer calls a single bet "proven to be the most reliable". Splitting
+  the stop into a few smaller bets can do slightly better; every option still loses money on
+  average.
+- A percentage with more than 2 decimals, such as 33.333%, is now shown and exported as it is
+  played instead of rounded to 33.33%.
+
+### Added
+- The Strategy lab warns when the bet is below 0.000001, because at that size every payout is
+  rounded to a whole 0.00000001 and the results are skewed.
+- tests/engine_accuracy_test.js: checks every payout, 200,000 winning bets and 1,800 rolls against
+  separate whole-number and HMAC-SHA256 calculations, and checks the stop on loss advice.
+
 ## 1.2.0 (web page) - 2026-12-23
 
 ### Changed

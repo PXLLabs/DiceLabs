@@ -146,7 +146,8 @@ kinds of block. When a block is minimized, DiceLabs and the provider show it on 
   On Streak greater than 3 Wins > Reset bet amount
   On Every 1 Wins > Add to bet amount 0.00000001
   On Loss Greater than or equal to 20.00000000 > Stop autobet
-Percents and win chances show with 2 decimals and a % sign; amounts show with 8 decimals.
+Percents and win chances show with 2 decimals and a % sign (a percent with more decimals, such
+as 33.333%, shows all of them); amounts show with 8 decimals.
 Conditions run from top to bottom. When you explain a strategy to the person, use these words so
 they can type it into the provider box by box. DiceLabs' Export to Provider gives the same lines.
 

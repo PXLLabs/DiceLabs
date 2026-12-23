@@ -140,10 +140,14 @@
 
   // ---------- Game rules ----------
   var HOUSE = 99, CHANCE_MIN = 2, CHANCE_MAX = 98;   // The provider's own limits: 2% (49.5x) to 98% (1.0102x)
-  function r8(x) { return Math.round(x * 1e8) / 1e8; }
-  function r2(x) { return Math.round(x * 100) / 100; }
+  // Round half up, as you would by hand. A computer stores some exact halves a hair too low
+  // (99 / 70.4 x 10,000 comes out as 14062.499999999998, not 14062.5), so they would round down.
+  // The nudge, a few parts in 10^16, only moves those.
+  function halfUp(y) { return Math.round(y + Math.abs(y) * 4.5e-16); }
+  function r8(x) { return halfUp(x * 1e8) / 1e8; }
+  function r2(x) { return halfUp(x * 100) / 100; }
   function clampChance(c) { return Math.min(CHANCE_MAX, Math.max(CHANCE_MIN, r2(c))); }
-  function multiplierFor(chance) { return Math.round((HOUSE / clampChance(chance)) * 10000) / 10000; }
+  function multiplierFor(chance) { return halfUp((HOUSE / clampChance(chance)) * 10000) / 10000; }
   function targetFor(chance, dir) { var c = clampChance(chance); return dir === 'under' ? c : r2(100 - c); }
   // Compare in integer outcome space: rollInt vs target*100, both exact integers.
   function isWin(roll, target, dir) {
@@ -226,8 +230,10 @@
   }
   function actionValueText(kind, v) {
     v = +v || 0;
-    return kind === 'pct' ? v.toFixed(2) + '%' : kind === 'amount' ? v.toFixed(8)
-      : kind === 'chance' ? clampChance(v).toFixed(2) + '%' : kind === 'points' ? v.toFixed(2) + '%' : '';
+    // two decimals as the provider shows, or every decimal the value has, so what you read is what is played
+    var t = v.toFixed(2), full = (+t === v ? t : String(r8(v))) + '%';
+    return kind === 'pct' ? full : kind === 'amount' ? v.toFixed(8)
+      : kind === 'chance' ? clampChance(v).toFixed(2) + '%' : kind === 'points' ? full : '';
   }
   // A condition in the provider's words, as the provider shows a minimized condition block:
   // "On Every 1 Losses > Increase bet amount 100.00%". null for anything the provider does not have.
@@ -333,7 +339,7 @@
 
   function settle(s, win, record) {
     var cfg = s.cfg, mult = multiplierFor(s.chance);
-    var profit = r8((win ? s.bet * mult : 0) - s.bet);
+    var profit = r8((win ? r8(s.bet * mult) : 0) - s.bet);   // round the payout, then take off the wager
     if (s.bet > s.maxBet) s.maxBet = s.bet;
     s.balance = r8(s.balance + profit); s.net = r8(s.net + profit); s.wagered = r8(s.wagered + s.bet);
     s.bets++;

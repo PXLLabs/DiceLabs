@@ -355,7 +355,7 @@
 
     var FAMILIES = [
       { id: 'single', name: 'One bet',
-        about: 'A single bet of your whole stop-loss at the win chance that pays your target. Proven to be the most reliable way to reach a target before a stop.',
+        about: 'A single bet of your whole stop-loss at the win chance that pays your target. The simplest way to reach a target before a stop, and within about one point of what fair odds would give.',
         params: [],
         build: function (a) {
           return base(a, a.L, { chance: chanceFor((a.L + a.G) / a.L), stopProfit: 0, maxBets: 1 });
@@ -1232,7 +1232,7 @@
       if (!board.length) { optOut.appendChild(el('div', { cls: 'bstatus', text: 'No strategy within your limits yet.' })); return; }
       var fair = B.fairCeiling(g), best = board[0].r.pTarget, a = B.goalAmounts(g);
       optOut.appendChild(el('div', { cls: 'bnote', text: 'Best found: ' + pct(best) + ' chance of reaching +' + amt(a.G) + ' before losing ' + amt(a.L) +
-        '. Without the house edge the ceiling would be ' + pct(fair) + '; the ' + (100 * (fair - best)).toFixed(2) + ' point gap is the edge, and no setting can close it. Every result here still loses money on average (see Average result).' }));
+        '. Without the house edge the ceiling would be ' + pct(fair) + '; the ' + (100 * (fair - best)).toFixed(2) + ' point gap comes from the edge. Splitting the stop into several smaller bets can narrow it a little, but no setting can close it. Every result here still loses money on average (see Average result).' }));
       var tb = el('tbody');
       board.forEach(function (x, i) {
         tb.appendChild(el('tr', null, [
@@ -1463,11 +1463,11 @@
     condBal = bal; condBase = base;
     $('sp').readOnly = spm > 0; $('sl').readOnly = slp > 0;
     if (spm > 0) $('sp').value = r8s(base * spm);
-    if (slp > 0) $('sl').value = r8s(Math.max(0, bal*slp/100 - biggestBet()));
+    if (slp > 0) $('sl').value = r8s(safeStop(Math.max(0, bal*slp/100)).stop);
     var bits = [];
     if (mode !== 'fixed') bits.push('Bet is <strong>' + fmt(base) + '</strong>, recomputed whenever you change the balance.');
     if (spm > 0) bits.push('Stop on profit <strong>' + fmt(+$('sp').value) + '</strong>.');
-    if (slp > 0) bits.push('Stop on loss <strong>' + fmt(+$('sl').value) + '</strong> (' + slp + '% of balance minus the largest bet).');
+    if (slp > 0) bits.push('Stop on loss <strong>' + fmt(+$('sl').value) + '</strong>, so a run of straight losses ends at or under ' + slp + '% of balance.');
     if (rescaled) bits.push('Rescaled <strong>' + rescaled + '</strong> condition value' + (rescaled===1?'':'s') + ' to the new balance.');
     if (!bits.length) bits.push('Everything is set manually. Pick a divisor or percent to have the bet follow the balance.');
     $('sizeHint').innerHTML = bits.join(' ');
@@ -1480,18 +1480,38 @@
              maxBets:+$('maxb').value||0, maxBetCap:+$('cap').value||0,
              stopOnAnyWin:$('anyWin').checked };
   }
-  function biggestBet(){ return biggestBetFor(conds, +$('base').value||0, +$('cap').value||0); }
-  function biggestBetFor(conds, base, cap){
-    var m = 1;
-    conds.forEach(function(c){
-      if (c.enabled === false) return;
-      if (c.action === 'increaseBet') m *= (1 + (+c.value||0)/100);
-    });
-    var big = base * Math.pow(m, 1) ;
-    // assume a ladder can stack up to 4 steps before a reset in most presets
-    var stack = base; conds.forEach(function(c){ if(c.enabled!==false && c.action==='increaseBet') stack *= (1+(+c.value||0)/100); });
-    big = Math.max(big, stack);
-    return cap > 0 ? Math.min(big, cap) : big;
+  // A run of straight losses, played by the engine with these conditions: the bet placed each time
+  // and the total lost after it. For strategies that raise the bet after losses this is the worst run,
+  // so a stop on loss set at one of these totals ends that run exactly there.
+  function lossRun(list, base, cap, bal, chance, dir, upTo){
+    // the balance is left out (set very high) so the run shows what the conditions do, not when money runs out
+    var cfg = { base: base, chance: E.clampChance(chance||49.5), dir: dir === 'over' ? 'over' : 'under', balance: 1e15,
+                conditions: cleanConds(list), stopProfit: 0, stopLoss: 0, maxBets: 0, maxBetCap: cap > 0 ? cap : 0, stopOnAnyWin: false };
+    var s = E.newSession(cfg), bets = [], lost = [], flat = 0, i;
+    for (i = 0; i < 5000 && !s.stopped && s.bet > 0; i++) {
+      bets.push(s.bet); E.settle(s, false, null); lost.push(-s.net);
+      if (-s.net > upTo + 1e-9) break;
+      flat = (bets.length > 1 && bets[bets.length-1] === bets[bets.length-2]) ? flat + 1 : 0;
+      if (flat >= 200) break;   // the bet has settled at one size; the rest of the run is that bet again and again
+    }
+    return { bets: bets, lost: lost, ended: s.stopped, flatBet: flat >= 200 ? bets[bets.length-1] : 0 };
+  }
+  // The stop on loss that keeps a run of straight losses at or under upTo: the largest total lost
+  // that run reaches without passing upTo (0 when even the first bet passes it).
+  function safeStopFor(list, base, cap, bal, chance, dir, upTo){
+    var r = lossRun(list, base, cap, bal, chance, dir, upTo), stop = 0, i;
+    for (i = 0; i < r.lost.length; i++) if (r.lost[i] <= upTo + 1e-9) stop = Math.max(stop, r.lost[i]);
+    if (r.flatBet > 0 && r.lost.length && r.lost[r.lost.length-1] <= upTo)
+      stop = r.lost[r.lost.length-1] + Math.floor((upTo - r.lost[r.lost.length-1]) / r.flatBet + 1e-9) * r.flatBet;
+    return { stop: +r8s(stop), run: r };
+  }
+  function safeStop(upTo){
+    return safeStopFor(conds, +$('base').value||0, +$('cap').value||0, +$('bal').value||0, +$('chance').value, $('dir').value, upTo);
+  }
+  // A losing-streak reset is how the provider limits how far the bet can climb (The provider has no bet cap).
+  function hasLossReset(list){
+    return list.some(function(c){ return c.enabled !== false && c.on === 'losses' && c.action === 'resetBet' &&
+      ['streakGreater','firstStreak','everyStreak','every'].indexOf(c.trigger) >= 0 && !(c.trigger === 'every' && (+c.n||1) === 1); });
   }
   function refresh(){
     var ch = E.clampChance(+$('chance').value||33), m = E.multiplierFor(ch);
@@ -1499,7 +1519,7 @@
     $('payline').innerHTML = 'Payout <strong>' + m.toFixed(4) + 'x</strong> &middot; target ' +
       (($('dir').value==='under') ? 'Under ' : 'Over ') + E.targetFor(ch, $('dir').value).toFixed(2);
     if ($('sizeMode')) applySizing();
-    var b = +$('bal').value||0, big = biggestBet();
+    var b = +$('bal').value||0;
     var tgt = E.targetFor(ch, $('dir').value), pct = tgt;
     $('roMult').innerHTML = m.toFixed(4) + '&times;';
     $('roDirK').textContent = $('dir').value === 'under' ? 'Roll Under' : 'Roll Over';
@@ -1513,10 +1533,19 @@
       $('fWin').style.left = pct + '%'; $('fWin').style.width = (100-pct) + '%';
     }
     $('knob').style.left = pct + '%';
-    $('slhint').innerHTML = 'A stop is checked after the bet settles, so it can be overshot by one bet. ' +
-      'Largest bet your strategy reaches: <strong>' + fmt(big) + '</strong>. ' +
-      'To keep one session under ' + riskPct() + '% of balance, set stop on loss to about <strong>' +
-      fmt(Math.max(0, riskPct()/100*b - big)) + '</strong>.';
+    var R = Math.max(0, riskPct()/100*b), ss = safeStop(R), rb = ss.run.bets, grows = rb.length > 1 && rb[rb.length-1] > rb[0] + 1e-12;
+    var hint = 'A stop on loss is checked after each bet, so the last bet can take you past it. ';
+    if (!(R > 0)) hint += 'Set a percentage above 0 to get a suggested stop.';
+    else if (!(ss.stop > 0)) hint += 'Your first bet alone loses more than ' + riskPct() + '% of balance, so no stop on loss can keep a session under it.';
+    else {
+      var same = rb.every(function(x){ return x === rb[0]; });
+      hint += (same ? 'If every bet loses, your bet stays at <strong>' + fmt(rb[0]) + '</strong>. '
+        : 'If every bet loses, your bets go <strong>' + rb.slice(0, 6).map(function(x){ return fmt(x); }).join(', ') + '</strong>' + (rb.length > 6 ? ' and so on' : '') + '. ') +
+        'To keep that run under ' + riskPct() + '% of balance, set stop on loss to about <strong>' + fmt(ss.stop) + '</strong>.';
+      if (grows) hint += ' Bets that rise after losses are why a session can lose more than the stop on loss looks like it allows.' +
+        (hasLossReset(conds) ? '' : ' To keep them smaller, you can add a condition such as On Streak greater than 3 Losses &gt; Reset bet amount.');
+    }
+    $('slhint').innerHTML = hint;
   }
 
   function newSession(){
@@ -1824,7 +1853,7 @@
   $('riskPct').onchange = function(){ this.value = riskPct(); refresh(); };
   $('risk20').onclick = function(){
     var p = riskPct(); $('riskPct').value = p;
-    $('sl').value = Math.max(0, (p/100*(+$('bal').value||0) - biggestBet())).toFixed(8).replace(/0+$/,'').replace(/\.$/,'');
+    $('sl').value = r8s(safeStop(Math.max(0, p/100*(+$('bal').value||0))).stop);
     refresh(); if (S && S.bets===0) newSession();
   };
   $('addCond').onclick = function(){ DiceCondBlocks.add(conds, { open: condOpen }); markCondScale(); drawConds(); refresh(); };
@@ -2435,6 +2464,7 @@
       var strip = function(n){ return n.replace('\u25b6 ',''); };
       $('labMsg').className='banner show info';
       $('labMsg').innerHTML = (stopped ? 'Stopped: ' + rows.length + ' of ' + list.length + ' strategies ran. ' : '') +
+        (base.base < 0.000001 ? 'Your bet is so small that every payout is rounded to a whole 0.00000001, which skews these results. Use a base bet of 0.000001 or more. ' : '') +
         'Rolled ' + rows.reduce(function(t, x){ return t + x.r.bets; }, 0).toLocaleString('en-US') + ' real bets: ' + N.toLocaleString('en-US') + ' sessions per strategy' +
         (capped ? ', the most that keeps one run to about half a minute' : '') + '. Expected edge and the two loss columns are calculated from the odds of the bets played; the rest is what the dice did.<br>' +
         'Cheapest <em>per session</em>: <strong>'+esc(strip(bySess.name))+'</strong> ('+fmt(bySess.lossSession)+
@@ -2483,7 +2513,7 @@
     if (sz.spMult > 0) sp = +r8s(base * sz.spMult);
     else if (spOv !== null && spOv !== undefined && spOv !== '') sp = Math.max(0, +spOv || 0);
     else if (!st.builtin && st.sp > 0) sp = mode !== 'fixed' ? +r8s((st.sp / st.refBal) * bal) : st.sp;
-    if (sz.slPct > 0) sl = +r8s(Math.max(0, bal * sz.slPct / 100 - biggestBetFor(list, base, cap)));
+    if (sz.slPct > 0) sl = safeStopFor(list, base, cap, bal, st.chance != null ? st.chance : +$('chance').value, st.dir || $('dir').value, bal * sz.slPct / 100).stop;
     else if (slOv !== null && slOv !== undefined && slOv !== '') sl = Math.max(0, +slOv || 0);
     else if (!st.builtin && st.sl > 0) sl = mode !== 'fixed' ? +r8s((st.sl / st.refBal) * bal) : st.sl;
     return { mode: mode, rebase: sz.rebase !== undefined ? !!sz.rebase : !!sz.spMult,

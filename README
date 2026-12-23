@@ -93,6 +93,7 @@ Privacy and security
     shown as plain text, with limits on size so a bad file cannot hang
     the page.
   - The page refuses to run inside another site's frame.
+  - To report a security problem, see SECURITY.md.
 
 
 What is in this repository
@@ -104,6 +105,7 @@ What is in this repository
   windows/      Windows app source (C#/.NET 8, WebView2)
   tests/        headless tests of the page, the import and the AI guide
   CHANGELOG.md  what changed in each version
+  SECURITY.md   supported versions and how to report a security problem
 
 Ready-made Mac and Windows downloads are not offered for now. The app
 sources stay here for anyone who wants to build them.

@@ -158,7 +158,7 @@ they can type it into the provider's editor box by box. DiceLabs' Export to Prov
 1. Each bet rolls a number from 0.00 to 100.00 (10,001 equally likely outcomes, provably fair
    HMAC-SHA256). With "under" the bet wins when the roll is below the win chance; with "over"
    it wins when the roll is above 100 minus the win chance.
-2. The payout multiplier is 99 / win chance, rounded to 4 decimal places (49.5% pays 2.0000x).
+2. The payout multiplier is 99 / win chance, rounded to 4 decimal places (49.5% pays 2.0000x; 98% pays the lowest, 1.0102x, and 0.01% the highest, 9900x).
    A win adds bet x (multiplier - 1); a loss takes off the bet. Payouts, profit and balance keep
    every decimal and are rounded to 8 only when shown.
 3. After each bet DiceLabs updates the balance, profit, totals and streaks, then checks every

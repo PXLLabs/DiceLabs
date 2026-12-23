@@ -156,6 +156,10 @@
   }
   function clampChance(c) { return Math.min(CHANCE_MAX, Math.max(CHANCE_MIN, r2(c))); }
   function multiplierFor(chance) { return halfUp((HOUSE / clampChance(chance)) * 10000) / 10000; }
+  // The win chance that pays closest to a typed multiplier (1.0102x is 98%, 9900x is 0.01%)
+  function chanceForMultiplier(m) { return clampChance(HOUSE / m); }
+  // 'Minimum is ...' or 'Maximum is ...' for a value outside the limits, '' when it is allowed
+  function limitText(v, min, max, unit) { return !(v >= min) ? 'Minimum is ' + min + (unit || '') : v > max ? 'Maximum is ' + max + (unit || '') : ''; }
   function targetFor(chance, dir) { var c = clampChance(chance); return dir === 'under' ? c : r2(100 - c); }
   // Compare in integer outcome space: rollInt vs target*100, both exact integers.
   function isWin(roll, target, dir) {
@@ -674,7 +678,7 @@
 
   var api = { makeRoller:makeRoller, seededJob:seededJob, MENUS:MENUS, condText:condText, providerForm:providerForm, FLIP:FLIP, sha256Hex:sha256Hex, hmacSha256Hex:function(k,m){ return hex(hmacSha256(k,m)); },
     generateFloats:generateFloats, diceRoll:diceRoll, FIRST_NONCE:FIRST_NONCE, multiplierFor:multiplierFor, targetFor:targetFor,
-    isWin:isWin, winOutcomes:winOutcomes, rtp:rtp, clampChance:clampChance,
+    isWin:isWin, winOutcomes:winOutcomes, rtp:rtp, clampChance:clampChance, chanceForMultiplier:chanceForMultiplier, limitText:limitText,
     newSession:newSession, settle:settle, playBet:playBet, simulate:simulate, randomHex:randomHex,
     providerSheet:providerSheet, parseImport:parseImport, toImportFormat:toImportFormat, IMPORT:IMPORT, TRIGGERS:TRIGGERS, ACTIONS:ACTIONS, PRESETS:PRESETS, LEVEL:LEVEL, NOT_ON_PROVIDER:NOT_ON_PROVIDER, CHANCE_MIN:CHANCE_MIN, CHANCE_MAX:CHANCE_MAX, r8:r8,
     CHANCE_MIN:CHANCE_MIN, CHANCE_MAX:CHANCE_MAX };

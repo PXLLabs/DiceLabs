@@ -2,6 +2,23 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.2.5 (web page) - 2026-12-23
+
+### Added
+- Multiplier and Roll Under / Roll Over boxes beside the win chance. Changing one updates the others.
+  The multiplier goes from 1.0102x (98%) to 9900x (0.01%).
+
+### Changed
+- A win chance, multiplier, roll target or Set win chance value outside the limits is kept as typed,
+  with "Minimum is" or "Maximum is" under the box. Betting, saving, exporting, the strategy comparison
+  and side by side runs of the setup on screen wait until it is changed. Before, the value was moved
+  to the limit.
+- Import refuses a win chance of 0 or below, and text. Before, it used the one on screen.
+- The starting win chance in Settings can go down to 0.01%.
+
+### Tests
+- New: tests/limit_boxes_test.js.
+
 ## 1.2.4 (web page) - 2026-12-23
 
 ### Changed

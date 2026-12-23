@@ -157,6 +157,9 @@
   .readout .ro{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
   .readout .ro .k{font-size:10.5px;color:var(--dim);margin-bottom:2px}
   .readout .ro .v{font-family:var(--mono);font-size:14px}
+  .lim{color:var(--lose);font-size:12px;margin-top:3px}
+  .lim:empty{display:none}
+  input.badlim{border-color:var(--lose)}
   .lastroll{position:absolute;top:-34px;transform:translateX(-50%);background:var(--panel2);
     border:1px solid var(--line2);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px;
     white-space:nowrap}
@@ -282,7 +285,12 @@
         <div class="f">
           <label>Win chance % <span id="chLab" class="mut"></span></label>
           <input id="chance" type="number" step="0.01" min="0.01" max="98" value="33">
-          <input id="chSlider" type="range" min="1" max="9800" value="3300" style="margin-top:5px">
+          <div class="lim" id="chanceErr" role="alert"></div>
+          <input id="chSlider" type="range" min="1" max="9800" value="3300" style="margin-top:5px" aria-label="Win chance slider">
+        </div>
+        <div class="row">
+          <div><label for="mult">Multiplier</label><input id="mult" type="number" step="0.0001" min="1.0102" max="9900"><div class="lim" id="multErr" role="alert"></div></div>
+          <div><label for="target" id="targetLab">Roll Under</label><input id="target" type="number" step="0.01" min="0.01" max="98"><div class="lim" id="targetErr" role="alert"></div></div>
         </div>
         <div class="f"><label>Start direction</label>
           <select id="dir"><option value="under">Roll Under</option><option value="over">Roll Over</option></select>

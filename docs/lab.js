@@ -77,7 +77,7 @@
         bx.appendChild(on);
         // Do row
         bx.appendChild(mk('div', 'cb-lab', 'Do'));
-        var dorow = mk('div', 'cb-do'), aS = sel(E.MENUS.action, c.action, 'Action');
+        var after = null, dorow = mk('div', 'cb-do'), aS = sel(E.MENUS.action, c.action, 'Action');
         aS.addEventListener('change', function () {
           var was = actOf(c.action), now = actOf(aS.value), key = lvl ? 'amount' : 'value';
           c.action = aS.value;
@@ -92,19 +92,24 @@
           vI.step = act[3] === 'amount' ? '0.00000001' : '0.01';
           if (act[3] === 'amount' || act[3] === 'pct' || act[3] === 'points') vI.min = '0';
           if (act[3] === 'chance') { vI.min = String(E.CHANCE_MIN); vI.max = String(E.CHANCE_MAX); }
-          vI.value = act[3] === 'amount' ? (+c[key] || 0).toFixed(8) : (+c[key] || 0).toFixed(2);
-          vI.addEventListener('input', function () { c[key] = +vI.value || 0; changed('actionValue', c); });
+          // a win chance outside the limits stays as typed, with a message, and betting is off until it is changed
+          var isCh = act[3] === 'chance', lim = mk('div', 'lim'), out = function () { return isCh ? E.limitText(+c[key] || 0, E.CHANCE_MIN, E.CHANCE_MAX, '%') : ''; };
+          var show = function () { vI.value = act[3] === 'amount' ? (+c[key] || 0).toFixed(8) : out() ? String(+c[key] || 0) : (+c[key] || 0).toFixed(2); };
+          var mark = function () { lim.textContent = out(); vI.classList.toggle('badlim', !!lim.textContent); };
+          lim.setAttribute('role', 'alert'); show(); mark();
+          vI.addEventListener('input', function () { c[key] = +vI.value || 0; mark(); changed('actionValue', c); });
           vI.addEventListener('change', function () {
-            if (act[3] === 'chance') c[key] = E.clampChance(+c[key] || 0);
-            else c[key] = Math.max(0, +c[key] || 0);
-            vI.value = act[3] === 'amount' ? (+c[key] || 0).toFixed(8) : (+c[key] || 0).toFixed(2);
-            changed('actionValue', c);
+            if (!isCh) c[key] = Math.max(0, +c[key] || 0);
+            else if (!out()) c[key] = E.clampChance(c[key]);
+            show(); mark(); changed('actionValue', c);
           });
           wrap.appendChild(vI);
           if (act[3] !== 'amount') wrap.appendChild(mk('span', 'cb-unit', '%'));
           dorow.appendChild(wrap);
+          if (isCh) after = lim;
         } else dorow.appendChild(mk('div'));
         bx.appendChild(dorow);
+        if (after) bx.appendChild(after);
         var btns = mk('div', 'cb-btns');
         if (c.enabled === false) {
           var onB = mk('button', '', 'Turn on'); onB.type = 'button';
@@ -1330,7 +1335,7 @@
   var SET_RULES = {
     theme: ['slate', 'classic', 'light', 'contrast'], decimals: ['auto', '2', '4', '6', '8'],
     launch: ['zero', 'last'], launchDir: ['under', 'over'],
-    fontSize: [11, 18], launchChance: [2, 98], speed: [0, 5000], burst: [1, 1000], turboN: [10, 1000000], histRows: [20, 5000],
+    fontSize: [11, 18], launchChance: [E.CHANCE_MIN, E.CHANCE_MAX], speed: [0, 5000], burst: [1, 1000], turboN: [10, 1000000], histRows: [20, 5000],
     'chart.yValue': ['balance', 'profit'], 'chart.yMode': ['auto', 'zero', 'centre'], 'chart.window': [[0, 100, 500, 2000]],
     'chart.lineStyle': ['straight', 'step'], 'chart.startDash': ['dashed', 'dotted', 'solid'], 'chart.dots': ['auto', 'always', 'never'],
     'chart.height': [100, 600], 'chart.gridN': [1, 12], 'chart.lineW': [0.5, 8], 'chart.areaOp': [2, 100], 'chart.dotMax': [10, 5000],
@@ -1470,8 +1475,57 @@
     $('sizeHint').innerHTML = bits.join(' ');
   }
 
+  // ---- Win chance, multiplier and roll target: three ways to set the same thing, all held to the provider's
+  // limits. A value outside them stays as typed with "Minimum is" or "Maximum is" under the box, and
+  // betting is off until it is changed. Meanwhile the last allowed win chance is used for what is shown.
+  var goodCh = 33, badBox = '';   // badBox: which of the three boxes holds a value that isn't allowed
+  function limitsOf(id){
+    if (id === 'mult') return [E.multiplierFor(E.CHANCE_MAX), E.multiplierFor(E.CHANCE_MIN), '\u00d7'];
+    if (id === 'chance' || $('dir').value === 'under') return [E.CHANCE_MIN, E.CHANCE_MAX, id === 'chance' ? '%' : ''];
+    return [E.targetFor(E.CHANCE_MAX, 'over'), E.targetFor(E.CHANCE_MIN, 'over'), ''];
+  }
+  function boxError(id){
+    var L = limitsOf(id), v = $(id).value.trim();
+    return E.limitText(v === '' ? NaN : +v, L[0], L[1], L[2]);
+  }
+  function chanceNow(){
+    if (!badBox && !boxError('chance')) goodCh = E.clampChance(+$('chance').value);
+    return goodCh;
+  }
+  function setBadBox(id){
+    badBox = id || '';
+    ['chance','mult','target'].forEach(function(k){
+      $(k + 'Err').textContent = k === badBox ? boxError(k) : '';
+      $(k).classList.toggle('badlim', k === badBox);
+    });
+  }
+  // puts an allowed win chance in every box; the box being typed in is left alone
+  function putChance(ch, from){
+    goodCh = E.clampChance(ch); setBadBox('');
+    if (from !== 'chance') $('chance').value = from ? goodCh.toFixed(2) : goodCh;
+    if (from !== 'chSlider') $('chSlider').value = Math.round(goodCh * 100);
+    if (from !== 'mult') $('mult').value = E.multiplierFor(goodCh).toFixed(4);
+    if (from !== 'target') $('target').value = E.targetFor(goodCh, $('dir').value).toFixed(2);
+  }
+  function typedBox(id, done){
+    var err = boxError(id), v = +$(id).value;
+    if (err) setBadBox(id);
+    else putChance(id === 'mult' ? E.chanceForMultiplier(v) : id === 'target' && $('dir').value === 'over' ? 100 - v : v, done ? (id === 'chance' ? '' : 'done') : id);
+    refresh(); if (S && S.bets === 0) newSession();
+  }
+  // why betting is off right now, or '' when everything is within the limits
+  function limitProblem(){
+    if (badBox) return { chance: 'Win chance', mult: 'Multiplier', target: 'Roll target' }[badBox] + ': ' + boxError(badBox) + '.';
+    for (var i = 0; i < conds.length; i++) {
+      var c = conds[i];
+      if (c.enabled === false || c.action !== 'setChance') continue;
+      var t = E.limitText(+(E.LEVEL[c.trigger] ? c.amount : c.value) || 0, E.CHANCE_MIN, E.CHANCE_MAX, '%');
+      if (t) return 'Condition ' + (i + 1) + ', Set win chance: ' + t + '.';
+    }
+    return '';
+  }
   function cfg(){
-    return { base:+$('base').value||0.00000001, chance:+$('chance').value||33, dir:$('dir').value,
+    return { base:+$('base').value||0.00000001, chance:chanceNow(), dir:$('dir').value,
              balance:+$('bal').value||0, conditions:conds,
              stopProfit:+$('sp').value||0, stopLoss:+$('sl').value||0,
              maxBets:+$('maxb').value||0,
@@ -1503,7 +1557,7 @@
     return { stop: +r8s(stop), run: r };
   }
   function safeStop(upTo){
-    return safeStopFor(conds, +$('base').value||0, +$('bal').value||0, +$('chance').value, $('dir').value, upTo);
+    return safeStopFor(conds, +$('base').value||0, +$('bal').value||0, chanceNow(), $('dir').value, upTo);
   }
   // A losing-streak reset is how the provider limits how far the bet can climb, since it has no bet limit.
   function hasLossReset(list){
@@ -1511,13 +1565,20 @@
       ['streakGreater','firstStreak','everyStreak','every'].indexOf(c.trigger) >= 0 && !(c.trigger === 'every' && (+c.n||1) === 1); });
   }
   function refresh(){
-    var ch = E.clampChance(+$('chance').value||33), m = E.multiplierFor(ch);
+    var off = limitProblem(); ['bet1','auto','turbo'].forEach(function(id){ $(id).disabled = !!off; $(id).title = off; });
+    if (off) stop();
+    $('mult').min = limitsOf('mult')[0]; $('mult').max = limitsOf('mult')[1];
+    $('target').min = limitsOf('target')[0]; $('target').max = limitsOf('target')[1];
+    $('targetLab').textContent = $('dir').value === 'under' ? 'Roll Under' : 'Roll Over';
+    var ch = chanceNow(), m = E.multiplierFor(ch);
     $('chLab').textContent = '\u2014 ' + E.winOutcomes(ch).toLocaleString() + ' of 10,001 outcomes';
     $('payline').innerHTML = 'Payout <strong>' + m.toFixed(4) + 'x</strong> &middot; target ' +
       (($('dir').value==='under') ? 'Under ' : 'Over ') + E.targetFor(ch, $('dir').value).toFixed(2);
     if ($('sizeMode')) applySizing();
     var b = +$('bal').value||0;
-    var tgt = E.targetFor(ch, $('dir').value), pct = tgt;
+    var tgt = E.targetFor(ch, $('dir').value), pct = tgt, busy = document.activeElement;
+    if (!badBox && busy !== $('mult')) $('mult').value = m.toFixed(4);
+    if (!badBox && busy !== $('target')) $('target').value = tgt.toFixed(2);
     $('roMult').innerHTML = m.toFixed(4) + '&times;';
     $('roDirK').textContent = $('dir').value === 'under' ? 'Roll Under' : 'Roll Over';
     $('roTarget').textContent = tgt.toFixed(2);
@@ -1735,7 +1796,7 @@
   // pick a client seed; rotating reveals the old server seed and the locked-in next one goes live.
   function betsOnPair(){ return seeds.nonce - E.FIRST_NONCE; }   // seeds.nonce is the number of the next bet
   function lossesFor(ss, cs, n){   // how many of the first n bets lose at the current chance/direction
-    var ch = E.clampChance(+$('chance').value||33), dir = $('dir').value, t = E.targetFor(ch, dir), L = 0;
+    var ch = chanceNow(), dir = $('dir').value, t = E.targetFor(ch, dir), L = 0;
     for (var i=0;i<n;i++){ var r = E.diceRoll(ss, cs, E.FIRST_NONCE + i).roll; if (dir==='under' ? !(r < t) : !(r > t)) L++; }
     return L;
   }
@@ -1787,7 +1848,7 @@
     if (mode === 'loss'   && -S.net >= n * (S.rotations + 1)) doRotate(true);
   }
   function one(){
-    if (S.stopped) return false;
+    if (S.stopped || limitProblem()) return false;
     var csUsed = seeds.clientSeed;
     var r = E.playBet(S, seeds);
     if (!r) { finish(); return false; }
@@ -1831,6 +1892,7 @@
   $('bet1').onclick = function(){ one(); };
   $('auto').onclick = function(){
     if (timer) { stop(); return; }
+    if (limitProblem()) return;
     if (S.stopped) newSession();
     $('auto').textContent = 'Stop autoplay'; $('auto').classList.remove('primary');
     timer = setInterval(function(){
@@ -1874,8 +1936,8 @@
     });
     if (badC) why.push(badC === 1 ? 'a condition the provider does not have' : badC + ' conditions the provider does not have');
     if (badSet) why.push('a Set win chance outside ' + E.CHANCE_MIN + '% to ' + E.CHANCE_MAX + '%');
-    var ch = +(o.chance != null ? o.chance : o.winChance);
-    if (isFinite(ch) && ch > 0 && (ch < E.CHANCE_MIN || ch > E.CHANCE_MAX)) why.push('a ' + ch + '% win chance (the provider allows ' + E.CHANCE_MIN + '% to ' + E.CHANCE_MAX + '%)');
+    var ch = [o.winChance, o.chance].filter(function(v){ return v != null && v !== '' && !(+v >= E.CHANCE_MIN && +v <= E.CHANCE_MAX); })[0];
+    if (ch !== undefined) why.push('a ' + String(ch).slice(0, 20) + '% win chance (the provider allows ' + E.CHANCE_MIN + '% to ' + E.CHANCE_MAX + '%)');
     if (Array.isArray(o.conditions) && o.conditions.length > E.IMPORT.maxConditions) why.push('more than ' + E.IMPORT.maxConditions + ' conditions');
     return why;
   }
@@ -1946,7 +2008,7 @@
   }
   function currentStrategy(name){   // the setup on screen, in the saved-strategy format
     var bal = +$('bal').value||0, base = +$('base').value||0;
-    return { key: 'current', name: name || 'Current setup', chance: E.clampChance(+$('chance').value||33), dir: $('dir').value,
+    return { key: 'current', name: name || 'Current setup', chance: chanceNow(), dir: $('dir').value,
       conditions: cleanConds(conds), refBal: bal > 0 ? bal : 1, refBase: base > 0 ? base : 1,
       sizing: { mode: $('sizeMode').value, val: +$('sizeVal').value||0, spMult: +$('spMult').value||0,
                 slPct: +$('slPct').value||0, rebase: $('rebase').checked },
@@ -1984,7 +2046,7 @@
   function loadStrategy(st){
     conds = JSON.parse(JSON.stringify(st.conditions));
     if (st.builtin) conds.forEach(function(c){ if (c.trigger==='betAbove' && c.value===0) c.value = +(+$('base').value*8).toFixed(8); });
-    if (st.chance) { $('chance').value = E.clampChance(st.chance); $('chSlider').value = Math.round(E.clampChance(st.chance)*100); }
+    putChance(st.chance || chanceNow());   // also clears a value that wasn't allowed
     if (st.dir) $('dir').value = st.dir;
     var p = st.sizing;
     if (p) {
@@ -2054,6 +2116,8 @@
     if ($('sizeMode').value !== 'fixed' && !((+$('bal').value||0) > 0)) { msg('bad', 'Set a balance first, so the saved values know what they were sized for.'); return; }
     var same = STRATS.user.filter(function(u){ return u.name.toLowerCase() === name.toLowerCase(); })[0];
     if (same && this._replace !== same.id) { this._replace = same.id; this.textContent = 'Replace'; msg('info', 'You already have a strategy called "' + same.name + '". Tap Replace to overwrite it.'); return; }
+    var off = limitProblem();
+    if (off) { msg('bad', 'Not saved. ' + off); return; }
     var why = notOnProvider(currentStrategy(name));
     if (why.length) { msg('bad', 'Not saved: this setup uses ' + why.join(' and ') + '. Strategies here only use what the provider has.'); return; }
     var st = normStrategy(currentStrategy(name));
@@ -2175,17 +2239,21 @@
   ['sizeMode','sizeVal','spMult','slPct'].forEach(function(id){
     $(id).oninput = $(id).onchange = function(){ applySizing(); if (S && S.bets === 0) newSession(); };
   });
-  ['base','bal','chance','sp','sl','maxb','dir','anyWin'].forEach(function(id){
+  ['base','bal','sp','sl','maxb','dir','anyWin'].forEach(function(id){
     $(id).onchange = function(){
       if (id === 'bal') setStart(+this.value||0);
       var B = +$('bal').value||0;
       if (id === 'sp' && B > 0) spRel = (+this.value||0) / B;
       if (id === 'sl' && B > 0) slRel = (+this.value||0) / B;
-      if (id==='chance') $('chSlider').value = Math.round(E.clampChance(+this.value)*100);
+      if (id === 'dir') { if (badBox === 'target') setBadBox(''); putChance(chanceNow()); }   // the roll target flips with the direction
       refresh(); if (S && S.bets === 0) newSession();
     };
   });
-  $('chSlider').oninput = function(){ $('chance').value = (this.value/100).toFixed(2); refresh(); if (S && S.bets===0) newSession(); };
+  ['chance','mult','target'].forEach(function(id){
+    $(id).oninput = function(){ typedBox(id, false); };
+    $(id).onchange = function(){ typedBox(id, true); };
+  });
+  $('chSlider').oninput = function(){ putChance(this.value/100, 'chSlider'); refresh(); if (S && S.bets===0) newSession(); };
   $('csNextGen').onclick = function(){ $('csNext').value = newClientSeed(); };
   $('csvBtn').onclick = function(){
     var rows = [['bet','nonce','client_seed','bet_amount','win_chance','direction','target','roll','win','profit','balance']];
@@ -2265,13 +2333,18 @@
       sizing: { mode: $('sizeMode').value, val: +$('sizeVal').value||0 }, rebase: $('rebase').checked,
       rotate: { mode: $('rotMode').value, n: +$('rotN').value||0 } }).text;
   }
-  $('expSteps').onclick = function(){ $('expOut').value = buildSteps(); };
+  function exportOff(){
+    var off = limitProblem(); if (!off) return false;
+    $('expOut').value = ''; $('impMsg').className = 'banner show bad'; $('impMsg').textContent = 'Nothing to export yet. ' + off; return true;
+  }
+  $('expSteps').onclick = function(){ if (exportOff()) return; $('expOut').value = buildSteps(); };
   $('expJson').onclick = function(){
+    if (exportOff()) return;
     $('expOut').value = JSON.stringify({
       preset: stratName(),
-      winChance: +$('chance').value, direction: $('dir').value,
-      multiplier: E.multiplierFor(+$('chance').value||33),
-      target: E.targetFor(E.clampChance(+$('chance').value||33), $('dir').value),
+      winChance: chanceNow(), direction: $('dir').value,
+      multiplier: E.multiplierFor(chanceNow()),
+      target: E.targetFor(chanceNow(), $('dir').value),
       sizing: { mode: $('sizeMode').value, value: +$('sizeVal').value,
                 baseBet: +$('base').value, stopProfitMultiple: +$('spMult').value,
                 stopLossPercentOfBalance: +$('slPct').value, rebase: $('rebase').checked },
@@ -2281,7 +2354,7 @@
     }, null, 2);
   };
   $('expCopy').onclick = function(){
-    if (!$('expOut').value) $('expOut').value = buildSteps();
+    if (!$('expOut').value) { if (exportOff()) return; $('expOut').value = buildSteps(); }
     var t = $('expOut'); t.select();
     var done = function(){ $('expCopy').textContent = 'Copied'; setTimeout(function(){ $('expCopy').textContent = 'Copy'; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(done, done);
@@ -2309,8 +2382,8 @@
         amount:(c.amount!==undefined&&c.amount!==null)?+c.amount:undefined,
         enabled:c.enabled !== false });
     });
-    if (o.winChance) { $('chance').value = E.clampChance(+o.winChance); $('chSlider').value = Math.round(E.clampChance(+o.winChance)*100); }
     if (o.direction === 'under' || o.direction === 'over') $('dir').value = o.direction;
+    putChance(o.winChance != null && o.winChance !== '' ? +o.winChance : o.chance != null && o.chance !== '' ? +o.chance : chanceNow());
     if (o.sizing) {
       if (['fixed','div','pct'].indexOf(o.sizing.mode) >= 0) $('sizeMode').value = o.sizing.mode;
       if (o.sizing.value != null) $('sizeVal').value = +o.sizing.value||0;
@@ -2328,7 +2401,7 @@
     stop(); RUN = {hits:0,wagered:0,bets:0,net:0,start:null}; newSession();
     $('impMsg').className = 'banner show good';
     $('impMsg').textContent = 'Loaded ' + clean.length + ' condition' + (clean.length===1?'':'s') +
-      ', win chance ' + (+$('chance').value).toFixed(2) + '%, bet ' + fmt(+$('base').value) + '. Session reset.';
+      ', win chance ' + chanceNow().toFixed(2) + '%, bet ' + fmt(+$('base').value) + '. Session reset.';
   };
 
 
@@ -2364,7 +2437,7 @@
     $('startBal').value = '';
     $('restoreOnReset').checked = true;
     var ch0 = E.clampChance(+SET.launchChance || 33);
-    $('chance').value = ch0; $('chSlider').value = Math.round(ch0 * 100); $('dir').value = SET.launchDir === 'over' ? 'over' : 'under';
+    $('dir').value = SET.launchDir === 'over' ? 'over' : 'under'; putChance(ch0);
     $('sizeMode').value = 'fixed'; $('sizeVal').value = '0';
     $('spMult').value = '0'; $('slPct').value = '0'; $('rebase').checked = false;
     $('sp').value = '0'; $('sl').value = '0'; $('maxb').value = '0';
@@ -2421,6 +2494,8 @@
   }
   $('labRun').onclick = function(){
     if (labJob) { labJob.stopped = true; return; }   // the button reads Stop while it runs
+    var off = limitProblem();
+    if (off) { $('labMsg').className = 'banner show bad'; $('labMsg').textContent = off; return; }
     var N = Math.max(100, Math.min(50000, Math.floor(+$('labN').value)||2000));
     var B = Math.max(10, Math.min(5000, Math.floor(+$('labB').value)||300));
     var ss = ($('labSS').value || '').trim().slice(0, 200), cs = ($('labCS').value || '').trim().slice(0, 100);
@@ -2507,11 +2582,11 @@
     if (sz.spMult > 0) sp = +r8s(base * sz.spMult);
     else if (spOv !== null && spOv !== undefined && spOv !== '') sp = Math.max(0, +spOv || 0);
     else if (!st.builtin && st.sp > 0) sp = mode !== 'fixed' ? +r8s((st.sp / st.refBal) * bal) : st.sp;
-    if (sz.slPct > 0) sl = safeStopFor(list, base, bal, st.chance != null ? st.chance : +$('chance').value, st.dir || $('dir').value, bal * sz.slPct / 100).stop;
+    if (sz.slPct > 0) sl = safeStopFor(list, base, bal, st.chance != null ? st.chance : chanceNow(), st.dir || $('dir').value, bal * sz.slPct / 100).stop;
     else if (slOv !== null && slOv !== undefined && slOv !== '') sl = Math.max(0, +slOv || 0);
     else if (!st.builtin && st.sl > 0) sl = mode !== 'fixed' ? +r8s((st.sl / st.refBal) * bal) : st.sl;
     return { mode: mode, rebase: sz.rebase !== undefined ? !!sz.rebase : !!sz.spMult,
-      cfg: { base: base || 0.00000001, chance: st.chance || E.clampChance(+$('chance').value||33), dir: st.dir || $('dir').value || 'under', balance: bal, conditions: list,
+      cfg: { base: base || 0.00000001, chance: st.chance || chanceNow(), dir: st.dir || $('dir').value || 'under', balance: bal, conditions: list,
              stopProfit: sp, stopLoss: sl, maxBets: st.builtin ? 0 : (+st.maxb || 0),
              stopOnAnyWin: !st.builtin && !!st.anyWin } };
   }
@@ -2594,6 +2669,8 @@
   function laneStart(l){
     var st = stratFromKey(l.key), bal = +l.bal || 0;
     if (!st) { l.status = 'Choose a strategy'; return false; }
+    var off = l.key === 'current' || !st.chance ? limitProblem() : '';
+    if (off) { l.status = off; return false; }
     if (!(bal > 0)) { l.status = 'Enter a balance'; return false; }
     var b = stratConfig(st, bal, (l.base === '' ? null : +l.base), l.sp, l.sl);
     var pair = l.seed === 'own' ? l.pair : CMP.shared;
@@ -2972,7 +3049,7 @@
 
   // "Bring back my last setup": saved when you leave the page or close Settings
   function saveLast(){
-    if (SET.launch !== 'last' || !STORE.ok) return;
+    if (SET.launch !== 'last' || !STORE.ok || limitProblem()) return;
     STORE.set('diceLab.last.v1', { strategy: currentStrategy('Last setup'), key: $('preset').value, bal: +$('bal').value || 0, startBal: $('startBal').value });
   }
   function restoreLast(){
@@ -3022,7 +3099,7 @@
   conds = [];
   showSeeds(); $('csNext').value = newClientSeed();
   var ch0 = E.clampChance(+SET.launchChance || 33);
-  $('chance').value = ch0; $('chSlider').value = Math.round(ch0 * 100); $('dir').value = SET.launchDir === 'over' ? 'over' : 'under';
+  $('dir').value = SET.launchDir === 'over' ? 'over' : 'under'; putChance(ch0);
   $('speed').value = SET.speed; $('burst').value = SET.burst;
   drawStratList('');
   applySettings();

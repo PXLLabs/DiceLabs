@@ -135,6 +135,7 @@ Building from source
               node tests/win_chance_limits_test.js
               node tests/win_chance_stop_test.js
               node tests/exact_money_test.js
+              node tests/limit_boxes_test.js
               node tests/engine_accuracy_test.js
   Mac:      bash macos/build.sh on a Mac with Apple's Command Line Tools
             (see macos/README.md)

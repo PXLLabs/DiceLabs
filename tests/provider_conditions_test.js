@@ -112,7 +112,7 @@ setTimeout(async () => {
   ok(nb.querySelector('.cb-title').textContent === 'Condition 4' && !!nb.querySelector('.cb-box input[value="bet"]:checked'), 'Add Condition Block adds an open Bet Condition as Condition 4');
   set(nb.querySelector('.cb-do select'), 'setChance');
   const vi = blocks()[3].querySelector('.cb-do input'); set(vi, '120');
-  ok(+blocks()[3].querySelector('.cb-do input').value === 98, 'Set win chance is held at 98, the provider\'s highest');
+  ok(+blocks()[3].querySelector('.cb-do input').value === 120 && /Maximum is 98%/.test(blocks()[3].textContent) && $('bet1').disabled, 'Set win chance above 98 is kept, explained and turns betting off');
   blocks()[3].querySelector('.cb-btns button.danger').click();
   ok(blocks().length === 3, 'Delete removes the block');
   // the edited strategy runs: export shows the same words

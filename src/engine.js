@@ -81,6 +81,7 @@
   }
   // 10,001 outcomes, 0.00 .. 100.00. rollInt (0..10000) is the exact outcome index:
   // all win/lose comparisons use it, so no floating-point boundary errors are possible.
+  var FIRST_NONCE = 1;   // the provider numbers the first bet of a seed pair 1; 0 is never used by a bet
   function diceRoll(serverSeed, clientSeed, nonce) {
     var f = generateFloats(serverSeed, clientSeed, nonce, 0, 1)[0];
     var ri = Math.floor(f * 10001);
@@ -380,12 +381,12 @@
   // results. Works in pieces: step(ms) plays for about ms milliseconds and returns, so a page can show
   // progress and stay responsive. Each bet also adds its own expected result (bet x (multiplier x
   // win chance - 1)), so the expected edge is calculated from the very bets that were played.
-  // pair: { serverSeed, clientSeed, nonce }  (a fresh random pair when left out)
+  // pair: { serverSeed, clientSeed, nonce }  (a fresh random pair when left out; nonce starts at FIRST_NONCE)
   function seededJob(cfg, sessions, maxBets, pair) {
     pair = pair || {};
     var serverSeed = pair.serverSeed ? String(pair.serverSeed) : randomHex(32);
     var clientSeed = pair.clientSeed !== undefined && pair.clientSeed !== '' ? String(pair.clientSeed) : randomHex(5);
-    var nonce0 = Math.max(0, Math.floor(+pair.nonce || 0)), nonce = nonce0, roll = makeRoller(serverSeed, clientSeed);
+    var nonce0 = isFinite(parseFloat(pair.nonce)) ? Math.max(0, Math.floor(+pair.nonce)) : FIRST_NONCE, nonce = nonce0, roll = makeRoller(serverSeed, clientSeed);
     var cap = maxBets > 0 ? Math.floor(maxBets) : Infinity;
     var out = { sessions:0, wagered:0, net:0, bets:0, hitProfit:0, hitLoss:0, bust:0, up:0, worst:0, bestStreak:0,
                 unfinished:0, nets:[], ev:0, serverSeed:serverSeed, serverSeedHash:sha256Hex(serverSeed),
@@ -657,7 +658,7 @@
   }
 
   var api = { makeRoller:makeRoller, seededJob:seededJob, MENUS:MENUS, condText:condText, providerForm:providerForm, FLIP:FLIP, sha256Hex:sha256Hex, hmacSha256Hex:function(k,m){ return hex(hmacSha256(k,m)); },
-    generateFloats:generateFloats, diceRoll:diceRoll, multiplierFor:multiplierFor, targetFor:targetFor,
+    generateFloats:generateFloats, diceRoll:diceRoll, FIRST_NONCE:FIRST_NONCE, multiplierFor:multiplierFor, targetFor:targetFor,
     isWin:isWin, winOutcomes:winOutcomes, rtp:rtp, clampChance:clampChance,
     newSession:newSession, settle:settle, playBet:playBet, simulate:simulate, randomHex:randomHex,
     providerSheet:providerSheet, parseImport:parseImport, toImportFormat:toImportFormat, IMPORT:IMPORT, TRIGGERS:TRIGGERS, ACTIONS:ACTIONS, PRESETS:PRESETS, LEVEL:LEVEL, NOT_ON_PROVIDER:NOT_ON_PROVIDER, CHANCE_MIN:CHANCE_MIN, CHANCE_MAX:CHANCE_MAX, r8:r8,

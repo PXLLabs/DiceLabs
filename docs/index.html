@@ -484,7 +484,7 @@
           <div class="row3">
             <div><label>Server seed &mdash; blank for a new one each run</label><input id="labSS" maxlength="200" spellcheck="false" autocomplete="off" placeholder="new random seed"></div>
             <div><label>Client seed &mdash; blank for a new one</label><input id="labCS" maxlength="100" spellcheck="false" autocomplete="off" placeholder="new random seed"></div>
-            <div><label>First nonce</label><input id="labNonce" type="number" min="0" step="1" value="0"></div>
+            <div><label>First nonce</label><input id="labNonce" type="number" min="0" step="1" value="1"></div>
           </div>
           <div class="banner" id="labMsg"></div>
           <div id="labSeeds" class="labseeds"></div>
@@ -497,11 +497,11 @@
         </div>
 
         <div id="tab-real" style="display:none">
-          <p class="hint" style="margin:0 0 9px">Paste real bets from your account after you rotate the seed (which reveals the old server seed). If this engine reproduces your rolls exactly, the whole chain is confirmed. One bet per line: <code>nonce,roll</code> &mdash; e.g. <code>0,53.73</code></p>
+          <p class="hint" style="margin:0 0 9px">Paste real bets from your account after you rotate the seed (which reveals the old server seed). If this engine reproduces your rolls exactly, the whole chain is confirmed. One bet per line: <code>nonce,roll</code> &mdash; e.g. <code>1,53.73</code>. The first bet of a seed pair is nonce 1</p>
           <div class="f"><label>Revealed server seed</label><input id="rSS" placeholder="the server seed the provider revealed"></div>
           <div class="f"><label>Client seed used for those bets</label><input id="rCS"></div>
           <div class="f"><label>Bets (nonce,roll per line)</label>
-            <textarea id="rBets" rows="6" placeholder="0,53.73&#10;1,82.79&#10;2,38.09"></textarea></div>
+            <textarea id="rBets" rows="6" placeholder="1,53.73&#10;2,82.79&#10;3,38.09"></textarea></div>
           <div class="btns"><button id="rBtn" class="primary">Check every bet</button></div>
           <div class="banner" id="rOut"></div>
           <div id="rWrap" style="max-height:260px;overflow:auto;margin-top:8px"></div>
@@ -525,7 +525,7 @@
           <div class="f"><label>Server seed</label><input id="vSS" placeholder="revealed server seed"></div>
           <div class="row">
             <div><label>Client seed</label><input id="vCS"></div>
-            <div><label>Nonce</label><input id="vN" type="number" value="0"></div>
+            <div><label>Nonce</label><input id="vN" type="number" min="0" value="1"></div>
           </div>
           <div class="btns"><button id="vBtn">Compute roll</button><button id="vFill">Use this session</button><button id="vSeq">Next 10 rolls</button></div>
           <div class="banner" id="vOut"></div>

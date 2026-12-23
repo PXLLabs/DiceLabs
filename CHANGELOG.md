@@ -2,6 +2,17 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.2.3 (web page) - 2026-12-23
+
+### Fixed
+- The first bet of a seed pair is now nonce 1, not nonce 0, matching real bets checked against a
+  revealed server seed. This applies to the live seed pair, the bet counter, automatic seed changes,
+  the Strategy lab, side-by-side rows and the builder's check with real rolls.
+- Because of this, the same seeds with the First nonce box left at its default now give different
+  Strategy lab results than in 1.2.2. Type 0 in First nonce to see the old results.
+- Verify a roll still looks up nonce 0 if you type 0; a blank box means nonce 1.
+- tests/first_nonce_test.js checks all of this.
+
 ## 1.2.2 (web page) - 2026-12-23
 
 ### Changed

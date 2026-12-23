@@ -483,7 +483,7 @@
           <div class="row3">
             <div><label>Server seed &mdash; blank for a new one each run</label><input id="labSS" maxlength="200" spellcheck="false" autocomplete="off" placeholder="new random seed"></div>
             <div><label>Client seed &mdash; blank for a new one</label><input id="labCS" maxlength="100" spellcheck="false" autocomplete="off" placeholder="new random seed"></div>
-            <div><label>First nonce</label><input id="labNonce" type="number" min="0" step="1" value="0"></div>
+            <div><label>First nonce</label><input id="labNonce" type="number" min="0" step="1" value="1"></div>
           </div>
           <div class="banner" id="labMsg"></div>
           <div id="labSeeds" class="labseeds"></div>
@@ -496,11 +496,11 @@
         </div>
 
         <div id="tab-real" style="display:none">
-          <p class="hint" style="margin:0 0 9px">Paste real bets from your account after you rotate the seed (which reveals the old server seed). If this engine reproduces your rolls exactly, the whole chain is confirmed. One bet per line: <code>nonce,roll</code> &mdash; e.g. <code>0,53.73</code></p>
+          <p class="hint" style="margin:0 0 9px">Paste real bets from your account after you rotate the seed (which reveals the old server seed). If this engine reproduces your rolls exactly, the whole chain is confirmed. One bet per line: <code>nonce,roll</code> &mdash; e.g. <code>1,53.73</code>. The first bet of a seed pair is nonce 1</p>
           <div class="f"><label>Revealed server seed</label><input id="rSS" placeholder="the server seed the provider revealed"></div>
           <div class="f"><label>Client seed used for those bets</label><input id="rCS"></div>
           <div class="f"><label>Bets (nonce,roll per line)</label>
-            <textarea id="rBets" rows="6" placeholder="0,53.73&#10;1,82.79&#10;2,38.09"></textarea></div>
+            <textarea id="rBets" rows="6" placeholder="1,53.73&#10;2,82.79&#10;3,38.09"></textarea></div>
           <div class="btns"><button id="rBtn" class="primary">Check every bet</button></div>
           <div class="banner" id="rOut"></div>
           <div id="rWrap" style="max-height:260px;overflow:auto;margin-top:8px"></div>
@@ -524,7 +524,7 @@
           <div class="f"><label>Server seed</label><input id="vSS" placeholder="revealed server seed"></div>
           <div class="row">
             <div><label>Client seed</label><input id="vCS"></div>
-            <div><label>Nonce</label><input id="vN" type="number" value="0"></div>
+            <div><label>Nonce</label><input id="vN" type="number" min="0" value="1"></div>
           </div>
           <div class="btns"><button id="vBtn">Compute roll</button><button id="vFill">Use this session</button><button id="vSeq">Next 10 rolls</button></div>
           <div class="banner" id="vOut"></div>
@@ -1869,7 +1869,7 @@
   }
   var E = window.DiceEngine, $ = function(i){ return document.getElementById(i); };
   var newClientSeed = function(){ return E.randomHex(5); };   // 10 characters, like the provider's
-  var seeds = { serverSeed: E.randomHex(32), clientSeed: newClientSeed(), nonce: 0 };
+  var seeds = { serverSeed: E.randomHex(32), clientSeed: newClientSeed(), nonce: E.FIRST_NONCE };
   seeds.serverHash = E.sha256Hex(seeds.serverSeed);          // the hash shown when this seed went live
   var nextSeed = { serverSeed: E.randomHex(32) };
   nextSeed.hash = E.sha256Hex(nextSeed.serverSeed);          // committed BEFORE you choose a client seed
@@ -2161,7 +2161,7 @@
     $('sDD').textContent = fmt(S.drawdown);
     $('sWS').textContent = S.bestWinStreak;
     $('sLS').textContent = S.worstLossStreak;
-    $('nonceView').value = seeds.nonce;
+    $('nonceView').value = betsOnPair();
     $('rotCount').value = S.rotations;
   }
   function showRoll(r){
@@ -2326,9 +2326,10 @@
 
   // The provider's order: the next server seed is generated and its hash shown first; you then
   // pick a client seed; rotating reveals the old server seed and the locked-in next one goes live.
+  function betsOnPair(){ return seeds.nonce - E.FIRST_NONCE; }   // seeds.nonce is the number of the next bet
   function lossesFor(ss, cs, n){   // how many of the first n bets lose at the current chance/direction
     var ch = E.clampChance(+$('chance').value||33), dir = $('dir').value, t = E.targetFor(ch, dir), L = 0;
-    for (var i=0;i<n;i++){ var r = E.diceRoll(ss, cs, i).roll; if (dir==='under' ? !(r < t) : !(r > t)) L++; }
+    for (var i=0;i<n;i++){ var r = E.diceRoll(ss, cs, E.FIRST_NONCE + i).roll; if (dir==='under' ? !(r < t) : !(r > t)) L++; }
     return L;
   }
   function drawPairs(){
@@ -2345,7 +2346,7 @@
     var newCS = ($('csNext').value || '').trim() || newClientSeed();
     // reveal and check the pair that is ending
     var shown = seeds.serverHash, revealed = seeds.serverSeed;
-    pairs.push({ n: pairs.length + 1, client: seeds.clientSeed, bets: seeds.nonce, seed: revealed,
+    pairs.push({ n: pairs.length + 1, client: seeds.clientSeed, bets: betsOnPair(), seed: revealed,
                  hash: shown, ok: E.sha256Hex(revealed) === shown });
     if (pairs.length > 30) pairs.shift();
     prevSeed = revealed; prevClient = seeds.clientSeed;
@@ -2361,7 +2362,7 @@
       $('seedHint').innerHTML = 'Cheating casino: it swapped in a seed that loses <strong>' + worst +
         '</strong> of your next 100 bets. Change the seed pair again to reveal it and see the check fail.';
     } else $('seedHint').textContent = '';
-    seeds.serverSeed = live; seeds.serverHash = nextSeed.hash; seeds.clientSeed = newCS; seeds.nonce = 0;
+    seeds.serverSeed = live; seeds.serverHash = nextSeed.hash; seeds.clientSeed = newCS; seeds.nonce = E.FIRST_NONCE;
     nextSeed = { serverSeed: E.randomHex(32) }; nextSeed.hash = E.sha256Hex(nextSeed.serverSeed);
     showSeeds(); $('csNext').value = newClientSeed(); drawPairs();
     if (S) S.rotations++;
@@ -2374,7 +2375,7 @@
   function checkRotate(){
     var mode = $('rotMode').value, n = +$('rotN').value||0;
     if (mode === 'off' || n <= 0) return;
-    if (mode === 'bets'   && seeds.nonce >= n) doRotate(true);
+    if (mode === 'bets'   && betsOnPair() >= n) doRotate(true);
     if (mode === 'profit' && S.net >= n * (S.rotations + 1)) doRotate(true);
     if (mode === 'loss'   && -S.net >= n * (S.rotations + 1)) doRotate(true);
   }
@@ -2798,12 +2799,14 @@
       ['hist','lab','verify','real','export','build'].forEach(function(t){ $('tab-'+t).style.display = b.dataset.tab===t ? '' : 'none'; });
     };
   });
+  // a blank box means the first bet; a typed 0 is kept, so any roll can still be looked up
+  function nonceOr1(v){ v = String(v).trim(); return v === '' || !isFinite(+v) ? E.FIRST_NONCE : Math.max(0, Math.floor(+v)); }
   $('vFill').onclick = function(){
-    if (prevSeed) { $('vSS').value = prevSeed; $('vCS').value = prevClient; $('vN').value = Math.max(0, pairs[pairs.length-1].bets-1); }
-    else { $('vSS').value = seeds.serverSeed; $('vCS').value = seeds.clientSeed; $('vN').value = Math.max(0, seeds.nonce-1); }
+    if (prevSeed) { $('vSS').value = prevSeed; $('vCS').value = prevClient; $('vN').value = Math.max(E.FIRST_NONCE, E.FIRST_NONCE + pairs[pairs.length-1].bets - 1); }
+    else { $('vSS').value = seeds.serverSeed; $('vCS').value = seeds.clientSeed; $('vN').value = Math.max(E.FIRST_NONCE, seeds.nonce-1); }
   };
   $('vBtn').onclick = function(){
-    var ss = $('vSS').value, cs = $('vCS').value, n = +$('vN').value||0;
+    var ss = $('vSS').value, cs = $('vCS').value, n = nonceOr1($('vN').value);
     if (!ss) { $('vOut').className='banner show bad'; $('vOut').textContent='Enter a server seed.'; return; }
     var r = E.diceRoll(ss, cs, n);
     $('vOut').className = 'banner show good';
@@ -2812,7 +2815,7 @@
       '<br>SHA-256(server seed) = <code>'+E.sha256Hex(ss).slice(0,40)+'\u2026</code>';
   };
   $('vSeq').onclick = function(){
-    var ss = $('vSS').value || seeds.serverSeed, cs = $('vCS').value || seeds.clientSeed, n = +$('vN').value||0;
+    var ss = $('vSS').value || seeds.serverSeed, cs = $('vCS').value || seeds.clientSeed, n = nonceOr1($('vN').value);
     var out = [];
     for (var i=0;i<10;i++) out.push((n+i)+': '+E.diceRoll(ss,cs,n+i).roll.toFixed(2));
     $('vOut').className = 'banner show info';
@@ -3014,7 +3017,7 @@
     var N = Math.max(100, Math.min(50000, Math.floor(+$('labN').value)||2000));
     var B = Math.max(10, Math.min(5000, Math.floor(+$('labB').value)||300));
     var ss = ($('labSS').value || '').trim().slice(0, 200), cs = ($('labCS').value || '').trim().slice(0, 100);
-    var nonce0 = Math.max(0, Math.min(1e12, Math.floor(+$('labNonce').value) || 0));
+    var nonce0 = Math.min(1e12, nonceOr1($('labNonce').value));
     var pair = { serverSeed: ss || E.randomHex(32), clientSeed: cs || newClientSeed(), nonce: nonce0 };
     var base = cfg(), list = [];
     visibleBuiltins().forEach(function(n){
@@ -3189,7 +3192,7 @@
     var b = stratConfig(st, bal, (l.base === '' ? null : +l.base), l.sp, l.sl);
     var pair = l.seed === 'own' ? l.pair : CMP.shared;
     pair.used = true;
-    l.st = st; l.built = b; l.S = E.newSession(b.cfg); l.seeds = { serverSeed: pair.serverSeed, clientSeed: pair.clientSeed, nonce: 0 };
+    l.st = st; l.built = b; l.S = E.newSession(b.cfg); l.seeds = { serverSeed: pair.serverSeed, clientSeed: pair.clientSeed, nonce: E.FIRST_NONCE };
     l.recs = []; l.pts = [{ n: 0, b: bal }]; l.seq = 0; l.hits = 0; l.start = bal; l.status = 'Running';
     return true;
   }

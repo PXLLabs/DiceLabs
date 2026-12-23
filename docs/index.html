@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' dicelab:; style-src 'self' dicelab: 'unsafe-inline'; img-src 'self' dicelab: data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiceLabs</title>
+<style>
+  /* Theme colours are CSS variables; Settings > Appearance swaps them (see THEMES in the script). */
+  :root{
+    --bg:#0f151b; --panel:#161e26; --panel2:#1e2832; --line:#2c3844; --line2:#43566a;
+    --ink:#e7ecf1; --dim:#b0bccb; --faint:#8a98a8;
+    --win:#4cd08a; --lose:#f2777c; --red:#ef5a60; --accent:#5ca8ff; --gold:#e9c66a; --onwin:#062012;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --fs:14px; --gap:12px; --pad:13px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:var(--fs)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1280px;margin:0 auto;padding:16px 14px 60px}
+  .top{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .top .ttl{flex:1;min-width:0}
+  h1{font-size:20px;margin:0 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--dim);font-size:12.5px;margin:0}
+  .grid{display:grid;grid-template-columns:330px 1fr;gap:var(--gap);align-items:start}
+  .grid>div{min-width:0}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:var(--pad);margin-bottom:var(--gap)}
+  .card>h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);
+    margin:0 0 10px;font-weight:650;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+  .card>h2 .h2x{margin-left:auto;font-size:10px;color:var(--faint);text-transform:none;letter-spacing:0;font-weight:500}
+  .card>h2::before{content:"\25BE";font-size:10px;color:var(--faint);width:10px}
+  .card.shut>h2{margin:0}
+  .card.shut>h2::before{content:"\25B8"}
+  .card.shut>:not(h2){display:none!important}
+  .sect{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px;
+    padding-top:10px;border-top:1px solid var(--line)}
+  label{display:block;font-size:11px;color:var(--dim);margin:0 0 3px}
+  input,select,button,textarea{font-family:inherit;font-size:13px}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:6px 8px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  input[readonly]{color:var(--dim)}
+  input[type=number]{font-family:var(--mono)}
+  input[type=range]{padding:0;height:22px;accent-color:var(--accent)}
+  input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--accent)}
+  input[type=color]{padding:1px 2px;height:30px;width:44px;cursor:pointer}
+  textarea{font-family:var(--mono);font-size:12px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:9px}
+  .f{margin-bottom:9px}
+  button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:7px 11px;cursor:pointer}
+  button:hover{border-color:var(--line2)}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  button:disabled{opacity:.45;cursor:default}
+  .primary{background:var(--win);border-color:var(--win);color:var(--onwin);font-weight:700;letter-spacing:.01em}
+  .primary:hover{filter:brightness(1.08);border-color:var(--win)}
+  .danger{color:var(--lose)}
+  .danger.armed{background:var(--lose);border-color:var(--lose);color:var(--onwin);font-weight:700}
+  .quiet{background:none;border-color:transparent;color:var(--dim)}
+  .quiet:hover{color:var(--ink);border-color:var(--line)}
+  .btns{display:flex;gap:7px;flex-wrap:wrap}
+  .btns button{flex:1;min-width:80px}
+  .btns.left button{flex:0 0 auto}
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px}
+  th{text-align:right;color:var(--dim);font-weight:500;font-size:9.5px;text-transform:uppercase;
+    letter-spacing:.05em;padding:0 7px 5px;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:3px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  tbody tr:hover{background:var(--panel2)}
+  .w{color:var(--win)} .l{color:var(--lose)} .mut{color:var(--faint)} .gd{color:var(--gold)}
+  #histWrap,#labWrap{max-height:400px;overflow:auto}
+  #labWrap table{min-width:860px}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(3,1fr)}}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+  .stat .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  .stat .v{font-family:var(--mono);font-size:15px;margin-top:1px}
+  .stats.big .v{font-size:17px}
+  .cond{display:grid;grid-template-columns:22px 132px 54px 74px minmax(130px,1fr) 60px 46px;
+    gap:4px;margin-bottom:4px;align-items:center}
+  .cond select,.cond input{padding:4px 5px;font-size:11px}
+  .cond .ord{display:flex;gap:1px}
+  .mini{background:none;border:none;color:var(--faint);padding:1px 3px;cursor:pointer;font-size:12px;flex:0}
+  .mini:hover{color:var(--ink)}
+  .mini.x:hover{color:var(--lose)}
+  .cond.off{opacity:.45}
+  .hint{font-size:11px;color:var(--faint);margin:7px 0 0;line-height:1.5}
+  code{font-family:var(--mono);font-size:10.5px;background:var(--panel2);padding:1px 4px;border-radius:4px;
+    word-break:break-all;color:var(--dim)}
+  .seedline{margin-bottom:6px}
+  .seedline .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+  .trendHead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 6px;font-size:11px;color:var(--dim)}
+  .trendHead .ttl{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em}
+  .trendHead .sp{flex:1}
+  .lg{display:inline-flex;align-items:center;gap:5px}
+  .lg i{display:inline-block;width:14px;height:0;border-top:2px solid}
+  .trendHead select{width:auto;padding:3px 6px;font-size:11px}
+  .trendHead button{padding:3px 9px;font-size:11px}
+  .chartbox{position:relative;touch-action:pan-y;border-radius:8px;overflow:hidden}
+  .chartbox svg{display:block;width:100%;height:190px}
+  .chartbox text{font-family:var(--mono);font-size:9.5px;fill:var(--dim)}
+  .tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;
+    padding:5px 7px;font-family:var(--mono);font-size:10.5px;color:var(--ink);white-space:nowrap;display:none;z-index:2;line-height:1.45}
+  .banner{border-radius:6px;padding:7px 10px;font-size:12px;margin-bottom:9px;display:none;line-height:1.55;
+    background:var(--panel2);border:1px solid var(--line2);color:var(--ink)}
+  .banner.show{display:block}
+  .banner.good{border-color:var(--win);border-left-width:4px}
+  .banner.bad{border-color:var(--lose);border-left-width:4px}
+  .banner.info{border-color:var(--accent);border-left-width:4px}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);color:var(--ink);
+    border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.55;margin-bottom:var(--gap)}
+  .tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+  .tabs button{flex:0 0 auto;padding:5px 11px;font-size:12px;border-radius:14px}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--onwin);font-weight:650}
+  .inline{display:flex;gap:7px;align-items:center}
+  .inline label{margin:0;font-size:12px;color:var(--ink)}
+  .dicebar{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px 18px 12px;margin-bottom:var(--gap)}
+  .track{position:relative;height:16px;border-radius:8px;background:var(--panel2);margin:30px 10px 26px;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+  .track .fill{position:absolute;top:0;bottom:0;border-radius:8px}
+  .track .lose{background:var(--lose)} .track .winf{background:var(--win)}
+  .track .knob{position:absolute;top:-9px;width:30px;height:34px;border-radius:6px;background:var(--accent);
+    box-shadow:0 2px 6px rgba(0,0,0,.35);transform:translateX(-15px);display:flex;align-items:center;
+    justify-content:center;gap:2px}
+  .track .knob i{width:2px;height:12px;background:rgba(255,255,255,.85);border-radius:1px}
+  .ticks{display:flex;justify-content:space-between;margin:0 10px 4px;font-size:11px;color:var(--dim)}
+  .readout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px}
+  .readout .ro{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+  .readout .ro .k{font-size:10.5px;color:var(--dim);margin-bottom:2px}
+  .readout .ro .v{font-family:var(--mono);font-size:14px}
+  .lastroll{position:absolute;top:-34px;transform:translateX(-50%);background:var(--panel2);
+    border:1px solid var(--line2);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px;
+    white-space:nowrap}
+  .stratbar{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:end;margin-bottom:8px}
+  .stratbar button{padding:6px 10px}
+  .saveas{display:none;grid-template-columns:1fr auto auto;gap:6px;margin-bottom:9px}
+  .saveas.show{display:grid}
+  /* side-by-side runs */
+  .lane{display:grid;grid-template-columns:12px minmax(150px,1.6fr) repeat(4,minmax(70px,1fr)) 92px 24px;gap:5px;align-items:end;margin-bottom:6px}
+  .lane label{font-size:9.5px}
+  .lane input,.lane select{padding:4px 6px;font-size:11.5px}
+  .lane .sw{width:12px;height:28px;border-radius:3px}
+  .laneseed{grid-column:2 / -1;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--dim);margin:-2px 0 4px}
+  .laneseed input{width:130px;flex:0 0 auto;padding:3px 6px;font-size:11px}
+  .laneseed code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;word-break:normal}
+  @media(max-width:760px){.lane{grid-template-columns:12px 1fr 1fr 24px}.lane>.opt{grid-column:2 / span 1}}
+  #cmpWrap{overflow:auto}
+  #cmpWrap table{min-width:720px}
+  .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  /* settings sheet */
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20;align-items:flex-start;justify-content:center;
+    padding:30px 12px;overflow:auto}
+  .sheet.show{display:flex}
+  .sheet .box{background:var(--panel);border:1px solid var(--line2);border-radius:12px;width:min(760px,100%);padding:16px;
+    box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  .sheet .boxhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .sheet .boxhead h2{flex:1;margin:0;font-size:16px}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+  @media(max-width:620px){.sgrid{grid-template-columns:1fr}}
+  .sgrid .full{grid-column:1 / -1}
+  .opt2{display:flex;align-items:center;gap:8px}
+  .opt2>label{flex:1;margin:0;font-size:12px;color:var(--ink)}
+  .opt2 select,.opt2 input[type=number]{width:120px;flex:0 0 auto}
+  .stratrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+  .stratrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stratrow .tag{font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+  .stratrow button{padding:3px 9px;font-size:11.5px}
+  .kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--ink)}
+  body.compact .card{padding:9px}
+  body.compact .row,body.compact .row3,body.compact .f{margin-bottom:6px}
+  body.compact .stats{gap:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="ttl">
+      <h1>DiceLabs</h1>
+      <p class="sub">Play-money sandbox reproducing dice autobet, using the published HMAC-SHA256 provably fair method. No real or sweeps currency, no account, nothing leaves this page.</p>
+    </div>
+    <button id="openSettings" title="Settings (S)">&#9881; Settings</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="dicebar">
+        <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+        <div class="track" id="track">
+          <div class="fill lose" id="fLose"></div>
+          <div class="fill winf" id="fWin"></div>
+          <div class="lastroll" id="lastRoll" style="display:none"></div>
+          <div class="knob" id="knob"><i></i><i></i><i></i></div>
+        </div>
+        <div class="readout">
+          <div class="ro"><div class="k">Multiplier</div><div class="v" id="roMult">3.0000&times;</div></div>
+          <div class="ro"><div class="k" id="roDirK">Roll Under</div><div class="v" id="roTarget">33.00</div></div>
+          <div class="ro"><div class="k">Win Chance</div><div class="v" id="roChance">33.0000%</div></div>
+        </div>
+      </div>
+      <div class="card" data-card="game">
+        <h2>Game</h2>
+        <div class="row">
+          <div><label>Balance</label><input id="bal" type="number" step="0.00000001" value="0"></div>
+          <div><label>Base bet</label><input id="base" type="number" step="0.00000001" value="0"></div>
+        </div>
+        <div class="f">
+          <label>Win chance % <span id="chLab" class="mut"></span></label>
+          <input id="chance" type="number" step="0.01" min="0.01" max="98" value="33">
+          <input id="chSlider" type="range" min="1" max="9800" value="3300" style="margin-top:5px">
+        </div>
+        <div class="f"><label>Start direction</label>
+          <select id="dir"><option value="under">Roll Under</option><option value="over">Roll Over</option></select>
+        </div>
+        <div class="hint" id="payline" style="margin:0 0 9px"></div>
+        <div class="row">
+          <div><label>Starting balance</label><input id="startBal" type="number" step="0.00000001"></div>
+          <div style="align-self:end"><div class="btns">
+            <button id="saveStart" title="Store the current balance">Save</button>
+            <button id="restoreStart" title="Put the balance back">Restore</button>
+          </div></div>
+        </div>
+        <div class="inline">
+          <input type="checkbox" id="restoreOnReset" checked>
+          <label for="restoreOnReset">Restore it when I reset the session</label>
+        </div>
+      </div>
+      <div class="card" data-card="sizing">
+        <h2>Bet sizing</h2>
+        <div class="f"><label>Size the bet from</label>
+          <select id="sizeMode">
+            <option value="fixed">Fixed amount I type</option>
+            <option value="div">Balance &divide; divisor</option>
+            <option value="pct">Percent of balance</option>
+          </select>
+        </div>
+        <div class="row" id="sizeRow" style="display:none">
+          <div><label id="sizeLbl">Divisor</label><input id="sizeVal" type="number" step="0.0001" value="0"></div>
+          <div><label>Bet becomes</label><input id="sizeOut" readonly></div>
+        </div>
+        <div class="row">
+          <div><label>Stop on profit = &times; base (0 = off)</label><input id="spMult" type="number" step="0.1" value="0"></div>
+          <div><label>Stop on loss = % of balance (0 = off)</label><input id="slPct" type="number" step="0.1" value="0"></div>
+        </div>
+        <div class="inline" style="margin-bottom:4px">
+          <input type="checkbox" id="rebase"><label for="rebase">Re-base from the new balance after each profit stop</label>
+        </div>
+        <div class="sect">Builders</div>
+        <div class="row">
+          <div><label>Ladder step ratio</label><input id="ladRatio" type="number" step="0.05" value="1.25"></div>
+          <div><label>Steps up / down</label><input id="ladSteps" value="8/6"></div>
+        </div>
+        <div class="row">
+          <div><label>Press &alpha; (1 = proportional)</label><input id="ladAlpha" type="number" step="0.1" value="1"></div>
+          <div><label>Press applies</label><select id="ladAsym"><option value="0">Both directions</option><option value="1">Only above start</option></select></div>
+        </div>
+        <div class="btns" style="margin-bottom:9px"><button id="buildLadder">Build proportional ladder</button></div>
+        <div class="row">
+          <div><label>Risk anchor: divisor at 2.0000&times;</label><input id="parityAnchor" type="number" value="312"></div>
+          <div style="align-self:end"><button id="parityBtn" style="width:100%">Risk-parity divisor</button></div>
+        </div>
+        <div class="hint" id="sizeHint"></div>
+      </div>
+
+      <div class="card" data-card="stops">
+        <h2>Stop conditions</h2>
+        <div class="row">
+          <div><label>Stop on profit</label><input id="sp" type="number" step="0.00000001" value="0"></div>
+          <div><label>Stop on loss</label><input id="sl" type="number" step="0.00000001" value="0"></div>
+        </div>
+        <div class="row">
+          <div><label>Number of bets (0=off)</label><input id="maxb" type="number" value="0"></div>
+          <div><label>Max bet cap (0=off)</label><input id="cap" type="number" step="0.00000001" value="0"></div>
+        </div>
+        <div class="inline" style="margin-bottom:8px">
+          <input type="checkbox" id="anyWin"><label for="anyWin">Stop on any win</label>
+        </div>
+        <div class="btns" style="align-items:center"><button id="risk20">Set stop-loss to</button><input id="riskPct" type="number" min="-9999" max="9999" step="any" value="20" style="width:90px" aria-label="Stop-loss percent of balance"><span>% of balance</span></div>
+        <div class="hint" id="slhint"></div>
+      </div>
+
+      <div class="card" data-card="seeds">
+        <h2>Fairness &mdash; seeds</h2>
+        <div class="f"><label>Active client seed</label><input id="cs" readonly></div>
+        <div class="seedline"><div class="k">Active server seed (hashed)</div><code id="ssHash"></code></div>
+        <div class="row">
+          <div><label>Total bets made with pair</label><input id="nonceView" value="0" readonly></div>
+          <div><label>Rotations</label><input id="rotCount" value="0" readonly></div>
+        </div>
+        <div class="sect">Rotate seed pair</div>
+        <div class="f"><label>New client seed &mdash; keep the random one or type your own</label>
+          <div style="display:flex;gap:6px"><input id="csNext" style="flex:1"><button id="csNextGen" title="Make a new random client seed">New</button></div>
+        </div>
+        <div class="seedline"><div class="k">Next server seed (hashed) &mdash; already locked in</div><code id="ssNextHash"></code></div>
+        <div class="row">
+          <div><label>Auto-rotate</label>
+            <select id="rotMode">
+              <option value="off">Manual only</option>
+              <option value="bets">Every N bets</option>
+              <option value="profit">When up by N</option>
+              <option value="loss">When down by N</option>
+            </select>
+          </div>
+          <div><label>N</label><input id="rotN" type="number" step="0.00000001" value="100"></div>
+        </div>
+        <div class="btns"><button id="rotate">Change seed pair</button></div>
+        <div class="inline" style="margin:8px 0">
+          <input type="checkbox" id="cheatDemo"><label for="cheatDemo">Demo: play against a cheating casino (it swaps the next server seed after seeing your client seed)</label>
+        </div>
+        <div class="seedline"><div class="k">Previous server seed (revealed)</div><code id="ssShown">none yet</code></div>
+        <div class="sect">Finished seed pairs &mdash; checked automatically</div>
+        <div id="pairLog" class="hint">None yet. Change the seed pair to reveal the current server seed.</div>
+        <div class="hint" id="seedHint"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" data-card="run">
+        <h2>Session <span class="h2x" id="runKeys">Keys: B bet &middot; A autoplay &middot; T turbo &middot; R reset &middot; S settings</span></h2>
+        <div class="stats big">
+          <div class="stat"><div class="k">Balance</div><div class="v" id="sBal">0</div></div>
+          <div class="stat"><div class="k">Net profit</div><div class="v" id="sNet">0</div></div>
+          <div class="stat"><div class="k">Wagered</div><div class="v" id="sWag">0</div></div>
+          <div class="stat"><div class="k">Bets (W/L)</div><div class="v" id="sBets">0</div></div>
+          <div class="stat"><div class="k">Next bet</div><div class="v" id="sNext">0</div></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Win chance now</div><div class="v" id="sCh">33</div></div>
+          <div class="stat"><div class="k">Largest bet</div><div class="v" id="sMax">0</div></div>
+          <div class="stat"><div class="k">Drawdown</div><div class="v" id="sDD">0</div></div>
+          <div class="stat"><div class="k">Best W streak</div><div class="v" id="sWS">0</div></div>
+          <div class="stat"><div class="k">Worst L streak</div><div class="v" id="sLS">0</div></div>
+        </div>
+        <div class="trendHead">
+          <span class="ttl">Balance trend</span>
+          <span class="lg"><i id="lgCur" style="border-color:var(--accent)"></i>This session</span>
+          <span class="lg" id="lgPast"><i id="lgPastI" style="border-color:var(--line2)"></i>Earlier sessions</span>
+          <span class="lg" id="lgStart"><i id="lgStartI" style="border-top:1px dashed var(--dim)"></i>Start</span>
+          <span class="sp"></span>
+          <span class="lg"><input type="checkbox" id="trendPast" checked><label for="trendPast" style="margin:0">Show earlier</label></span>
+          <select id="trendWin"><option value="0">All bets</option><option value="100">Last 100</option><option value="500">Last 500</option><option value="2000">Last 2,000</option></select>
+          <button id="chartOpts" title="Chart colours, lines, points and more">Chart options</button>
+        </div>
+        <div id="trend" class="chartbox"><svg id="trendSvg" preserveAspectRatio="none"></svg><div id="trendTip" class="tip"></div></div>
+        <div class="hint" id="trendNote">Tap or hover the chart to read any bet. Dots are wins (green) and losses (red).</div>
+        <div class="banner" id="stopMsg" style="margin-top:8px"></div>
+        <div class="btns" style="margin-top:8px">
+          <button id="bet1">Bet once</button>
+          <button id="auto" class="primary">Start autoplay</button>
+          <button id="turbo">Turbo (1,000 bets)</button>
+        </div>
+        <div class="row3" style="margin:8px 0 0">
+          <div><label>Speed (ms/bet)</label><input id="speed" type="number" value="100"></div>
+          <div><label>Bets per tick</label><input id="burst" type="number" value="1"></div>
+          <div style="align-self:end"><div class="btns">
+            <button id="reset">Reset session</button>
+            <button id="clearAll" class="danger" title="Clears every setting except the Balance">Clear all settings</button>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="card" data-card="conds">
+        <h2>Strategy &amp; conditions <span class="h2x">checked top to bottom after each bet</span></h2>
+        <div class="stratbar">
+          <div><label>Strategy</label><select id="preset"></select></div>
+          <button id="stratSave" title="Save the current setup as a strategy">Save as&hellip;</button>
+          <button id="stratDel" class="danger" title="Remove the chosen strategy from the list">Delete</button>
+        </div>
+        <div class="saveas" id="saveAs">
+          <input id="saveName" placeholder="Name for this strategy" maxlength="60">
+          <button id="saveGo" class="primary">Save</button>
+          <button id="saveCancel">Cancel</button>
+        </div>
+        <div class="banner" id="stratMsg"></div>
+        <div id="conds"></div>
+        <div class="btns" style="margin-top:8px">
+          <button id="addCond">Add condition</button>
+          <button id="clearCond">Clear all</button>
+          <button id="capRule">Add safety cap rule</button>
+        </div>
+        <p class="hint">"Every N wins/losses" counts the running total since the session started; streak triggers count consecutive ones. A "Bet amount above X &rarr; Reset bet" rule at the bottom of the list acts as a safety net.</p>
+      </div>
+
+      <div class="card" data-card="compare">
+        <h2>Side-by-side runs <span class="h2x">two or more strategies at once</span></h2>
+        <p class="hint" style="margin:0 0 9px">Each row is its own session with its own balance. <strong>Shared seed</strong> rows all read the same seed pair, so bet #1 gets the same roll in every row and only the strategy differs. <strong>Own seed</strong> rows get their own pair. Every server seed is locked in (hash shown) before you choose a client seed, and is revealed and checked when you start new pairs.</p>
+        <div class="row">
+          <div><label>Shared client seed &mdash; editable until the first bet</label>
+            <div style="display:flex;gap:6px"><input id="cmpCS" style="flex:1"><button id="cmpCSGen" title="Make a new random client seed">New</button></div></div>
+          <div><div class="seedline" style="margin-top:2px"><div class="k">Shared server seed (hashed)</div><code id="cmpHash"></code></div></div>
+        </div>
+        <div id="lanes"></div>
+        <div class="btns left" style="margin:4px 0 10px">
+          <button id="laneAdd">Add strategy</button>
+          <button id="cmpPairs" title="Reveal every server seed, check it against its hash, and lock in fresh pairs">New seed pairs (reveal)</button>
+        </div>
+        <div class="row3">
+          <div><label>Max bets per row (0=off)</label><input id="cmpMax" type="number" value="0"></div>
+          <div><label>Turbo bets</label><input id="cmpTurboN" type="number" value="1000"></div>
+          <div style="align-self:end"><label class="mut" id="cmpSeedNote">&nbsp;</label></div>
+        </div>
+        <div class="btns">
+          <button id="cmpBet">Bet once (all)</button>
+          <button id="cmpAuto" class="primary">Start all</button>
+          <button id="cmpTurbo">Turbo (all)</button>
+          <button id="cmpReset">Reset rows</button>
+        </div>
+        <div class="banner" id="cmpMsg" style="margin-top:9px"></div>
+        <div id="cmpChart" class="chartbox" style="margin-top:10px"><svg id="cmpSvg" preserveAspectRatio="none"></svg><div id="cmpTip" class="tip"></div></div>
+        <div id="cmpWrap" style="margin-top:8px">
+          <table>
+            <thead><tr><th>Strategy</th><th>Seed</th><th>Balance</th><th>Net</th><th>Wagered</th><th>Bets (W/L)</th><th>Largest bet</th><th>Drawdown</th><th>Target hits</th><th>Status</th></tr></thead>
+            <tbody id="cmpBody"><tr><td colspan="10" class="mut" style="text-align:center;padding:14px">Add two or more strategies</td></tr></tbody>
+          </table>
+        </div>
+        <div class="sect">Revealed seed pairs</div>
+        <div id="cmpPairLog" class="hint">None yet.</div>
+      </div>
+
+      <div class="card" data-card="tools">
+        <h2>Tools</h2>
+        <div class="tabs">
+          <button class="on" data-tab="hist">History</button>
+          <button data-tab="lab">Strategy lab</button>
+          <button data-tab="verify">Verify a roll</button>
+          <button data-tab="real">Check against a real bet</button>
+          <button data-tab="export">Export strategy</button>
+        </div>
+
+        <div id="tab-hist">
+          <div id="histWrap">
+            <table>
+              <thead><tr><th>#</th><th>Nonce</th><th>Bet</th><th>Chance</th><th>Type</th><th>Roll</th><th>Profit</th><th>Balance</th></tr></thead>
+              <tbody id="hist"><tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No bets yet</td></tr></tbody>
+            </table>
+          </div>
+          <div class="btns" style="margin-top:8px"><button id="csvBtn">Copy history as CSV</button></div>
+        </div>
+
+        <div id="tab-lab" style="display:none">
+          <p class="hint" style="margin:0 0 9px">Runs every strategy in your list plus your current conditions against the same settings. <strong>Expected edge</strong> is computed from each bet's own odds and is exact. <strong>Realised</strong> is what the dice did &mdash; it wanders when a ladder's wagering is heavy-tailed.</p>
+          <div class="row3">
+            <div><label>Sessions each</label><input id="labN" type="number" value="2000"></div>
+            <div><label>Max bets/session</label><input id="labB" type="number" value="300"></div>
+            <div style="align-self:end"><button id="labRun" class="primary" style="width:100%">Run lab</button></div>
+          </div>
+          <div class="banner" id="labMsg"></div>
+          <div id="labWrap">
+            <table>
+              <thead><tr><th>Strategy</th><th>Exp. edge</th><th>Realised</th><th>End up</th><th>Median</th><th>5th pct</th><th>95th pct</th><th>Worst</th><th>Wagered</th><th>Bets</th><th>Loss/session</th><th>Loss/bet</th></tr></thead>
+              <tbody id="lab"><tr><td colspan="12" class="mut" style="text-align:center;padding:16px">Not run yet</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-real" style="display:none">
+          <p class="hint" style="margin:0 0 9px">Paste real bets from your account after you rotate the seed (which reveals the old server seed). If this engine reproduces your rolls exactly, the whole chain is confirmed. One bet per line: <code>nonce,roll</code> &mdash; e.g. <code>0,53.73</code></p>
+          <div class="f"><label>Revealed server seed</label><input id="rSS" placeholder="the server seed the provider revealed"></div>
+          <div class="f"><label>Client seed used for those bets</label><input id="rCS"></div>
+          <div class="f"><label>Bets (nonce,roll per line)</label>
+            <textarea id="rBets" rows="6" placeholder="0,53.73&#10;1,82.79&#10;2,38.09"></textarea></div>
+          <div class="btns"><button id="rBtn" class="primary">Check every bet</button></div>
+          <div class="banner" id="rOut"></div>
+          <div id="rWrap" style="max-height:260px;overflow:auto;margin-top:8px"></div>
+        </div>
+        <div id="tab-export" style="display:none">
+          <p class="hint" style="margin:0 0 9px">Entry sheet for the provider's native <strong>Create Strategy</strong> editor, in its own wording and order. Enter it once and it stays in your Select Strategy dropdown.</p>
+          <div class="btns" style="margin-bottom:9px">
+            <button id="expSteps" class="primary">Entry sheet</button>
+            <button id="expJson">JSON</button>
+            <button id="expCopy">Copy</button>
+            <button id="expImport">Import JSON</button>
+          </div>
+          <div class="banner" id="impMsg"></div>
+          <textarea id="expOut" rows="18" style="font-size:11.5px;line-height:1.55;padding:9px"></textarea>
+        </div>
+        <div id="tab-verify" style="display:none">
+          <p class="hint" style="margin:0 0 9px">Recompute any roll: roll = floor(float &times; 10001) / 100, where float = sum of 4 bytes / 256^i from HMAC-SHA256(server seed, "client seed:nonce:0").</p>
+          <div class="f"><label>Server seed</label><input id="vSS" placeholder="revealed server seed"></div>
+          <div class="row">
+            <div><label>Client seed</label><input id="vCS"></div>
+            <div><label>Nonce</label><input id="vN" type="number" value="0"></div>
+          </div>
+          <div class="btns"><button id="vBtn">Compute roll</button><button id="vFill">Use this session</button><button id="vSeq">Next 10 rolls</button></div>
+          <div class="banner" id="vOut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="box">
+    <div class="boxhead"><h2 id="setTitle">Settings</h2><button id="setClose">Done</button></div>
+    <div class="tabs" id="setTabs">
+      <button class="on" data-st="look">Appearance</button>
+      <button data-st="chart">Chart</button>
+      <button data-st="play">Play &amp; launch</button>
+      <button data-st="strats">Strategies</button>
+      <button data-st="data">Backup &amp; storage</button>
+    </div>
+    <div id="st-look"></div>
+    <div id="st-chart" style="display:none"></div>
+    <div id="st-play" style="display:none"></div>
+    <div id="st-strats" style="display:none"></div>
+    <div id="st-data" style="display:none"></div>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

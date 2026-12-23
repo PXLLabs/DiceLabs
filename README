@@ -8,3 +8,131 @@ Please, do not gamble, it will ruin your life.
 Play responsibly
 Most importantly, Be Kind To Others.
 PXL
+
+------------------------------------------------------------------------
+
+DiceLabs: how to use it
+=======================
+
+(Everything above this line is the original README and stays as written.
+The sections below were added to explain the app, its downloads and how it
+is kept up to date.)
+
+DiceLabs is a dice game simulator that runs entirely on your own device.
+It rolls play-money bets with the same provably fair method used by the
+big dice sites (HMAC-SHA256 of a server seed, a client seed and a nonce),
+so you can try betting strategies, watch how a balance moves, and check
+every roll yourself. No account, no money and no internet connection are
+involved.
+
+
+Ways to run it
+--------------
+
+1. In your browser
+   Open https://pxllabs.github.io/DiceLabs/
+   Nothing is installed and nothing is sent anywhere; the page runs in
+   your browser only. Settings and strategies you save stay in that
+   browser.
+
+2. Mac app
+   Download DiceLabs-mac-1.0.0.zip (or the newest DiceLabs-mac zip) from
+   the latest release:
+   https://github.com/PXLLabs/DiceLabs/releases/latest
+   Unzip it, then follow macos/README.md (one build on your Mac with
+   Apple's free Command Line Tools, about 5 minutes). After that, new
+   versions arrive as small signed update files, so you never rebuild.
+
+3. Windows app
+   Download DiceLabs-windows-x64.zip (most PCs) or
+   DiceLabs-windows-arm64.zip (Arm PCs such as Surface Pro X / Copilot+)
+   from the latest release, unzip it and run DiceLabs.exe.
+   It needs Microsoft Edge WebView2, which is already on Windows 11 and
+   most Windows 10 PCs.
+   The program is not code-signed yet, so Windows SmartScreen may warn:
+   choose "More info" and then "Run anyway". See windows/README-windows.txt.
+
+
+Updating the apps
+-----------------
+
+Each release that changes the Lab also has a DiceLabs-update-N.dicelab
+file. In the Mac or Windows app choose File > Install Lab Update and pick
+the file. The app installs it only if:
+  - its signature matches the public key built into the app,
+  - it holds exactly the Lab's files with matching fingerprints, and
+  - its update number is higher than anything installed before.
+Otherwise it is refused and nothing changes. File > Use Built-in Lab goes
+back to the version that came with the app.
+
+
+Checking a download
+-------------------
+
+Every release lists SHA256SUMS for its files. To check one:
+  Mac/Linux:  shasum -a 256 <file>
+  Windows:    certutil -hashfile <file> SHA256
+and compare with the line for that file.
+
+
+Built-in strategies
+-------------------
+
+DiceLabs ships with the four standard autobet strategies found on the
+major dice sites. Each starts at 49.5% win chance (2.00x) and keeps your
+own bet amount, direction and stops:
+  - Martingale: double the bet after every loss, back to the base bet
+    after a win.
+  - Delayed Martingale: flat for the first two losses in a row, then
+    double from the 3rd loss in a row on, back to the base bet after a win.
+  - Paroli: double the bet after every win, back to the base bet after a
+    loss or after 3 wins in a row.
+  - D'Alembert: one base unit more after a loss, one less after a win.
+You can build your own with conditions (checked top to bottom after each
+bet), save them, and export or import them in Settings > Strategies.
+Nothing you make is uploaded anywhere.
+
+
+Privacy and security
+--------------------
+
+  - The web page and both apps work fully offline. They make no network
+    requests and load nothing from other sites.
+  - The Mac app runs in Apple's App Sandbox with hardened runtime; the
+    Windows app runs its page in a locked-down WebView2 with every web
+    address, download, pop-up and permission refused.
+  - The Lab's files are built into each app and checked against their
+    SHA-256 fingerprints at launch.
+  - Update files are signed with a private key that is never stored in
+    this repository. Only the matching public key is here.
+
+
+What is in this repository
+--------------------------
+
+  src/          the Lab: index.html and engine.js (edit these)
+  docs/         the same Lab, packaged for GitHub Pages (generated)
+  macos/        Mac app source (Swift/AppKit), build script and tools
+  windows/      Windows app source (C#/.NET 8, WebView2), tests and tools
+  tests/        headless smoke test of the Lab page
+  CHANGELOG.md  what changed in each release
+
+Downloads (app zips and update files) are attached to GitHub Releases,
+not stored in the code.
+
+
+Building from source
+--------------------
+
+  Mac:      bash macos/build.sh on a Mac with Apple's Command Line Tools
+            (see macos/README.md)
+  Windows:  bash windows/tools/build.sh with Node.js and the .NET 8 SDK
+            (works on Linux, macOS or Windows; see windows/README.md)
+  Page:     after editing src/, run node macos/tools/package_web.js .
+            and copy macos/build-web/* into docs/
+  Test:     NODE_PATH=<folder with jsdom>/node_modules
+            node tests/web_smoke_test.js
+
+The apps only accept update files signed with the DiceLabs key. If you
+build your own copy and want to make updates for it, create your own key
+with macos/tools/make_signing_key.js.

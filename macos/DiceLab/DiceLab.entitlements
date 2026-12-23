@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- App Sandbox on. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Outgoing connections: required by Apple's web view to start its page
+	     process inside the sandbox. The page is still kept offline by a WebKit
+	     content blocker, the Content-Security-Policy and the navigation lock.
+	     Nothing else: no incoming connections, camera, mic or contacts. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Read only the file you pick in File > Install Lab Update (read-only,
+	     and only that one file). No other access to your files. -->
+	<key>com.apple.security.files.user-selected.read-only</key>
+	<true/>
+</dict>
+</plist>

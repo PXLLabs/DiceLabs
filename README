@@ -37,8 +37,9 @@ Ways to run it
 
 2. Mac app
    Download DiceLabs-mac-1.0.0.zip (or the newest DiceLabs-mac zip) from
-   the latest release:
-   https://github.com/PXLLabs/DiceLabs/releases/latest
+   the newest release on the Releases page (early builds are marked
+   Pre-release):
+   https://github.com/PXLLabs/DiceLabs/releases
    Unzip it, then follow macos/README.md (one build on your Mac with
    Apple's free Command Line Tools, about 5 minutes). After that, new
    versions arrive as small signed update files, so you never rebuild.
@@ -46,7 +47,7 @@ Ways to run it
 3. Windows app
    Download DiceLabs-windows-x64.zip (most PCs) or
    DiceLabs-windows-arm64.zip (Arm PCs such as Surface Pro X / Copilot+)
-   from the latest release, unzip it and run DiceLabs.exe.
+   from the newest release on the same page, unzip it and run DiceLabs.exe.
    It needs Microsoft Edge WebView2, which is already on Windows 11 and
    most Windows 10 PCs.
    The program is not code-signed yet, so Windows SmartScreen may warn:

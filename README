@@ -117,6 +117,14 @@ The Bet tracking switch (in Session, Side-by-side runs and History) turns
 the saving off and on for both. While it is off, bets play and count as
 usual but can't be opened or found later. Bets saved before stay.
 
+Remember my session (a switch in Session, off by default) reopens the
+page where you left off: balance, chart, strategy, side-by-side rows and
+seeds. Nothing starts by itself. It is kept in this browser's storage,
+not in a cookie, so it is never sent anywhere. To carry on with the same
+rolls it has to keep the hidden server seed too, where someone using the
+same device could read it. With several tabs open, the first one owns the
+session. Turning the switch off deletes it.
+
 
 Privacy and security
 --------------------
@@ -166,6 +174,7 @@ Building from source
               node tests/windows_and_chart_test.js
               node tests/rows_and_tracking_test.js
               node tests/import_saved_test.js
+              node tests/remember_session_test.js (needs fake-indexeddb too)
               node tests/bet_history_test.js (needs fake-indexeddb too)
   Mac:      bash macos/build.sh on a Mac with Apple's Command Line Tools
             (see macos/README.md)

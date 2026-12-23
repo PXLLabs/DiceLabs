@@ -2,6 +2,23 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.5.0 (web page) - 2026-12-23
+
+### Added
+- "Remember my session", a switch in Session, also in Settings > Play & launch. When it is on, the page
+  reopens where you left off: balance, stats, chart, strategy, side-by-side rows, seeds and nonce.
+  - It is off by default, and the page never places a bet by itself after reopening.
+  - It is kept in the browser's own storage, not in a cookie. The hidden server seed has to be kept with it
+    so the rolls carry on, and the page says so beside the switch.
+  - With bet tracking off, the balance, stats and seeds still come back. If bets were not saved, the
+    chart starts again from the balance you had.
+  - With several tabs open, the first one owns the session. The others start fresh and say why.
+  - Turning the switch off, or "Start fresh instead", deletes the remembered session. The bet history stays.
+  - A damaged save is refused and the page starts as usual.
+
+### Tests
+- New: tests/remember_session_test.js.
+
 ## 1.4.0 (web page) - 2026-12-23
 
 ### Added

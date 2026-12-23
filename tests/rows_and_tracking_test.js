@@ -52,7 +52,7 @@ async function open(store) {
   // removing a row keeps its bets
   const before = p.rows().length; w.document.querySelector('#lanes .lane button.danger, #lanes .lane .rm, #lanes .lane button:last-child').click(); await wait(60); ok(p.rows().length === before, 'taking a row away keeps its bets');
   // tracking
-  const sw = [...w.document.querySelectorAll('.recsw input')]; ok(sw.length === 3 && sw.every(x => x.checked), 'bet tracking is on by default, with a switch in three places');
+  const sw = [...w.document.querySelectorAll('.recsw input:not(#keepSess)')]; ok(sw.length === 3 && sw.every(x => x.checked), 'bet tracking is on by default, with a switch in three places');
   $('reset').click(); $('cmpReset').click(); for (let i = 0; i < 5; i++) $('bet1').click(); const kept0 = D.sessions().length;
   p.track(false); ok(sw.every(x => !x.checked) && /not saved/.test(w.document.querySelector('.recnote').textContent), 'the switches move together and say what off means');
   for (let i = 0; i < 4; i++) $('bet1').click(); $('cmpBet').click(); $('cmpBet').click(); await wait(80);

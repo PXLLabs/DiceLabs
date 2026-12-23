@@ -1462,6 +1462,23 @@
       r.outlining = part(0); return r.outlining;
     };
 
+    // Opens a session from an earlier visit for more bets: its last, partly filled block is brought back.
+    H.resume = function(r){
+      var i = r.blocks.length - 1, e = r.blocks[i], part = r.n % BLOCK;
+      if (r.dead || !e) return Promise.reject(new Error('gone'));
+      return H.outline(r).then(function(){
+        if (!part) return null;
+        return e.raw || (e.rec ? unpack(e.rec) : ask('blocks', 'get', [r.id, i]).then(function(rec){ return rec && unpack(rec); }));
+      }).then(function(b){
+        if (!part) return r;
+        if (!b || b.n !== part) throw new Error('incomplete');
+        var c = new Block(BLOCK); COLS.forEach(function(k){ c[k].set(b[k].subarray(0, part)); });
+        c.n = part; c.seeds = b.seeds.slice();
+        hot = hot.filter(function(h){ return h[0] !== r || h[1] !== i; });
+        e.raw = c; e.rec = null; e.saved = e.off = e.gone = false; return r;
+      });
+    };
+
     // ---- Keeping it: the browser's database, or packed in memory when there is none ----
     function ask(store, op, a, b){
       return new Promise(function(ok, no){
@@ -1480,7 +1497,8 @@
         t.oncomplete = function(){ seen.forEach(function(s){ s[0].kept = Math.max(s[0].kept, s[1]); }); ok(); };
         t.onabort = t.onerror = function(){ no(t.error); };
         list.forEach(function(x){
-          if (!x[2].off) t.objectStore('blocks').put(x[2], [x[0].id, x[1]]);   // an untracked block leaves only its outline
+          if (!x[2].off) t.objectStore('blocks').put(x[2], [x[0].id, x[1]]);
+          else t.objectStore('blocks')['delete']([x[0].id, x[1]]);   // an untracked block leaves only its outline
           t.objectStore('sums').put(sumsOf(x[0], x[1], x[2].n), [x[0].id, x[1]]);
           seen = seen.filter(function(s){ return s[0] !== x[0]; }); seen.push([x[0], x[1] * BLOCK + x[2].n, x[2]]);
         });
@@ -1517,6 +1535,7 @@
     }
     // The block still being filled is stored as it is every second or so, and when the page is left.
     H.flush = function(leaving){
+      notify('flush');
       if (!db || H.full || H.failed) return Promise.resolve();
       var list = [], had = [];
       runs.forEach(function(r){
@@ -1524,7 +1543,7 @@
         var from = r.blocks.length - 1;
         if (leaving) while (from > 0 && !r.blocks[from - 1].saved && !r.blocks[from - 1].rec) from--;
         else if (from > 0 && !r.blocks[from - 1].saved) return;   // earlier blocks first, so nothing is ever missing in the middle
-        for (var i = from; i < r.blocks.length; i++) { var b = r.blocks[i].raw, no = r.blocks[i].off || allOff(r, i); if ((b || no) && !r.blocks[i].saved) list.push([r, i, no ? offRec(r, i) : plain(b)]); else if (i === r.blocks.length - 1) r.dirty = false; }
+        for (var i = from; i < r.blocks.length; i++) { var b = r.blocks[i].raw, no = (r.blocks[i].off || allOff(r, i)) && sizeOf(r, i) === BLOCK; if ((b || no) && !r.blocks[i].saved) list.push([r, i, no ? offRec(r, i) : plain(b)]); else if (i === r.blocks.length - 1) r.dirty = false; }
         had.push([r, r.n]);
       });
       if (!list.length) {
@@ -1677,7 +1696,7 @@
   // throws or hangs (for example 1e9 bets per tick).
   var SET_RULES = {
     theme: ['slate', 'classic', 'light', 'contrast'], decimals: ['auto', '2', '4', '6', '8'],
-    launch: ['zero', 'last'], launchDir: ['under', 'over'],
+    launch: ['zero', 'last', 'session'], launchDir: ['under', 'over'],
     fontSize: [11, 18], launchChance: [E.CHANCE_MIN, E.CHANCE_MAX], speed: [0, 5000], burst: [1, 1000], turboN: [10, 1000000], histRows: [20, 5000],
     'chart.yValue': ['balance', 'profit'], 'chart.yMode': ['auto', 'zero', 'centre'], 'chart.window': [[0, 100, 500, 2000]],
     'chart.lineStyle': ['straight', 'step'], 'chart.startDash': ['dashed', 'dotted', 'solid'], 'chart.dots': ['auto', 'always', 'never'],
@@ -1703,9 +1722,10 @@
     if (!s.chart.lanes.length) s.chart.lanes = DEFAULTS.chart.lanes.slice();
     return s;
   }
+  var SESS = null;   // remembers the session between visits; set up at the end
   function loadSettings(o){ return cleanSettings(merge(DEFAULTS, o)); }
   var SET = loadSettings(STORE.get('diceLab.settings.v1'));
-  function saveSettings(){ cleanSettings(SET); STORE.set('diceLab.settings.v1', SET); }
+  function saveSettings(){ cleanSettings(SET); STORE.set('diceLab.settings.v1', SET); if (SESS) SESS.sync(); }
 
   var dec = function(x){
     if (SET.decimals !== 'auto') return +SET.decimals;
@@ -1858,6 +1878,7 @@
   }
   // why betting is off right now, or '' when everything is within the limits
   function limitProblem(){
+    if (SESS && SESS.waking) return 'Opening your last session.';
     if (badBox) return { chance: 'Win chance', mult: 'Multiplier', target: 'Roll target' }[badBox] + ': ' + boxError(badBox) + '.';
     for (var i = 0; i < conds.length; i++) {
       var c = conds[i];
@@ -1993,6 +2014,7 @@
       n = Math.max(n, typeof kept === 'number' && kept >= 0 && kept < 1e12 ? Math.floor(kept) : 0) + 1;
       STORE.set('diceLab.sessions.v1', n); return n; },
     notify: function(what){
+      if (what === 'flush') { if (SESS) SESS.save(); return; }
       if (what === 'loaded') { queueHist(); queueTrend(); }
       else if (what === 'runs') { drawHistRuns(); queueHist(); }
       else if (what === 'room') { drawRoom(); }
@@ -2519,10 +2541,10 @@
   var TRACK_ON = 'Bet tracking is on: every bet is saved in the History.',
     TRACK_OFF = 'Bet tracking is off: bets play and count as usual, but they are not saved, so they can\'t be opened or found later. Bets saved before stay.';
   function drawTrack(){
-    [].forEach.call(document.querySelectorAll('.recsw input'), function(x){ x.checked = SET.track; });
+    [].forEach.call(document.querySelectorAll('.recsw input:not(#keepSess)'), function(x){ x.checked = SET.track; });
     [].forEach.call(document.querySelectorAll('.recnote'), function(x){ x.textContent = SET.track ? TRACK_ON : TRACK_OFF; x.classList.toggle('off', !SET.track); });
   }
-  [].forEach.call(document.querySelectorAll('.recsw input'), function(x){ x.onchange = function(){
+  [].forEach.call(document.querySelectorAll('.recsw input:not(#keepSess)'), function(x){ x.onchange = function(){
     SET.track = this.checked; saveSettings(); drawTrack(); drawRoom(); queueHist(); trend.queue(); race.queue(); if ($('hsText')) drawHistStore(); }; });
 
   // The provider's order: the next server seed is generated and its hash shown first; you then
@@ -3484,7 +3506,7 @@
   }
   function laneClear(l){
     if (l.run) HIST.close(l.run);   // its bets stay in the history
-    l.S = null; l.run = null; l.recs = []; l.peak = 0; l.dd = 0; l.hits = 0; l.seq = 0; l.status = ''; l.built = null; l.st = null;
+    l.S = null; l.run = null; l.recs = []; l.peak = 0; l.dd = 0; l.hits = 0; l.seq = 0; l.before = 0; l.status = ''; l.built = null; l.st = null;
   }
   function addLane(key){
     var l = { id: ++laneId, key: key || $('preset').value || 'current', bal: $('bal').value && +$('bal').value > 0 ? r8s(+$('bal').value) : '',
@@ -3538,7 +3560,7 @@
     var pair = l.seed === 'own' ? l.pair : CMP.shared;
     pair.used = true;
     l.st = st; l.built = b; l.S = E.newSession(b.cfg); l.seeds = { serverSeed: pair.serverSeed, clientSeed: pair.clientSeed, nonce: E.FIRST_NONCE };
-    l.recs = []; l.seq = 0; l.hits = 0; l.start = l.peak = bal; l.dd = 0; l.status = 'Running';
+    l.recs = []; l.seq = 0; l.before = 0; l.hits = 0; l.start = l.peak = bal; l.dd = 0; l.status = 'Running';
     var mate = lanes.filter(function(m){ return m.run; })[0];   // rows running together belong to one run in the history
     l.run = HIST.begin({ start: bal, name: st.name, grp: mate ? mate.run.grp : Date.now(), row: lanes.indexOf(l) + 1 });
     return true;
@@ -3550,7 +3572,7 @@
     if (mx > 0 && l.seq >= mx) { l.S.stopped = true; l.S.stopReason = 'Max bets per row reached'; l.status = l.S.stopReason; return false; }
     var r = E.playBet(l.S, l.seeds);
     if (!r) { l.status = l.S.stopReason; return false; }
-    r.clientSeed = l.seeds.clientSeed; r.seq = l.seq = HIST.add(l.run, r, !SET.track); l.S.history.length = 0;
+    r.clientSeed = l.seeds.clientSeed; r.seq = HIST.add(l.run, r, !SET.track); l.seq = l.before + r.seq; l.S.history.length = 0;
     l.recs.push(r); if (l.recs.length > 4000) l.recs.splice(0, 2000);   // the last ones, for the check when the seed is revealed
     l.peak = Math.max(l.peak, r.balance); l.dd = Math.max(l.dd, l.peak - r.balance);
     if (l.S.stopped) return laneFinish(l);
@@ -3591,7 +3613,7 @@
     cmpStop(); $('cmpMsg').className = 'banner show bad'; $('cmpMsg').textContent = w; return true;
   }
   function cmpStep(n){
-    if (cmpWait()) return false;
+    if ((SESS && SESS.waking) || cmpWait()) return false;
     if (race.shown) raceTo(null);
     var any = false;
     for (var k = 0; k < n; k++) { if (!cmpRound()) break; any = true; }
@@ -3723,7 +3745,7 @@
       ['chart.tip', 'Read-out when you tap or hover', 'chk']
     ],
     play: [
-      ['launch', 'When the Lab opens', 'sel', [['zero', 'Start with everything at 0'], ['last', 'Bring back my last setup']]],
+      ['launch', 'When the Lab opens', 'sel', [['zero', 'Start with everything at 0'], ['last', 'Bring back my last setup'], ['session', 'Carry on with my last session']]],
       ['launchChance', 'Win chance after opening or Clear all (' + E.CHANCE_MIN + ' to ' + E.CHANCE_MAX + ', as the provider allows)', 'num', [E.CHANCE_MIN, E.CHANCE_MAX, 0.01]],
       ['launchDir', 'Direction after opening or Clear all', 'sel', [['under', 'Roll Under'], ['over', 'Roll Over']]],
       ['speed', 'Autoplay speed (ms per bet)', 'num', [0, 5000, 10]],
@@ -3753,7 +3775,7 @@
       var extra = t === 'chart' ? '<div class="sect full">Side-by-side row colours</div><div class="full" style="display:flex;gap:6px;flex-wrap:wrap">' +
         SET.chart.lanes.map(function(c, i){ return '<input type="color" data-lane="' + i + '" value="' + (/^#[0-9a-fA-F]{6}$/.test(c) ? c : '#888888') + '" title="Row ' + (i + 1) + '">'; }).join('') +
         '<button data-chartreset="1">Reset chart options</button></div>' : '';
-      var note = t === 'play' ? '<p class="hint full">' + (STORE.ok ? '' : '"Bring back my last setup" needs storage, which this page does not have, so the Lab will open at 0. ') +
+      var note = t === 'play' ? '<p class="hint full">' + (STORE.ok ? '' : 'Bringing back your last setup or session needs storage, which this page does not have, so the Lab will open at 0. ') +
         'Speed and bets per tick also apply to the side-by-side rows.</p>' : '';
       $('st-' + t).innerHTML = '<div class="sgrid">' + SCHEMA[t].map(fieldHtml).join('') + extra + note + '</div>';
     });
@@ -3819,7 +3841,8 @@
     };
   }
   function storageLine(){
-    if (STORE.where === 'browser') return 'Settings and saved strategies are kept in this browser, so they come back next time you open the Lab here. A backup holds these and your window layout, not the bet history.';
+    if (STORE.where === 'browser') return 'Settings and saved strategies are kept in this browser, so they come back next time you open the Lab here. A backup holds these and your window layout, not the bet history or your last session.' +
+      (SET.launch === 'session' ? ' Your last session is kept here too. To delete it, turn off "Remember my session" in the Session window.' : '');
     if (STORE.where === 'app') return 'In the Mac app, settings and saved strategies last until you quit the app. The app keeps nothing on disk by design. Copy them out below to keep them between launches.';
     return 'This page is not allowed to keep anything after you close it, so settings and saved strategies last for this visit only. Copy them out below to keep them.';
   }
@@ -4106,8 +4129,168 @@
     if (o.key && stratFromKey(o.key)) $('preset').value = o.key;
     $('stratDel').disabled = !$('preset').value;
   }
-  window.addEventListener('pagehide', function(){ saveLast(); HIST.flush(true); });
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') { saveLast(); HIST.flush(true); } });
+
+  // ---- "Remember my session": the whole session, kept in this browser's storage and brought back on the next
+  // visit. Off unless the visitor turns it on. The bets themselves are in the bet history; this holds the rest:
+  // the seeds (the server seed included, or the same dice could not carry on), the engine's counters, the boxes and
+  // the side-by-side rows. It never starts a bet. Only one open tab keeps the session, so two can't mix. ----
+  SESS = (function(){
+    var KEY = 'diceLab.session.v1', own = false, shares = true, release = null, asking = null, me = { waking: false };
+    var BOXES = ['bal', 'base', 'startBal', 'dir', 'sizeMode', 'sizeVal', 'spMult', 'slPct', 'sp', 'sl', 'maxb', 'riskPct', 'rotMode', 'rotN', 'csNext', 'cmpMax', 'cmpTurboN'];
+    var TICKS = ['rebase', 'anyWin', 'restoreOnReset', 'cheatDemo'];
+    var hex = function(v){ return typeof v === 'string' && /^[0-9a-f]{64}$/.test(v); };
+    var num = function(v){ return typeof v === 'number' && isFinite(v); };
+    var str = function(v, n){ return typeof v === 'string' ? v.slice(0, n) : ''; };
+    var need = function(ok, what){ if (!ok) throw new Error(what); };
+    function on(){ return SET.launch === 'session' && STORE.ok; }
+    function draw(){
+      $('keepSess').checked = SET.launch === 'session'; $('keepSess').disabled = !STORE.ok;
+      $('keepNote').textContent = !STORE.ok ? 'This page is not allowed to keep anything after you close it.'
+        : !on() ? 'Off: the page starts fresh each time you open it. Turn it on to carry on where you left off next time.'
+        : asking || me.waking || own ? 'On: your balance, chart, strategy, side-by-side rows and seeds come back next time you open the page. This keeps the hidden server seed in this browser too, where someone using this device could read it before it is revealed.'
+        : 'On, but DiceLabs is open in another tab, and that tab\'s session is the one being remembered. This one is not.';
+    }
+    // One tab at a time. The browser gives the lock back by itself when a tab closes or crashes.
+    function claim(){
+      if (own) return Promise.resolve(true);
+      if (asking) return asking;
+      asking = new Promise(function(ok){
+        var alone = function(){ shares = false; own = true; ok(true); };   // no locks here: carry on, but never write to the same saved session
+        if (!navigator.locks || typeof AbortController !== 'function') { alone(); return; }
+        var stop = new AbortController(), t = setTimeout(function(){ stop.abort(); }, 1500);   // a tab being reloaded needs a moment to let go
+        navigator.locks.request(KEY, { signal: stop.signal }, function(){
+          clearTimeout(t); own = true; ok(true); return new Promise(function(done){ release = done; });
+        }).catch(function(e){ clearTimeout(t); if (e && e.name === 'AbortError') ok(false); else alone(); });
+      }).then(function(got){ asking = null; if (got && !on()) letGo(); draw(); return got; });
+      return asking;
+    }
+    function letGo(){ own = false; if (release) { release(); release = null; } }
+
+    function bare(s){ if (!s) return null; var o = {}; Object.keys(s).forEach(function(k){ if (k !== 'history') o[k] = s[k]; }); return o; }
+    function state(){
+      var boxes = {}, ticks = {};
+      BOXES.forEach(function(id){ boxes[id] = $(id).value; }); TICKS.forEach(function(id){ ticks[id] = $(id).checked; });
+      return { v: 1, at: Date.now(), boxes: boxes, ticks: ticks, chance: chanceNow(), key: $('preset').value, conds: conds, linked: S.cfg.conditions === conds,
+        scale: [condBal, condBase, spRel, slRel], S: bare(S), run: live.id, n: live.n, past: pastRuns.map(function(r){ return r.id; }), total: RUN, last: lastRec,
+        seeds: seeds, next: nextSeed, pairs: pairs, prev: [prevSeed, prevClient],
+        shared: CMP.shared, revealed: cmpPairs, rows: lanes.slice(0, 50).map(function(l){
+          return { key: l.key, bal: l.bal, base: l.base, sp: l.sp, sl: l.sl, seed: l.seed, pair: l.pair, status: l.status, S: bare(l.S), built: l.built, st: l.st,
+            seeds: l.seeds, seq: l.seq, hits: l.hits, start: l.start, peak: l.peak, dd: l.dd, run: l.run ? l.run.id : 0, n: l.run ? l.run.n : 0 }; }) };
+    }
+    me.save = function(){ if (on() && own && !me.waking) STORE.set(KEY, state()); };
+    me.sync = function(){   // after any change of settings
+      if (!on()) { STORE.del(KEY); if (own) letGo(); $('backMsg').className = 'banner'; draw(); return; }
+      if (!own && !me.waking) claim().then(function(got){ if (got) me.save(); });
+      draw();
+    };
+
+    // Reading it back. Everything is checked first, so a damaged save changes nothing on screen.
+    function readConds(list){
+      need(Array.isArray(list) && list.length <= 1000, 'conditions'); var info = { dropped: 0 }, out = cleanConds(list, info); need(!info.dropped, 'conditions');
+      out.forEach(function(c, i){ ['_rv', '_ra'].forEach(function(k){ if (num(list[i][k])) c[k] = list[i][k]; }); }); return out;
+    }
+    function readCfg(c, list){
+      need(c && num(c.base) && num(c.balance), 'setup');
+      return { base: c.base, chance: E.clampChance(+c.chance || 33), dir: c.dir === 'over' ? 'over' : 'under', balance: c.balance, conditions: list || readConds(c.conditions),
+        stopProfit: +c.stopProfit || 0, stopLoss: +c.stopLoss || 0, maxBets: +c.maxBets || 0, stopOnAnyWin: !!c.stopOnAnyWin };
+    }
+    function readS(o, cfg){
+      need(o && typeof o === 'object', 'session'); var s = E.newSession(cfg);
+      Object.keys(s).forEach(function(k){ if (k === 'cfg' || k === 'history') return; need(typeof o[k] === typeof s[k] && (typeof s[k] !== 'number' || isFinite(o[k])), k); s[k] = o[k]; });
+      s.dir = s.dir === 'over' ? 'over' : 'under'; s.chance = E.clampChance(s.chance);
+      if (o.carry) { s.carry = {}; ['wagered', 'maxBet', 'wins', 'losses'].forEach(function(k){ need(num(o.carry[k]), k); s.carry[k] = o.carry[k]; }); }
+      return s;
+    }
+    function readSeeds(o, hashed){
+      need(o && hex(o.serverSeed) && typeof o.clientSeed === 'string' && o.clientSeed && num(o.nonce) && o.nonce >= E.FIRST_NONCE && (!hashed || hex(o.serverHash)), 'seeds');
+      var out = { serverSeed: o.serverSeed, clientSeed: o.clientSeed.slice(0, 256), nonce: Math.floor(o.nonce) }; if (hashed) out.serverHash = o.serverHash; return out;
+    }
+    function readPair(o){ need(o && hex(o.serverSeed) && hex(o.hash) && typeof o.clientSeed === 'string', 'pair'); return { serverSeed: o.serverSeed, hash: o.hash, clientSeed: o.clientSeed.slice(0, 256), used: !!o.used }; }
+    function readLog(list, max){ return (Array.isArray(list) ? list : []).filter(function(p){ return p && hex(p.seed) && hex(p.hash); }).slice(0, max).map(function(p){
+      return { label: str(p.label, 40), n: +p.n || 0, client: str(p.client, 256), bets: +p.bets || 0, seed: p.seed, hash: p.hash, ok: !!p.ok, good: +p.good || 0 }; }); }
+    function readRow(o){
+      need(o && typeof o === 'object', 'row');
+      var l = { id: 0, key: str(o.key, 80), bal: str(String(o.bal), 40), base: str(String(o.base), 40), sp: str(String(o.sp), 40), sl: str(String(o.sl), 40), seed: o.seed === 'own' ? 'own' : 'shared', pair: readPair(o.pair) };
+      laneClear(l); if (!o.S) { l.status = str(o.status, 200); return { l: l }; }
+      need(o.built && o.st && num(o.start) && num(o.peak) && num(o.dd) && num(o.seq) && num(o.hits), 'row');
+      l.built = { mode: str(o.built.mode, 10), rebase: !!o.built.rebase, cfg: readCfg(o.built.cfg) }; l.S = readS(o.S, l.built.cfg); l.seeds = readSeeds(o.seeds);
+      l.st = o.st; l.st.conditions = readConds(o.st.conditions); l.st.name = str(o.st.name, 60);
+      l.seq = o.seq; l.hits = o.hits; l.start = o.start; l.peak = o.peak; l.dd = o.dd; l.status = str(o.status, 200);
+      return { l: l, run: o.run, n: o.n };
+    }
+    // The saved bets of that session, ready for more; or null when they are not all there (tracking was off, say)
+    function bets(id, n){
+      var r = shares && n > 0 ? HIST.run(id) : null;
+      return r && r.n === n ? HIST.resume(r).catch(function(){ return null; }) : Promise.resolve(null);
+    }
+    function read(o){
+      need(o && o.v === 1 && o.boxes && o.ticks && o.total && Array.isArray(o.scale) && Array.isArray(o.rows), 'save');
+      var list = readConds(o.conds), x = { o: o, conds: list, S: readS(o.S, readCfg(o.S.cfg, o.linked ? list : null)), seeds: readSeeds(o.seeds, true),
+        next: { serverSeed: o.next && o.next.serverSeed, hash: o.next && o.next.hash }, shared: readPair(o.shared), rows: o.rows.slice(0, 50).map(readRow) };
+      need(hex(x.next.serverSeed) && hex(x.next.hash), 'next seed');
+      ['hits', 'wagered', 'bets', 'net'].forEach(function(k){ need(num(o.total[k]), 'total'); });
+      return Promise.all([bets(o.run, o.n)].concat(x.rows.map(function(q){ return q.l.S ? bets(q.run, q.n) : null; }))).then(function(runs){ x.runs = runs; return x; });
+    }
+    function show(x){
+      var o = x.o, prev = Array.isArray(o.prev) ? o.prev : [], fresh = false, grp = Date.now();
+      BOXES.forEach(function(id){ if (typeof o.boxes[id] !== 'string') return; var was = $(id).value; $(id).value = o.boxes[id].slice(0, 256); if ($(id).tagName === 'SELECT' && !$(id).value) $(id).value = was; });
+      TICKS.forEach(function(id){ $(id).checked = !!o.ticks[id]; });
+      seeds = x.seeds; nextSeed = x.next; pairs = readLog(o.pairs, 30); prevSeed = hex(prev[0]) ? prev[0] : null; prevClient = str(prev[1], 256) || null;
+      showSeeds(); drawPairs(); if (prevSeed) $('ssShown').textContent = prevSeed;
+      conds = x.conds; S = x.S; RUN = { hits: +o.total.hits, wagered: +o.total.wagered, bets: +o.total.bets, net: +o.total.net, start: null };
+      putChance(+o.chance || 33); var sc = o.scale.map(function(v){ return num(v) ? v : null; });
+      condBal = sc[0]; condBase = sc[1]; spRel = sc[2]; slRel = sc[3];
+      pastRuns = (Array.isArray(o.past) ? o.past : []).map(function(id){ return HIST.run(id); }).filter(Boolean);
+      if (x.runs[0]) { live = x.runs[0]; runSeq = live.n; }
+      else { var old = HIST.run(o.run); if (old) pastRuns.push(old); live = HIST.begin({ start: S.balance, name: str(o.key && stratFromKey(o.key) ? stratFromKey(o.key).name : '', 60) }); runSeq = 0; fresh = o.n > 0; }
+      CMP.shared = x.shared; cmpPairs = readLog(o.revealed, 20);
+      lanes = x.rows.map(function(q, i){
+        var l = q.l, r = x.runs[i + 1]; l.id = ++laneId; if (!l.S) return l;
+        if (r) { l.run = r; l.before = l.seq - r.n; r.row = i + 1; }
+        else { l.run = HIST.begin({ start: l.S.balance, name: l.st.name, grp: grp, row: i + 1 }); l.before = l.seq; fresh = true; }
+        if (r) for (var k = Math.max(1, r.n - 1999); k <= r.n; k++) l.recs.push(k);   // read below, for the check when the seeds are revealed
+        return l; });
+      drawStratList(stratFromKey(o.key) ? o.key : ''); drawConds(); drawCmpPairs(); drawLanes();
+      hist.id = null; hist.hi = null; trend.view = race.view = null;
+      var q = o.last; lastRec = q && num(q.roll) && num(q.balance) && num(q.profit) ? { seq: +q.seq, nonce: +q.nonce, roll: q.roll, win: !!q.win, dir: q.dir === 'over' ? 'over' : 'under', chance: +q.chance, target: +q.target, bet: +q.bet, profit: q.profit, balance: q.balance, net: +q.net, clientSeed: str(q.clientSeed, 256) } : null;
+      if (lastRec) showRoll(lastRec);
+      return Promise.all(lanes.map(function(l){ return Promise.all(l.recs.map(function(k){ return HIST.find(l.run, k); })).then(function(list){ l.recs = list.filter(function(r){ return r && !r.off; }); }); }))
+        .then(function(){ return fresh; });
+    }
+    function done(cls, text, again){
+      me.waking = false; refresh(); drawHistRuns(); drawHist(); stats(); queueCmp(); draw();
+      if (!text) return;
+      var m = $('backMsg'); m.className = 'banner show ' + cls; m.textContent = text + ' ';
+      if (!again) return;
+      var b = document.createElement('button'); b.textContent = 'Start fresh instead'; b.className = 'quiet'; b.id = 'backFresh';
+      b.onclick = function(){ armed(b, 'Tap again to start fresh', function(){ me.save = function(){}; STORE.del(KEY); window.location.reload(); }); };
+      m.appendChild(b);
+    }
+    me.start = function(){   // once, when the page opens
+      draw(); if (!on()) { STORE.del(KEY); return; }
+      me.waking = true; refresh();
+      claim().then(function(got){
+        if (!got) { done('info', 'DiceLabs is already open in another tab, so this one started fresh. Your session stays with that tab.'); return; }
+        return HIST.ready.then(function(){
+          var o = STORE.get(KEY); if (!o) { done(); return; }
+          return read(o).then(function(x){ return show(x).then(function(fresh){
+            if (!S.bets && !lanes.some(function(l){ return l.S; })) { done(); return; }
+            var d = new Date(+o.at || Date.now());
+            done('info', 'Welcome back. This is your session from ' + d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. ' +
+              (S.stopped ? 'It had ended: ' + S.stopReason + '. Start autoplay or Reset session begins a new one.' : 'Nothing is running: it carries on when you place a bet.') +
+              (fresh ? ' Some of its bets were not saved, so a chart starts again from the balance you had.' : ''), true);
+          }); });
+        });
+      }).catch(function(){ done('bad', 'Your last session could not be opened, so the page started fresh.'); });
+    };
+    $('keepSess').onchange = function(){ SET.launch = this.checked ? 'session' : 'zero'; saveSettings(); };
+    $('auto').addEventListener('click', hide); $('bet1').addEventListener('click', hide); $('turbo').addEventListener('click', hide); $('reset').addEventListener('click', hide); $('clearAll').addEventListener('click', hide);
+    function hide(){ $('backMsg').className = 'banner'; }
+    me.owner = function(){ return own; };
+    return me;
+  })();
+  window.addEventListener('pagehide', function(){ saveLast(); SESS.save(); HIST.flush(true); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') { saveLast(); SESS.save(); HIST.flush(true); } });
 
 
   // builder-mount-start
@@ -4142,6 +4325,7 @@
       series: c.series.map(function(q){ return { no: q.run.no, row: q.run.row, live: !q.line.past, pts: q.pts.map(function(p){ return { n: p.n, b: p.b, x: F.X(p.n), y: F.Y(p.v) }; }) }; }) }; },
     historyStore: function(){ return { where: HIST.where, full: HIST.full, waiting: HIST.waiting(), memory: HIST.memBytes, squeezed: HIST.canZip }; },
     historyIdle: function(){ return HIST.idle(); },
+    session: function(){ return { waking: SESS.waking, owner: SESS.owner(), bets: S.bets, balance: S.balance, bet: S.bet, nonce: seeds.nonce, running: !!(timer || turboLeft || cmpTimer || cmpLeft) }; },
     settings: function(){ return JSON.parse(JSON.stringify(SET)); }, storage: function(){ return STORE.where; } });
   // ---- Launch: everything starts at 0 (no strategy, no conditions, no stops) unless Settings
   // says to bring back the last setup and this page is allowed to keep it. ----
@@ -4158,4 +4342,5 @@
     $('stratMsg').textContent = 'Removed ' + REMOVED_ON_LOAD.length + ' saved strateg' + (REMOVED_ON_LOAD.length === 1 ? 'y' : 'ies') +
       ' that used conditions or settings the provider does not have: ' + REMOVED_ON_LOAD.join(', ') + '.'; }
   newCmpPairs(true); drawLanes();
+  SESS.start();
 })();

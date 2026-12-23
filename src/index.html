@@ -2815,7 +2815,7 @@
   function drawRoom(){   // says where the bets are, and says it loudly when the browser stops storing them
     var bets = HIST.runs.reduce(function(m, r){ return m + HIST.kept(r); }, 0), k = HIST.runs.length;
     var count = k ? N0(bets) + ' bet' + (bets === 1 ? '' : 's') + ' in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. ' : '';
-    $('histRoom').textContent = count + (HIST.where === 'browser' ? (SET.track ? 'Every bet is kept in this browser until you delete it. ' : 'What was saved before stays in this browser until you delete it. ') + 'Press a point on the balance chart or the side-by-side chart to jump to its bet here.'
+    $('histRoom').textContent = !HIST.opened ? 'Opening the saved bets…' : count + (HIST.where === 'browser' ? (SET.track ? 'Every bet is kept in this browser until you delete it. ' : 'What was saved before stays in this browser until you delete it. ') + 'Press a point on the balance chart or the side-by-side chart to jump to its bet here.'
       : 'This browser does not let the page store its bet history, so bets are kept until you close or reload the page.');
     var msg = HIST.full ? 'This browser has no storage left for the bet history. Nothing was lost: new bets are kept in memory until you close or reload the page. To make room, delete earlier sessions in Settings > Backup & storage.'
       : HIST.failed ? 'This browser stopped storing the bet history. Nothing was lost: new bets are kept in memory until you close or reload the page.' : '';
@@ -2827,6 +2827,7 @@
     var text = 'The bet history holds ' + N0(bets) + ' bets in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. Nothing is ever deleted to make room. ' + (SET.track ? '' : 'Bet tracking is off, so new bets are not added. ');
     text += HIST.where === 'browser' ? 'It is kept in this browser only, nobody else can see it, and a bet takes about 7 to 40 bytes. If this browser runs out of storage, the page says so and keeps new bets in memory, and betting pauses before that fills up. Clearing the site data, or using a private window, removes it.'
       : 'This browser does not let the page store it, so it lasts until you close or reload the page. If the memory set aside for it fills up, betting pauses.';
+    if (!HIST.opened) text = 'Opening the saved bets…';
     $('hsText').textContent = text;
     $('hsDel').disabled = !HIST.runs.some(function(r){ return !inPlay(r); });
     HIST.usage().then(function(u){ if (u && u.limit && HIST.where === 'browser' && $('hsText')) $('hsText').textContent = text + ' This page now uses ' + size(u.used) + ' of the ' + size(u.limit) + ' this browser allows it.'; });
@@ -4361,6 +4362,7 @@
   function cmpLabels(){
     $('cmpAuto').textContent = $('raceAuto').textContent = cmpTimer ? 'Stop all' : 'Start all'; $('cmpAuto').classList.toggle('primary', !cmpTimer);
     $('cmpTurbo').textContent = cmpLeft ? 'Stop turbo (' + N0(cmpLeft) + ' to go)' : 'Turbo (all)';
+    queueCmp();   // the rows' Status says whether they are running
   }
   function cmpStop(){ if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; drawHistRuns(); } cmpLeft = 0; cmpLabels(); }
   // Turbo: the first 2,000 bets a row at once, the rest in short bursts so the page stays usable
@@ -4393,7 +4395,7 @@
       return '<tr><td><span class="swatch" style="background:' + laneColor(i) + '"></span>' + esc(nm) + '</td><td class="mut">' + seed + '</td>' +
         '<td>' + fmt(t.bal) + '</td><td class="' + (t.net > 0 ? 'w' : t.net < 0 ? 'l' : '') + '">' + (t.net >= 0 ? '+' : '') + fmt(t.net) + '</td>' +
         '<td>' + fmt(t.wag) + '</td><td>' + l.seq + ' (' + t.wins + '/' + t.losses + ')</td><td>' + fmt(t.maxBet) + '</td><td class="l">' + fmt(t.dd) + '</td>' +
-        '<td>' + l.hits + '</td><td class="mut" style="text-align:left">' + esc(l.status || '') + '</td></tr>';
+        '<td>' + l.hits + '</td><td class="mut" style="text-align:left">' + esc(l.status === 'Running' && !cmpTimer && !cmpLeft ? 'Ready for the next bet' : l.status || '') + '</td></tr>';
     }).join('');
     $('cmpBody').innerHTML = body || '<tr><td colspan="10" class="mut" style="text-align:center;padding:14px">Add two or more strategies</td></tr>';
     var sh = lanes.filter(function(l){ return l.seed === 'shared'; }).length;

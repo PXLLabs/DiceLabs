@@ -27,12 +27,14 @@ async function open(b) {
   p.back = () => /show/.test($('backMsg').className) ? $('backMsg').textContent : '';
   p.look = () => ({ stats: ['sBal', 'sNet', 'sWag', 'sBets', 'sNext', 'sMax', 'sDD', 'sWS', 'sLS'].map(i => $(i).textContent).join(' '), seeds: [$('cs').value, $('ssHash').textContent, $('ssNextHash').textContent, $('ssShown').textContent, $('nonceView').value, $('cmpHash').textContent, $('pairLog').textContent].join(' '),
     setup: ['bal', 'base', 'sp', 'chance', 'dir', 'preset'].map(i => $(i).value).join(' ') + $('conds').textContent, rows: $('cmpBody').textContent, chart: D.chart().x1 + ' ' + D.chart().series.filter(s => s.live).map(s => s.pts.length), race: JSON.stringify(D.chart('race').series.map(s => s.pts.slice(-1))) });
+  p.first = $('histRoom').textContent;   // what the History says before its storage has opened
   for (let i = 0; i < 300 && D.session().waking; i++) await wait(10); await wait(80); return p;
 }
 const errs = [], diff = (a, b) => Object.keys(a).filter(k => a[k] !== b[k]).join(', ');
 (async () => {
   let b = browser(), p = await open(b), { $, D } = p;
   const start = q => { q.set('bal', '100000'); q.set('base', '1'); q.$('reset').click(); };
+  ok(!/does not let/.test(p.first) && /kept in this browser/.test($('histRoom').textContent), 'while the saved bets open, the History does not say they cannot be stored: ' + p.first);
   ok(!$('keepSess').checked, 'off by default'); start(p); $('turbo').click(); await p.leave();
   ok(!b.store[KEY], 'while it is off, nothing about the session is kept'); p = await open(b); ok(p.D.session().bets === 0 && !p.back(), 'and the page starts fresh');
   ({ $, D } = p); $('keepSess').click(); ok(p.w.JSON.parse(p.w.localStorage.getItem('diceLab.settings.v1')).launch === 'session' && /server seed/.test($('keepNote').textContent), 'turning it on says that the hidden server seed is kept too');
@@ -43,6 +45,7 @@ const errs = [], diff = (a, b) => Object.keys(a).filter(k => a[k] !== b[k]).join
   let a = p.look(), n = D.session(); await p.leave(); p = await open(b); ({ $, D } = p);
   let c = p.look(); ok(a.stats === c.stats && n.bet === D.session().bet, 'balance, stats and next bet come back'); ok(a.seeds === c.seeds && n.nonce === D.session().nonce, 'so do the seeds, the nonce and the finished pairs'); ok(a.setup === c.setup, 'the strategy and the boxes');
   ok(a.chart === c.chart, 'the chart ' + c.chart); ok(a.rows === c.rows && a.race === c.race, 'and the side-by-side rows with their chart'); ok(!diff(a, c), 'nothing differs ' + diff(a, c));
+  ok(!/Running/.test(c.rows) && /Ready for the next bet/.test(c.rows), 'no row says it is running when nothing is');
   ok(/Welcome back/.test(p.back()) && /Nothing is running/.test(p.back()), 'the page says so'); await wait(300); ok(!D.session().running && D.session().bets === n.bets, 'and no bet is placed by itself');
   const s = JSON.parse(p.w.localStorage.getItem(KEY)).seeds, r = E.diceRoll(s.serverSeed, s.clientSeed, s.nonce).roll; $('bet1').click();
   const h = D.history(); ok(h[h.length - 1].roll === r && h[h.length - 1].nonce === s.nonce && h.every((x, i) => x.seq === i + 1), 'the next bet carries on with the same seeds and numbers, and the history has no holes'); ok(!p.back(), 'the message goes away');

@@ -2,6 +2,12 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.6.1 (web page) - 2026-12-23
+
+### Fixed
+- Side-by-side rows no longer say "Running" when nothing is running. They say "Ready for the next bet".
+- While the page opens, the History says it is opening the saved bets, not that the browser can't store them.
+
 ## 1.6.0 (web page) - 2026-12-23
 
 ### Added

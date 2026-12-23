@@ -14,7 +14,7 @@ const P=n=>'<b class="xss" id="xss'+n+'">x</b><img src=x onerror="window.__pwn='
 let pass=0,fail=0; const ok=(c,m)=>{ if(c)pass++; else fail++; console.log((c?'ok   ':'FAIL ')+m); };
 function load(seed){
   const dom=new JSDOM(html,{url:'https://example.test/DiceLabs/',runScripts:'dangerously',pretendToBeVisual:true,
-    beforeParse(w){ w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder; Object.defineProperty(w,'crypto',{value:crypto.webcrypto});
+    beforeParse(w){ w.Element.prototype.scrollIntoView=function(){}; w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder; Object.defineProperty(w,'crypto',{value:crypto.webcrypto});
       w.alert=()=>{w.__pwn='alert'}; w.navigator.clipboard={writeText:()=>Promise.resolve()};
       if(seed) for(const k in seed) w.localStorage.setItem(k, typeof seed[k]==='string'?seed[k]:JSON.stringify(seed[k])); }});
   const w=dom.window; w.__errs=[]; w.addEventListener('error',e=>w.__errs.push(e.message)); return w;

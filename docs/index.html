@@ -18,7 +18,7 @@
   body{margin:0;background:var(--bg);color:var(--ink);
     font:var(--fs)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   .wrap{max-width:1280px;margin:0 auto;padding:16px 14px 60px}
-  a,#trendHere{color:var(--accent)}
+  a,.trendGone button{color:var(--accent)}
   @media(max-width:700px){.top{flex-wrap:wrap}.top .ttl{flex:1 0 100%}}
   .top{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
   .top .ttl{flex:1;min-width:0}
@@ -161,9 +161,9 @@
   .trendHead button{padding:3px 9px;font-size:11px}
   .chartbox{position:relative;touch-action:pan-y;border-radius:8px;overflow:hidden}
   .chartbox:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-  #trend{cursor:pointer}
-  #trend.zoomed{cursor:grab} #trend.drag{cursor:grabbing}
-  #trendPos{width:100%;margin-top:4px}
+  .bets{cursor:pointer}
+  .bets.zoomed{cursor:grab} .bets.drag{cursor:grabbing}
+  .betpos{width:100%;margin-top:4px}
   .zoomers{display:inline-flex;gap:4px;flex-wrap:wrap}
   .floatBar,.trendGone,.trendBox>.grips{display:none}
   .trendBox.out{position:fixed;z-index:15;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:0 12px 8px;
@@ -173,16 +173,30 @@
   .floatBar .sp{flex:1}
   .floatBar button{padding:4px 10px;font-size:12px}
   .trendBox.out>.grips{display:block}
-  .trendBox.full{border-radius:0;border:none;inset:0;width:auto!important;height:auto!important}
+  .trendBox.front{z-index:16}
+  .trendBox.full{z-index:17;border-radius:0;border:none;inset:0;width:auto!important;height:auto!important}
   .trendBox.full>.floatBar{cursor:default}
   .trendBox.full>.grips{display:none}
   .trendBox.out .chartbox{flex:1 1 0;min-height:90px;touch-action:none}
   .trendBox.out .chartbox svg,.fill .chartbox svg{position:absolute;inset:0;height:100%}
-  #trendHome.away>.trendGone{display:block}
-  .card.sized[data-card=run]:not(.shut){display:flex;flex-direction:column}
-  .card.sized[data-card=run]>#trendHome{flex:1 0 auto;display:flex;flex-direction:column}
-  .card.sized[data-card=run] .trendBox:not(.out){flex:1 0 auto;display:flex;flex-direction:column}
-  .card.sized[data-card=run] .trendBox:not(.out) .chartbox{flex:1 0 auto}
+  .trendHome.away>.trendGone{display:block}
+  .card.sized:is([data-card=run],[data-card=compare]):not(.shut){display:flex;flex-direction:column}
+  .card.sized:is([data-card=run],[data-card=compare])>.trendHome{flex:1 0 auto;display:flex;flex-direction:column}
+  .card.sized:is([data-card=run],[data-card=compare]) .trendBox:not(.out){flex:1 0 auto;display:flex;flex-direction:column}
+  .card.sized:is([data-card=run],[data-card=compare]) .trendBox:not(.out) .chartbox{flex:1 0 auto}
+  .racekey{display:inline-flex;flex-wrap:wrap;gap:2px}
+  .racekey button{padding:2px 6px}
+  .recrow{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;margin-top:9px}
+  .recrow .hint{margin:0;flex:1 1 220px}
+  .recnote.off{color:var(--gold)}
+  .recsw{display:inline-flex;gap:7px;align-items:center;margin:0;font-size:12px;color:var(--ink);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}
+  .recsw input{appearance:none;-webkit-appearance:none;width:34px;height:19px;border-radius:10px;padding:0;margin:0;background:var(--line2);border:none;position:relative;cursor:pointer;flex:none}
+  .recsw input::after{content:"";position:absolute;top:2.5px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--panel)}
+  .recsw input:checked{background:var(--win)}
+  .recsw input:checked::after{left:17px}
+  .recsw input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .histbar .recsw{padding-bottom:7px}
+  #hist tr.gap td{text-align:center;white-space:normal;padding:8px}
   .chartbox svg{display:block;width:100%;height:190px}
   .chartbox text{font-family:var(--mono);font-size:9.5px;fill:var(--dim)}
   .tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;
@@ -230,6 +244,7 @@
   .imppanel .pv dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 6px}
   .imppanel .pv dt{opacity:.75}
   .imppanel .pv dd{margin:0}
+  .imppanel .pv ul{margin:4px 0 8px;padding-left:22px}
   .imppanel .pv ol{margin:4px 0 8px;padding-left:22px}
   .imppanel .errs{margin:4px 0 6px;padding-left:20px}
   .aiguide{margin:0 0 8px}
@@ -388,7 +403,7 @@
           <div class="stat"><div class="k">Best W streak</div><div class="v" id="sWS">0</div></div>
           <div class="stat"><div class="k">Worst L streak</div><div class="v" id="sLS">0</div></div>
         </div>
-        <div id="trendHome"><div id="trendBox" class="trendBox">
+        <div id="trendHome" class="trendHome"><div id="trendBox" class="trendBox">
         <div class="floatBar" id="trendBar">
           <strong>Balance chart</strong><span id="trendLive" class="mut"></span><span class="sp"></span>
           <button id="trendBet">Bet once</button><button id="trendAuto">Start autoplay</button>
@@ -412,8 +427,8 @@
           </span>
           <button id="chartOpts" title="Chart colours, lines, points and more">Chart options</button>
         </div>
-        <div id="trend" class="chartbox" tabindex="0" role="application" aria-label="Balance chart. Plus and minus zoom, arrow keys move along the bets, Enter opens the bet in the history."><svg id="trendSvg" preserveAspectRatio="none"></svg><div id="trendTip" class="tip"></div></div>
-        <input type="range" id="trendPos" min="0" max="1000" value="1000" step="1" aria-label="Move along the bets" style="display:none">
+        <div id="trend" class="chartbox bets" tabindex="0" role="application" aria-label="Balance chart. Plus and minus zoom, arrow keys move along the bets, Enter opens the bet in the history."><svg id="trendSvg" preserveAspectRatio="none"></svg><div id="trendTip" class="tip"></div></div>
+        <input type="range" id="trendPos" class="betpos" min="0" max="1000" value="1000" step="1" aria-label="Move along the bets" style="display:none">
         <div class="hint" id="trendNote">Tap or hover the chart to read any bet. Dots are wins (green) and losses (red).</div>
         <div class="grips"><i data-g="w"></i><i data-g="e"></i><i data-g="s"></i><i data-g="se"></i></div>
         </div>
@@ -433,6 +448,7 @@
             <button id="clearAll" class="danger" title="Clears every setting except the Balance">Clear all settings</button>
           </div></div>
         </div>
+        <div class="recrow"><label class="recsw"><input type="checkbox" role="switch" checked> Bet tracking</label><span class="hint recnote"></span></div>
       </div>
 
       <div class="card" data-card="conds">
@@ -450,8 +466,8 @@
           <button id="saveCancel">Cancel</button>
         </div>
         <div class="imppanel" id="aiPanel">
-          <p class="hint" style="margin:0 0 6px">Paste a strategy in the DiceLabs import format, or open a file. To have an AI model write one, give it the guide at <a href="llms.txt">llms.txt</a> on this site and describe what you want. Only data is read, never code, and nothing is saved until you press Add.</p>
-          <textarea id="aiText" rows="7" maxlength="65536" spellcheck="false" autocomplete="off" placeholder='{"format": "dicelabs-strategy", "version": 1, ...}'></textarea>
+          <p class="hint" style="margin:0 0 6px">Paste a strategy, or open a file: one in the DiceLabs import format, or strategies copied out of Settings &gt; Strategies. To have an AI model write one, give it the guide at <a href="llms.txt">llms.txt</a> on this site and describe what you want. Only data is read, never code, and nothing is saved until you press Add.</p>
+          <textarea id="aiText" rows="7" maxlength="1000000" spellcheck="false" autocomplete="off" placeholder='{"format": "dicelabs-strategy", "version": 1, ...}'></textarea>
           <div class="btns left" style="margin-top:6px">
             <button id="aiCheck" class="primary">Check</button>
             <button id="aiFileBtn">Open a file&hellip;</button>
@@ -508,6 +524,7 @@
             <div class="grow"><label for="histRun">Session</label><select id="histRun"></select></div>
             <div><label for="histBet">Bet number</label><input id="histBet" type="number" min="1" step="1" placeholder="e.g. 250"></div>
             <button id="histGo">Find bet</button>
+            <label class="recsw"><input type="checkbox" role="switch" checked> Bet tracking</label>
           </div>
           <div class="banner" id="histMsg"></div>
           <div id="histWrap">
@@ -657,8 +674,34 @@
           <button id="cmpTurbo">Turbo (all)</button>
           <button id="cmpReset">Reset rows</button>
         </div>
+        <div class="recrow"><label class="recsw"><input type="checkbox" role="switch" checked> Bet tracking</label><span class="hint recnote"></span></div>
         <div class="banner" id="cmpMsg" style="margin-top:9px"></div>
-        <div id="cmpChart" class="chartbox" style="margin-top:10px"><svg id="cmpSvg" preserveAspectRatio="none"></svg><div id="cmpTip" class="tip"></div></div>
+        <div id="raceHome" class="trendHome"><div id="raceBox" class="trendBox">
+        <div class="floatBar" id="raceBar">
+          <strong>Side-by-side chart</strong><span id="raceLive" class="mut"></span><span class="sp"></span>
+          <button id="raceBet">Bet once (all)</button><button id="raceAuto">Start all</button>
+          <button id="raceBack">Put back</button>
+        </div>
+        <div class="trendHead">
+          <span class="ttl">Balance by row</span>
+          <span id="raceKey" class="racekey"></span>
+          <span class="sp"></span>
+          <select id="racePick" aria-label="Which side-by-side run the chart shows" style="display:none"></select>
+          <span class="zoomers">
+            <button id="raceOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+            <button id="raceIn" title="Zoom in" aria-label="Zoom in">+</button>
+            <button id="raceFit" title="Show every bet">All</button>
+            <button id="raceNow" title="Go to the newest bet and follow it">Latest</button>
+            <button id="racePop" title="Open the chart in a window of its own that you can move and resize">Pop out</button>
+            <button id="raceFull" title="Fill the page with the chart">Expand</button>
+          </span>
+        </div>
+        <div id="race" class="chartbox bets" tabindex="0" role="application" aria-label="Side-by-side chart. Plus and minus zoom, left and right arrows move along the bets, up and down go from row to row, Enter opens the bet in the history."><svg id="raceSvg" preserveAspectRatio="none"></svg><div id="raceTip" class="tip"></div></div>
+        <input type="range" id="racePos" class="betpos" min="0" max="1000" value="1000" step="1" aria-label="Move along the bets of the side-by-side chart" style="display:none">
+        <div class="hint" id="raceNote"></div>
+        <div class="grips"><i data-g="w"></i><i data-g="e"></i><i data-g="s"></i><i data-g="se"></i></div>
+        </div>
+        <div class="hint trendGone">The side-by-side chart is open in its own window. <button id="raceHere" class="quiet">Put it back here</button></div></div>
         <div id="cmpWrap" style="margin-top:8px">
           <table>
             <thead><tr><th>Strategy</th><th>Seed</th><th>Balance</th><th>Net</th><th>Wagered</th><th>Bets (W/L)</th><th>Largest bet</th><th>Drawdown</th><th>Target hits</th><th>Status</th></tr></thead>

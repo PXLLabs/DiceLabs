@@ -110,6 +110,13 @@ and betting pauses before that fills up too. Settings > Backup & storage
 shows how much is used and can delete earlier sessions. Private windows
 and clearing the site data remove the history.
 
+Side-by-side runs have the same kind of chart, and every bet of every row
+is kept in the same History, earlier runs included.
+
+The Bet tracking switch (in Session, Side-by-side runs and History) turns
+the saving off and on for both. While it is off, bets play and count as
+usual but can't be opened or found later. Bets saved before stay.
+
 
 Privacy and security
 --------------------
@@ -157,6 +164,8 @@ Building from source
               node tests/limit_boxes_test.js
               node tests/engine_accuracy_test.js
               node tests/windows_and_chart_test.js
+              node tests/rows_and_tracking_test.js
+              node tests/import_saved_test.js
               node tests/bet_history_test.js (needs fake-indexeddb too)
   Mac:      bash macos/build.sh on a Mac with Apple's Command Line Tools
             (see macos/README.md)

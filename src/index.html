@@ -17,7 +17,7 @@
   body{margin:0;background:var(--bg);color:var(--ink);
     font:var(--fs)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   .wrap{max-width:1280px;margin:0 auto;padding:16px 14px 60px}
-  a,#trendHere{color:var(--accent)}
+  a,.trendGone button{color:var(--accent)}
   @media(max-width:700px){.top{flex-wrap:wrap}.top .ttl{flex:1 0 100%}}
   .top{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
   .top .ttl{flex:1;min-width:0}
@@ -160,9 +160,9 @@
   .trendHead button{padding:3px 9px;font-size:11px}
   .chartbox{position:relative;touch-action:pan-y;border-radius:8px;overflow:hidden}
   .chartbox:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-  #trend{cursor:pointer}
-  #trend.zoomed{cursor:grab} #trend.drag{cursor:grabbing}
-  #trendPos{width:100%;margin-top:4px}
+  .bets{cursor:pointer}
+  .bets.zoomed{cursor:grab} .bets.drag{cursor:grabbing}
+  .betpos{width:100%;margin-top:4px}
   .zoomers{display:inline-flex;gap:4px;flex-wrap:wrap}
   .floatBar,.trendGone,.trendBox>.grips{display:none}
   .trendBox.out{position:fixed;z-index:15;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:0 12px 8px;
@@ -172,16 +172,30 @@
   .floatBar .sp{flex:1}
   .floatBar button{padding:4px 10px;font-size:12px}
   .trendBox.out>.grips{display:block}
-  .trendBox.full{border-radius:0;border:none;inset:0;width:auto!important;height:auto!important}
+  .trendBox.front{z-index:16}
+  .trendBox.full{z-index:17;border-radius:0;border:none;inset:0;width:auto!important;height:auto!important}
   .trendBox.full>.floatBar{cursor:default}
   .trendBox.full>.grips{display:none}
   .trendBox.out .chartbox{flex:1 1 0;min-height:90px;touch-action:none}
   .trendBox.out .chartbox svg,.fill .chartbox svg{position:absolute;inset:0;height:100%}
-  #trendHome.away>.trendGone{display:block}
-  .card.sized[data-card=run]:not(.shut){display:flex;flex-direction:column}
-  .card.sized[data-card=run]>#trendHome{flex:1 0 auto;display:flex;flex-direction:column}
-  .card.sized[data-card=run] .trendBox:not(.out){flex:1 0 auto;display:flex;flex-direction:column}
-  .card.sized[data-card=run] .trendBox:not(.out) .chartbox{flex:1 0 auto}
+  .trendHome.away>.trendGone{display:block}
+  .card.sized:is([data-card=run],[data-card=compare]):not(.shut){display:flex;flex-direction:column}
+  .card.sized:is([data-card=run],[data-card=compare])>.trendHome{flex:1 0 auto;display:flex;flex-direction:column}
+  .card.sized:is([data-card=run],[data-card=compare]) .trendBox:not(.out){flex:1 0 auto;display:flex;flex-direction:column}
+  .card.sized:is([data-card=run],[data-card=compare]) .trendBox:not(.out) .chartbox{flex:1 0 auto}
+  .racekey{display:inline-flex;flex-wrap:wrap;gap:2px}
+  .racekey button{padding:2px 6px}
+  .recrow{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;margin-top:9px}
+  .recrow .hint{margin:0;flex:1 1 220px}
+  .recnote.off{color:var(--gold)}
+  .recsw{display:inline-flex;gap:7px;align-items:center;margin:0;font-size:12px;color:var(--ink);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}
+  .recsw input{appearance:none;-webkit-appearance:none;width:34px;height:19px;border-radius:10px;padding:0;margin:0;background:var(--line2);border:none;position:relative;cursor:pointer;flex:none}
+  .recsw input::after{content:"";position:absolute;top:2.5px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--panel)}
+  .recsw input:checked{background:var(--win)}
+  .recsw input:checked::after{left:17px}
+  .recsw input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .histbar .recsw{padding-bottom:7px}
+  #hist tr.gap td{text-align:center;white-space:normal;padding:8px}
   .chartbox svg{display:block;width:100%;height:190px}
   .chartbox text{font-family:var(--mono);font-size:9.5px;fill:var(--dim)}
   .tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;
@@ -229,6 +243,7 @@
   .imppanel .pv dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 6px}
   .imppanel .pv dt{opacity:.75}
   .imppanel .pv dd{margin:0}
+  .imppanel .pv ul{margin:4px 0 8px;padding-left:22px}
   .imppanel .pv ol{margin:4px 0 8px;padding-left:22px}
   .imppanel .errs{margin:4px 0 6px;padding-left:20px}
   .aiguide{margin:0 0 8px}
@@ -387,7 +402,7 @@
           <div class="stat"><div class="k">Best W streak</div><div class="v" id="sWS">0</div></div>
           <div class="stat"><div class="k">Worst L streak</div><div class="v" id="sLS">0</div></div>
         </div>
-        <div id="trendHome"><div id="trendBox" class="trendBox">
+        <div id="trendHome" class="trendHome"><div id="trendBox" class="trendBox">
         <div class="floatBar" id="trendBar">
           <strong>Balance chart</strong><span id="trendLive" class="mut"></span><span class="sp"></span>
           <button id="trendBet">Bet once</button><button id="trendAuto">Start autoplay</button>
@@ -411,8 +426,8 @@
           </span>
           <button id="chartOpts" title="Chart colours, lines, points and more">Chart options</button>
         </div>
-        <div id="trend" class="chartbox" tabindex="0" role="application" aria-label="Balance chart. Plus and minus zoom, arrow keys move along the bets, Enter opens the bet in the history."><svg id="trendSvg" preserveAspectRatio="none"></svg><div id="trendTip" class="tip"></div></div>
-        <input type="range" id="trendPos" min="0" max="1000" value="1000" step="1" aria-label="Move along the bets" style="display:none">
+        <div id="trend" class="chartbox bets" tabindex="0" role="application" aria-label="Balance chart. Plus and minus zoom, arrow keys move along the bets, Enter opens the bet in the history."><svg id="trendSvg" preserveAspectRatio="none"></svg><div id="trendTip" class="tip"></div></div>
+        <input type="range" id="trendPos" class="betpos" min="0" max="1000" value="1000" step="1" aria-label="Move along the bets" style="display:none">
         <div class="hint" id="trendNote">Tap or hover the chart to read any bet. Dots are wins (green) and losses (red).</div>
         <div class="grips"><i data-g="w"></i><i data-g="e"></i><i data-g="s"></i><i data-g="se"></i></div>
         </div>
@@ -432,6 +447,7 @@
             <button id="clearAll" class="danger" title="Clears every setting except the Balance">Clear all settings</button>
           </div></div>
         </div>
+        <div class="recrow"><label class="recsw"><input type="checkbox" role="switch" checked> Bet tracking</label><span class="hint recnote"></span></div>
       </div>
 
       <div class="card" data-card="conds">
@@ -449,8 +465,8 @@
           <button id="saveCancel">Cancel</button>
         </div>
         <div class="imppanel" id="aiPanel">
-          <p class="hint" style="margin:0 0 6px">Paste a strategy in the DiceLabs import format, or open a file. To have an AI model write one, give it the guide at <a href="llms.txt">llms.txt</a> on this site and describe what you want. Only data is read, never code, and nothing is saved until you press Add.</p>
-          <textarea id="aiText" rows="7" maxlength="65536" spellcheck="false" autocomplete="off" placeholder='{"format": "dicelabs-strategy", "version": 1, ...}'></textarea>
+          <p class="hint" style="margin:0 0 6px">Paste a strategy, or open a file: one in the DiceLabs import format, or strategies copied out of Settings &gt; Strategies. To have an AI model write one, give it the guide at <a href="llms.txt">llms.txt</a> on this site and describe what you want. Only data is read, never code, and nothing is saved until you press Add.</p>
+          <textarea id="aiText" rows="7" maxlength="1000000" spellcheck="false" autocomplete="off" placeholder='{"format": "dicelabs-strategy", "version": 1, ...}'></textarea>
           <div class="btns left" style="margin-top:6px">
             <button id="aiCheck" class="primary">Check</button>
             <button id="aiFileBtn">Open a file&hellip;</button>
@@ -507,6 +523,7 @@
             <div class="grow"><label for="histRun">Session</label><select id="histRun"></select></div>
             <div><label for="histBet">Bet number</label><input id="histBet" type="number" min="1" step="1" placeholder="e.g. 250"></div>
             <button id="histGo">Find bet</button>
+            <label class="recsw"><input type="checkbox" role="switch" checked> Bet tracking</label>
           </div>
           <div class="banner" id="histMsg"></div>
           <div id="histWrap">
@@ -656,8 +673,34 @@
           <button id="cmpTurbo">Turbo (all)</button>
           <button id="cmpReset">Reset rows</button>
         </div>
+        <div class="recrow"><label class="recsw"><input type="checkbox" role="switch" checked> Bet tracking</label><span class="hint recnote"></span></div>
         <div class="banner" id="cmpMsg" style="margin-top:9px"></div>
-        <div id="cmpChart" class="chartbox" style="margin-top:10px"><svg id="cmpSvg" preserveAspectRatio="none"></svg><div id="cmpTip" class="tip"></div></div>
+        <div id="raceHome" class="trendHome"><div id="raceBox" class="trendBox">
+        <div class="floatBar" id="raceBar">
+          <strong>Side-by-side chart</strong><span id="raceLive" class="mut"></span><span class="sp"></span>
+          <button id="raceBet">Bet once (all)</button><button id="raceAuto">Start all</button>
+          <button id="raceBack">Put back</button>
+        </div>
+        <div class="trendHead">
+          <span class="ttl">Balance by row</span>
+          <span id="raceKey" class="racekey"></span>
+          <span class="sp"></span>
+          <select id="racePick" aria-label="Which side-by-side run the chart shows" style="display:none"></select>
+          <span class="zoomers">
+            <button id="raceOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+            <button id="raceIn" title="Zoom in" aria-label="Zoom in">+</button>
+            <button id="raceFit" title="Show every bet">All</button>
+            <button id="raceNow" title="Go to the newest bet and follow it">Latest</button>
+            <button id="racePop" title="Open the chart in a window of its own that you can move and resize">Pop out</button>
+            <button id="raceFull" title="Fill the page with the chart">Expand</button>
+          </span>
+        </div>
+        <div id="race" class="chartbox bets" tabindex="0" role="application" aria-label="Side-by-side chart. Plus and minus zoom, left and right arrows move along the bets, up and down go from row to row, Enter opens the bet in the history."><svg id="raceSvg" preserveAspectRatio="none"></svg><div id="raceTip" class="tip"></div></div>
+        <input type="range" id="racePos" class="betpos" min="0" max="1000" value="1000" step="1" aria-label="Move along the bets of the side-by-side chart" style="display:none">
+        <div class="hint" id="raceNote"></div>
+        <div class="grips"><i data-g="w"></i><i data-g="e"></i><i data-g="s"></i><i data-g="se"></i></div>
+        </div>
+        <div class="hint trendGone">The side-by-side chart is open in its own window. <button id="raceHere" class="quiet">Put it back here</button></div></div>
         <div id="cmpWrap" style="margin-top:8px">
           <table>
             <thead><tr><th>Strategy</th><th>Seed</th><th>Balance</th><th>Net</th><th>Wagered</th><th>Bets (W/L)</th><th>Largest bet</th><th>Drawdown</th><th>Target hits</th><th>Status</th></tr></thead>
@@ -1977,6 +2020,8 @@
 //    millions of bets without reading them.
 //  - Nothing is ever dropped to make room. If the browser refuses to store more, bets stay in memory and
 //    the page says so; if that fills up as well, betting pauses until there is room.
+//  - With bet tracking off a bet is only counted: its number falls in a gap of the session, and nothing but
+//    the balance line survives. A session without a single tracked bet is never stored at all.
 (function(root){
   'use strict';
   var BLOCK = 8192, SUM = 64, REC = 41, KEEP = 48, DB = 'diceLab.history';
@@ -2038,29 +2083,54 @@
     function Run(m){
       this.id = m.id; this.no = m.no; this.at = m.at; this.start = m.start; this.name = m.name || '';
       this.n = m.n || 0; this.last = m.last === undefined ? m.start : m.last;
+      this.grp = m.grp > 0 ? +m.grp : 0; this.row = m.row > 0 ? Math.floor(m.row) : 0;   // side-by-side: which run, and which row of it
+      this.gaps = [];       // [first, last] bet numbers played with tracking off, in order
       this.blocks = [];     // each: { raw, rec (packed, in memory), saved, busy, gone }
       this.lo = new Float64Array(0); this.hi = new Float64Array(0); this.loAt = new Uint8Array(0); this.hiAt = new Uint8Array(0);
       this.sums = m.n ? 0 : 1;   // 1 when lo/hi are complete
       this.dirty = false; this.dead = false; this.kept = this.n;   // kept: how many bets the browser's database holds
-      for (var i = 0; i * BLOCK < this.n; i++) this.blocks.push({ raw: null, rec: null, saved: true });
+      var end = 0, self = this;
+      (Array.isArray(m.gaps) ? m.gaps : []).forEach(function(g){
+        if (!Array.isArray(g) || !(g[0] > end) || !(g[1] >= g[0]) || g[0] > self.n) return;
+        end = Math.min(self.n, Math.floor(g[1])); self.gaps.push([Math.floor(g[0]), end]); });
+      for (var i = 0; i * BLOCK < this.n; i++) this.blocks.push({ raw: null, rec: null, saved: true, off: allOff(this, i) });
     }
-    function meta(r, n){ return { id: r.id, no: r.no, at: r.at, start: r.start, name: r.name, n: n, last: r.last }; }
-    H.begin = function(info){   // a new session; it joins the list with its first bet
-      var r = new Run({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), no: 0, at: Date.now(), start: info.start, name: info.name });
-      return r;
+    function meta(r, n){ return { id: r.id, no: r.no, at: r.at, start: r.start, name: r.name, n: n, last: r.last, grp: r.grp, row: r.row, gaps: r.gaps.map(function(g){ return g.slice(); }) }; }
+    // The stretch of untracked bets that bet number seq falls in, or null.
+    H.offAt = function(r, seq){
+      var g = r.gaps, a = 0, b = g.length - 1, k;
+      while (a <= b) { k = (a + b) >> 1; if (seq < g[k][0]) b = k - 1; else if (seq > g[k][1]) a = k + 1; else return g[k]; }
+      return null;
     };
-    H.add = function(r, rec){   // rec: the engine's record of one bet, plus clientSeed
-      if (!r.no) { r.no = opts.nextNo ? opts.nextNo() : runs.reduce(function(m, x){ return Math.max(m, x.no); }, 0) + 1; r.at = Date.now(); runs.push(r); notify('runs'); }
+    H.kept = function(r){ return r.gaps.reduce(function(n, g){ return n - (g[1] - g[0] + 1); }, r.n); };   // how many bets can be opened
+    function sizeOf(r, i){ return Math.min(BLOCK, r.n - i * BLOCK); }
+    function allOff(r, i){ var g = H.offAt(r, i * BLOCK + 1); return !!g && g[1] >= i * BLOCK + sizeOf(r, i); }
+    var lastId = 0;
+    H.begin = function(info){   // a new session; it joins the list with its first tracked bet
+      lastId = Math.max(lastId + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+      return new Run({ id: lastId, no: 0, at: Date.now(), start: info.start, name: info.name, grp: info.grp, row: info.row });
+    };
+    H.add = function(r, rec, untracked){   // rec: the engine's record of one bet, plus clientSeed
+      if (!r.n) r.at = Date.now();
+      if (!r.no && !untracked) {
+        r.no = opts.nextNo ? opts.nextNo() : runs.reduce(function(m, x){ return Math.max(m, x.no); }, 0) + 1; runs.push(r); notify('runs');
+        r.blocks.forEach(function(x, k){ if (x.off && !x.saved) queue.push([r, k]); });
+      }
       var i = r.n % BLOCK, e = r.blocks[r.blocks.length - 1];
       if (!i) { e = { raw: new Block(BLOCK), rec: null, saved: false }; r.blocks.push(e); }
-      var b = e.raw, s = b.seeds.length - 1;
+      var b = e.raw, s = b.seeds.length - 1, g = r.gaps[r.gaps.length - 1];
+      if (untracked) {
+        if (g && g[1] === r.n) g[1]++; else r.gaps.push([r.n + 1, r.n + 1]);
+        b.balance[i] = rec.balance;
+      } else {
       if (s < 0 || b.seeds[s] !== rec.clientSeed) { s = b.seeds.indexOf(rec.clientSeed); if (s < 0) s = b.seeds.push(rec.clientSeed) - 1; }
       b.chance[i] = rec.chance; b.bet[i] = rec.bet; b.profit[i] = rec.profit; b.balance[i] = rec.balance;
       b.nonce[i] = rec.nonce; b.seed[i] = s; b.roll[i] = Math.round(rec.roll * 100); b.flags[i] = (rec.win ? 1 : 0) | (rec.dir === 'over' ? 2 : 0);
+      }
       b.n = i + 1; r.last = rec.balance;
       note(r, r.n, rec.balance); r.n++; r.dirty = true;
-      if (b.n === BLOCK) { queue.push([r, r.blocks.length - 1]); pump(); }
-      if (!timer) timer = setTimeout(function(){ timer = null; H.flush(); }, 1500);
+      if (b.n === BLOCK) { var at = r.blocks.length - 1; e.off = allOff(r, at); if (e.off) touch(r, at); if (r.no) { queue.push([r, at]); pump(); } }
+      if (!timer) timer = setTimeout(function(){ timer = null; H.flush(); }, 500);
       return r.n;
     };
     H.close = function(r){   // the session is over: its last, partly filled block is stored for good
@@ -2076,13 +2146,13 @@
     // The block if it is in memory; otherwise null, and it is fetched and 'loaded' announced.
     H.peek = function(r, i){
       var e = r.blocks[i]; if (!e) return null;
-      if (e.raw) { if (e.saved || e.rec) touch(r, i); return e.raw; }
-      if (!e.gone) H.load(r, i).then(function(){ notify('loaded'); }, function(){ notify('loaded'); });
+      if (e.raw) { if (e.saved || e.rec || e.off) touch(r, i); return e.raw; }
+      if (!e.gone && !e.off) H.load(r, i).then(function(){ notify('loaded'); }, function(){ notify('loaded'); });
       return null;
     };
     H.load = function(r, i){
       var e = r.blocks[i]; if (!e) return Promise.resolve(null);
-      if (e.raw) return Promise.resolve(e.raw);
+      if (e.raw || e.off) return Promise.resolve(e.raw);
       if (e.busy) return e.busy;
       e.busy = (e.rec ? Promise.resolve(e.rec) : e.saved && db ? ask('blocks', 'get', [r.id, i]) : Promise.resolve(null)).then(function(rec){
         if (!rec) return null;
@@ -2094,15 +2164,17 @@
     function touch(r, i){   // blocks that are safely kept elsewhere leave memory, oldest used first
       for (var k = hot.length - 1; k >= 0; k--) if (hot[k][0] === r && hot[k][1] === i) { if (k === hot.length - 1) return; hot.splice(k, 1); break; }
       hot.push([r, i]);
-      while (hot.length > KEEP) { var h = hot.shift(), e = h[0].blocks[h[1]]; if (e && (e.saved || e.rec)) e.raw = null; }
+      while (hot.length > KEEP) { var h = hot.shift(), e = h[0].blocks[h[1]]; if (e && (e.saved || e.rec || e.off)) e.raw = null; }
     }
     function row(r, seq, b){
       var i = (seq - 1) % BLOCK, dir = b.flags[i] & 2 ? 'over' : 'under';
       return { seq: seq, nonce: b.nonce[i], roll: b.roll[i] / 100, win: !!(b.flags[i] & 1), dir: dir, chance: b.chance[i],
                target: root.DiceEngine.targetFor(b.chance[i], dir), bet: b.bet[i], profit: b.profit[i], balance: b.balance[i], clientSeed: b.seeds[b.seed[i]] };
     }
-    H.row = function(r, seq){ if (!(seq >= 1 && seq <= r.n)) return null; var b = H.peek(r, Math.floor((seq - 1) / BLOCK)); return b ? row(r, seq, b) : null; };
+    function offRow(r, seq){ var e = r.blocks[Math.floor((seq - 1) / BLOCK)]; return { seq: seq, off: true, balance: e && e.raw ? e.raw.balance[(seq - 1) % BLOCK] : null }; }
+    H.row = function(r, seq){ if (!(seq >= 1 && seq <= r.n)) return null; if (H.offAt(r, seq)) return offRow(r, seq); var b = H.peek(r, Math.floor((seq - 1) / BLOCK)); return b ? row(r, seq, b) : null; };
     H.find = function(r, seq){ if (!(seq >= 1 && seq <= r.n)) return Promise.resolve(null);
+      if (H.offAt(r, seq)) return Promise.resolve(offRow(r, seq));
       return H.load(r, Math.floor((seq - 1) / BLOCK)).then(function(b){ return b ? row(r, seq, b) : null; }); };
     H.gone = function(r, seq){ var e = r.blocks[Math.floor((seq - 1) / BLOCK)]; return !!(e && e.gone); };
     H.run = function(id){ return runs.filter(function(r){ return r.id === id; })[0] || null; };
@@ -2144,11 +2216,12 @@
         t.oncomplete = function(){ seen.forEach(function(s){ s[0].kept = Math.max(s[0].kept, s[1]); }); ok(); };
         t.onabort = t.onerror = function(){ no(t.error); };
         list.forEach(function(x){
-          t.objectStore('blocks').put(x[2], [x[0].id, x[1]]);
+          if (!x[2].off) t.objectStore('blocks').put(x[2], [x[0].id, x[1]]);   // an untracked block leaves only its outline
           t.objectStore('sums').put(sumsOf(x[0], x[1], x[2].n), [x[0].id, x[1]]);
           seen = seen.filter(function(s){ return s[0] !== x[0]; }); seen.push([x[0], x[1] * BLOCK + x[2].n, x[2]]);
         });
         seen.forEach(function(s){ var m = meta(s[0], Math.max(s[1], s[0].kept)); m.last = lastOf(s[0], m.n); t.objectStore('runs').put(m, s[0].id); });
+        try { if (t.commit) t.commit(); } catch (x) {}   // no need to wait: the page may be closing
       });
     }
     function lastOf(r, n){ var e = r.blocks[Math.floor((n - 1) / BLOCK)]; return e && e.raw ? e.raw.balance[(n - 1) % BLOCK] : r.last; }
@@ -2162,18 +2235,20 @@
     H.blocked = function(){   // why betting has to wait, or ''
       if (H.memBytes < H.memCap) return '';
       return H.where === 'browser'
-        ? 'Betting is paused so that no bet is lost: this browser has no storage left for the bet history and the memory set aside for it is full too. Delete earlier sessions in Settings > Backup & storage to go on.'
-        : 'Betting is paused so that no bet is lost: this browser is not letting the page store its bet history, and the memory set aside for it is full. Delete earlier sessions in Settings > Backup & storage to go on.';
+        ? 'Betting is paused so that no bet is lost: this browser has no storage left for the bet history and the memory set aside for it is full too. Delete earlier sessions in Settings > Backup & storage, or turn bet tracking off, to go on.'
+        : 'Betting is paused so that no bet is lost: this browser is not letting the page store its bet history, and the memory set aside for it is full. Delete earlier sessions in Settings > Backup & storage, or turn bet tracking off, to go on.';
     };
+    function offRec(r, i){ return { n: sizeOf(r, i), off: 1 }; }
     function pump(){   // full blocks, one at a time and in order
       if (saving || !queue.length || !H.opened) return;
       saving = true;
       var q = queue[0], r = q[0], i = q[1], e = r.blocks[i], next = function(){ saving = false; queue.shift(); touch(r, i); notify('saved'); pump(); };
       if (r.dead) { saving = false; queue.shift(); pump(); return; }
-      pack(e.raw).then(function(rec){
+      (e.off || allOff(r, i) ? Promise.resolve(offRec(r, i)) : pack(e.raw)).then(function(rec){
         if (r.dead) return;
-        if (!db || H.full || H.failed) { inMemory(e, rec); return; }
-        return write([[r, i, rec]]).then(function(){ e.saved = true; }, function(err){ inMemory(e, rec); refused(err); });
+        if (rec.off) e.off = true;
+        if (!db || H.full || H.failed) { if (!rec.off) inMemory(e, rec); return; }
+        return write([[r, i, rec]]).then(function(){ e.saved = true; }, function(err){ if (!rec.off) inMemory(e, rec); refused(err); });
       }).then(next, next);
     }
     // The block still being filled is stored as it is every second or so, and when the page is left.
@@ -2185,11 +2260,11 @@
         var from = r.blocks.length - 1;
         if (leaving) while (from > 0 && !r.blocks[from - 1].saved && !r.blocks[from - 1].rec) from--;
         else if (from > 0 && !r.blocks[from - 1].saved) return;   // earlier blocks first, so nothing is ever missing in the middle
-        for (var i = from; i < r.blocks.length; i++) { var b = r.blocks[i].raw; if (b && !r.blocks[i].saved) list.push([r, i, plain(b)]); else if (i === r.blocks.length - 1) r.dirty = false; }
+        for (var i = from; i < r.blocks.length; i++) { var b = r.blocks[i].raw, no = r.blocks[i].off || allOff(r, i); if ((b || no) && !r.blocks[i].saved) list.push([r, i, no ? offRec(r, i) : plain(b)]); else if (i === r.blocks.length - 1) r.dirty = false; }
         had.push([r, r.n]);
       });
       if (!list.length) {
-        if (!timer && runs.some(function(r){ return r.dirty && !r.dead; })) timer = setTimeout(function(){ timer = null; H.flush(); }, 1500);
+        if (!timer && runs.some(function(r){ return r.dirty && !r.dead; })) timer = setTimeout(function(){ timer = null; H.flush(); }, 500);
         return Promise.resolve();
       }
       return write(list).then(function(){ had.forEach(function(h){ if (h[0].n === h[1]) h[0].dirty = false; }); }, refused);
@@ -2213,11 +2288,11 @@
     };
     function retry(){
       var todo = [];
-      runs.forEach(function(r){ r.blocks.forEach(function(e, i){ if (e.rec && !e.saved) todo.push([r, i, e]); }); });
+      runs.forEach(function(r){ r.blocks.forEach(function(e, i){ if ((e.rec || e.off) && !e.saved) todo.push([r, i, e]); }); });
       return (function step(){
         if (!todo.length || H.full || H.failed) return H.flush();
         var x = todo.shift();
-        return write([[x[0], x[1], x[2].rec]]).then(function(){ x[2].saved = true; H.memBytes -= x[2].rec.d.byteLength; x[2].rec = null; return step(); }, refused);
+        return write([[x[0], x[1], x[2].rec || offRec(x[0], x[1])]]).then(function(){ x[2].saved = true; if (x[2].rec) H.memBytes -= x[2].rec.d.byteLength; x[2].rec = null; return step(); }, refused);
       })();
     }
     H.usage = function(){   // how much room the browser gives this page
@@ -2268,8 +2343,7 @@
   var pairs = [], prevClient = null;
   // live: the session being played, in the bet history; pastRuns: the earlier sessions drawn on the chart
   var live = null, pastRuns = [], lastRec = null, turboLeft = 0, turboId = 0;
-  var hist = { id: null, hi: null, sel: null, shown: 500 };        // what the History table shows
-  var trend = { view: null, mark: null, series: [], hover: null };   // what the chart shows
+  var hist = { id: null, hi: null, lo: 1, sel: null, shown: 500 };        // what the History table shows
   var prevSeed = null, S = null, timer = null, conds = [];
   // runSeq numbers every bet since the session (or run of re-based sessions) began. The engine's
   // own r.n restarts at 1 when a profit stop re-bases into a new session, so charts and the
@@ -2278,7 +2352,7 @@
   // ---- Settings: one object, saved to browser storage when the page is allowed to keep it ----
   var DEFAULTS = {
     theme: 'slate', accent: '', fontSize: 14, compact: false, decimals: 'auto', separators: true,
-    confirmClear: true, keys: true, wide: false, collapsed: {}, layout: { wide: {}, narrow: {}, pop: {} },
+    confirmClear: true, keys: true, wide: false, collapsed: {}, layout: { wide: {}, narrow: {}, pop: {}, race: {} }, track: true,
     launch: 'zero', launchChance: 33, launchDir: 'under',
     speed: 100, burst: 1, turboN: 1000, histRows: 300,
     chart: { height: 190, bg: '', bgOn: false, grid: true, gridN: 3, gridColor: '', axis: true,
@@ -2303,7 +2377,7 @@
   // its contents), r is the order from the top. Anything that does not fit these ranges is left out.
   var CARD_IDS = ['game', 'roll', 'run', 'conds', 'sizing', 'tools', 'stops', 'seeds', 'compare'], COLS = 48, MIN_W = 9, MIN_H = 70;
   function cleanLayout(o){
-    var out = { wide: {}, narrow: {}, pop: {} }, num = function(v, a, b){ return typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : null; };
+    var out = { wide: {}, narrow: {}, pop: {}, race: {} }, num = function(v, a, b){ return typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : null; };
     if (!o || typeof o !== 'object') return out;
     ['wide', 'narrow'].forEach(function(m){
       var from = o[m]; if (!from || typeof from !== 'object') return;
@@ -2314,8 +2388,9 @@
         out[m][id] = { x: Math.min(x, COLS - w), w: w, h: h && h < MIN_H ? MIN_H : h || 0, r: ord };
       });
     });
-    var p = o.pop && typeof o.pop === 'object' ? o.pop : {}, q = { x: num(p.x, 0, 20000), y: num(p.y, 0, 20000), w: num(p.w, 200, 20000), h: num(p.h, 150, 20000) };
-    if (q.x !== null && q.y !== null && q.w !== null && q.h !== null) out.pop = q;
+    ['pop', 'race'].forEach(function(k){   // the two charts, popped out
+      var p = o[k] && typeof o[k] === 'object' ? o[k] : {}, q = { x: num(p.x, 0, 20000), y: num(p.y, 0, 20000), w: num(p.w, 200, 20000), h: num(p.h, 150, 20000) };
+      if (q.x !== null && q.y !== null && q.w !== null && q.h !== null) out[k] = q; });
     return out;
   }
   function merge(base, over){   // deep copy of base with over's known keys laid on top (types checked)
@@ -2663,10 +2738,12 @@
   function histRunShown(){ return hist.id === null ? live : HIST.run(hist.id) || live; }
   function histPage(){ return Math.max(20, Math.min(5000, SET.histRows|0)); }
   function histTop(run){ var n = run ? run.n : 0; return hist.hi === null ? n : Math.max(Math.min(n, histPage()), Math.min(n, hist.hi)); }   // the newest bet on the page shown
+  function whenText(at){ var d = new Date(at);
+    return isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : ''; }
   function runName(r){
-    if (r === live) return r.n ? 'This session (session ' + r.no + ')' : 'This session (no bets yet)';
-    var d = new Date(r.at), when = isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
-    return 'Session ' + r.no + ' \u00b7 ' + when + ' \u00b7 ' + N0(r.n) + ' bet' + (r.n === 1 ? '' : 's') + ' \u00b7 ' + (r.last >= r.start ? '+' : '') + fmt(r.last - r.start) + (r.name ? ' \u00b7 ' + r.name : '');
+    if (r === live) return !r.n ? 'This session (no bets yet)' : r.no ? 'This session (session ' + r.no + ')' : 'This session (bet tracking off)';
+    var when = whenText(r.at);
+    return 'Session ' + r.no + (r.grp ? ', side-by-side row ' + r.row : '') + ' \u00b7 ' + when + ' \u00b7 ' + N0(r.n) + ' bet' + (r.n === 1 ? '' : 's') + ' \u00b7 ' + (r.last >= r.start ? '+' : '') + fmt(r.last - r.start) + (r.name ? ' \u00b7 ' + r.name : '');
   }
   function drawHistRuns(){
     var sel = $('histRun'), old = HIST.runs.filter(function(r){ return r !== live; }), list = old.slice(-hist.shown).reverse();
@@ -2675,6 +2752,7 @@
       list.map(function(r){ return '<option value="' + r.id + '">' + esc(runName(r)) + '</option>'; }).join('') +
       (old.length > hist.shown ? '<option value="more">Show ' + N0(Math.min(500, old.length - hist.shown)) + ' older sessions</option>' : '');
     sel.value = hist.id === null ? '' : String(hist.id);
+    drawRacePick();
   }
   var histQueued = false, histCost = 0;
   function queueHist(){   // at most once a frame, and less often when a page of rows is slow to draw
@@ -2684,9 +2762,14 @@
   function drawHist(){
     var run = histRunShown(), body = $('hist'), tab = $('tab-hist');
     if (tab.style.display === 'none' || tab.parentNode.classList.contains('shut')) return;
-    var t0 = Date.now(), n = run ? run.n : 0, hi = histTop(run), lo = Math.max(1, hi - histPage() + 1), html = [], r, i;
+    var t0 = Date.now(), n = run ? run.n : 0, hi = histTop(run), lo = hi, html = [], room = histPage(), r, i, g;
     if (!n) html.push('<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No bets yet</td></tr>');
-    for (i = hi; n && i >= lo; i--) {
+    for (i = hi; n && i >= 1 && room > 0; i--, room--) {
+      g = HIST.offAt(run, i); lo = g ? g[0] : i;
+      if (g) {   // a stretch played with tracking off takes one line
+        html.push('<tr class="gap"><td colspan="8" class="mut">' + (g[0] === g[1] ? 'Bet ' + N0(g[0]) + ' was' : 'Bets ' + N0(g[0]) + ' to ' + N0(g[1]) + ' were') + ' played with bet tracking off, so ' + (g[0] === g[1] ? 'it was' : 'they were') + ' not saved</td></tr>');
+        i = g[0]; continue;
+      }
       r = HIST.row(run, i);
       var here = hist.sel && hist.sel.id === run.id && hist.sel.seq === i ? ' class="here" aria-current="true"' : '';
       html.push(!r ? '<tr' + here + '><td>' + i + '</td><td colspan="7" class="mut">' + (HIST.gone(run, i) ? 'This bet could not be read back from this browser\'s storage' : 'Reading...') + '</td></tr>' :
@@ -2697,17 +2780,18 @@
         '<td class="'+(r.win?'w':'l')+'">'+(r.profit>=0?'+':'')+fmt(r.profit)+'</td>'+
         '<td>'+fmt(r.balance)+'</td></tr>');
     }
-    body.innerHTML = html.join('');
+    lo = n ? Math.max(1, lo) : 0; hist.lo = lo; body.innerHTML = html.join('');
     $('histAt').textContent = n ? 'Bets ' + N0(lo) + ' to ' + N0(hi) + ' of ' + N0(n) : '';
     $('histNewest').disabled = $('histNewer').disabled = hi >= n && (hist.hi === null || run !== live);
     $('histOlder').disabled = $('histOldest').disabled = lo <= 1;
     $('histChart').style.display = hist.sel && run && hist.sel.id === run.id ? '' : 'none';
+    $('csvBtn').disabled = !run || !HIST.kept(run);
     drawRoom(); histCost = Date.now() - t0;
   }
   function drawRoom(){   // says where the bets are, and says it loudly when the browser stops storing them
-    var bets = HIST.runs.reduce(function(m, r){ return m + r.n; }, 0), k = HIST.runs.length;
+    var bets = HIST.runs.reduce(function(m, r){ return m + HIST.kept(r); }, 0), k = HIST.runs.length;
     var count = k ? N0(bets) + ' bet' + (bets === 1 ? '' : 's') + ' in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. ' : '';
-    $('histRoom').textContent = count + (HIST.where === 'browser' ? 'Every bet is kept in this browser until you delete it. Press a point on the balance chart to jump to its bet here.'
+    $('histRoom').textContent = count + (HIST.where === 'browser' ? (SET.track ? 'Every bet is kept in this browser until you delete it. ' : 'What was saved before stays in this browser until you delete it. ') + 'Press a point on the balance chart or the side-by-side chart to jump to its bet here.'
       : 'This browser does not let the page store its bet history, so bets are kept until you close or reload the page.');
     var msg = HIST.full ? 'This browser has no storage left for the bet history. Nothing was lost: new bets are kept in memory until you close or reload the page. To make room, delete earlier sessions in Settings > Backup & storage.'
       : HIST.failed ? 'This browser stopped storing the bet history. Nothing was lost: new bets are kept in memory until you close or reload the page.' : '';
@@ -2715,34 +2799,42 @@
   }
   function size(b){ return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB'; }
   function drawHistStore(){
-    var bets = HIST.runs.reduce(function(m, r){ return m + r.n; }, 0), k = HIST.runs.length;
-    var text = 'The bet history holds ' + N0(bets) + ' bets in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. Nothing is ever deleted to make room. ';
+    var bets = HIST.runs.reduce(function(m, r){ return m + HIST.kept(r); }, 0), k = HIST.runs.length;
+    var text = 'The bet history holds ' + N0(bets) + ' bets in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. Nothing is ever deleted to make room. ' + (SET.track ? '' : 'Bet tracking is off, so new bets are not added. ');
     text += HIST.where === 'browser' ? 'It is kept in this browser only, nobody else can see it, and a bet takes about 7 to 40 bytes. If this browser runs out of storage, the page says so and keeps new bets in memory, and betting pauses before that fills up. Clearing the site data, or using a private window, removes it.'
       : 'This browser does not let the page store it, so it lasts until you close or reload the page. If the memory set aside for it fills up, betting pauses.';
     $('hsText').textContent = text;
-    $('hsDel').disabled = !HIST.runs.some(function(r){ return r !== live; });
+    $('hsDel').disabled = !HIST.runs.some(function(r){ return !inPlay(r); });
     HIST.usage().then(function(u){ if (u && u.limit && HIST.where === 'browser' && $('hsText')) $('hsText').textContent = text + ' This page now uses ' + size(u.used) + ' of the ' + size(u.limit) + ' this browser allows it.'; });
   }
   function histSay(t){ $('histMsg').className = 'banner' + (t ? ' show info' : ''); $('histMsg').textContent = t || ''; }
-  // Opens the History on one exact bet and marks it. Every point on the chart and the Find box end up here.
+  function inPlay(r){ return r === live || lanes.some(function(l){ return l.run === r; }); }   // on screen now, so still growing or not reset yet
+  // Opens the History on one exact bet and marks it. Every point on both charts and the Find box end up here.
   function openBet(run, seq){
-    if (trendMode() === 'full') trendTo(trend.was || 'home');
-    hist.id = run === live ? null : run.id; hist.hi = Math.min(run.n, seq + Math.floor(histPage() / 2)); hist.sel = { id: run.id, seq: seq };
-    trend.mark = { run: run, seq: seq }; histSay('');
+    [trend, race].forEach(function(c){ if (c.mode() === 'full') c.to(c.was || 'home'); });
+    var off = HIST.offAt(run, seq);
+    hist.id = run === live ? null : run.id; hist.hi = Math.min(run.n, seq + Math.floor(histPage() / 2)); hist.sel = off ? null : { id: run.id, seq: seq };
+    if (!off) (run.grp ? race : trend).mark = { run: run, seq: seq };
+    histSay(off ? 'Bet ' + N0(seq) + ' was played with bet tracking off, so it was not saved.' : '');
+    showHist(); (run.grp ? race : trend).queue(); toBet();
+    if (!off) HIST.find(run, seq).then(function(r){ if (hist.sel && hist.sel.id === run.id && hist.sel.seq === seq) { drawHist(); toBet(); if (!r) histSay('Bet ' + N0(seq) + ' could not be read back from this browser\'s storage. It may have been deleted in another tab.'); } });
+  }
+  function showHist(){
     var card = document.querySelector('.card[data-card=tools]');
     if (card.classList.contains('shut')) { SET.collapsed.tools = false; card.classList.remove('shut'); saveSettings(); placeBoard(); }
     document.querySelector('.tabs button[data-tab=hist]').click();
-    drawHistRuns(); drawHist(); queueTrend(); toBet();
-    HIST.find(run, seq).then(function(r){ if (hist.sel && hist.sel.id === run.id && hist.sel.seq === seq) { drawHist(); toBet(); if (!r) histSay('Bet ' + N0(seq) + ' could not be read back from this browser\'s storage. It may have been deleted in another tab.'); } });
+    drawHistRuns(); drawHist();
   }
   function toBet(){
     var tr = $('hist').querySelector('.here'); if (!tr) return;
     tr.scrollIntoView({ block: 'center' });
-    var box = $('trendBox'), a = tr.getBoundingClientRect(), b = box.getBoundingClientRect();
-    if (trendMode() === 'out' && a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left) {   // not underneath the popped out chart
-      var above = b.top, below = window.innerHeight - b.bottom;
-      if (Math.max(above, below) > 60) window.scrollBy(0, a.top - (above >= below ? above / 2 : b.bottom + below / 2));
-    }
+    // not underneath a popped out chart: the row goes to the middle of the tallest free strip of the screen
+    var a = tr.getBoundingClientRect(), H = window.innerHeight, top = 0, best = [0, 0], hidden = false;
+    var boxes = [trend, race].filter(function(c){ return c.mode() === 'out'; }).map(function(c){ return c.box.getBoundingClientRect(); })
+      .filter(function(b){ return a.left < b.right && a.right > b.left; }).sort(function(p, q){ return p.top - q.top; });
+    boxes.forEach(function(b){ if (a.top < b.bottom && a.bottom > b.top) hidden = true; if (b.top - top > best[1] - best[0]) best = [top, b.top]; top = Math.max(top, b.bottom); });
+    if (H - top > best[1] - best[0]) best = [top, H];
+    if (hidden && best[1] - best[0] > 60) window.scrollBy(0, a.top - (best[0] + best[1]) / 2);
   }
   function findBet(){
     var run = histRunShown(), v = Math.floor(+$('histBet').value);
@@ -2758,26 +2850,12 @@
   };
   function histMove(to){ var run = histRunShown(); if (!run) return; hist.hi = to === null || (to >= run.n && to !== 0) ? null : Math.max(1, to); drawHist(); $('histWrap').scrollTop = 0; }
   $('histNewest').onclick = function(){ histMove(null); };
-  $('histNewer').onclick = function(){ histMove(histTop(histRunShown()) + histPage()); };
-  $('histOlder').onclick = function(){ histMove(histTop(histRunShown()) - histPage()); };
+  $('histNewer').onclick = function(){ var run = histRunShown(), i = histTop(run), k = histPage(), g; while (k-- > 0 && i < run.n) { g = HIST.offAt(run, i + 1); i = g ? g[1] : i + 1; } histMove(i); };
+  $('histOlder').onclick = function(){ histMove(Math.max(1, hist.lo - 1)); };
   $('histOldest').onclick = function(){ histMove(1); };
   $('histChart').onclick = function(){ var r = hist.sel && HIST.run(hist.sel.id); if (r) showOnChart(r, hist.sel.seq); };
-  // ---- Balance trend chart: this session plus earlier ones, aligned by bet number ----
-  var trendQueued = false, trendGeo = null;
-  function queueTrend(){
-    if (trendQueued) return; trendQueued = true;
-    (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ trendQueued = false; drawTrend(); });
-  }
-  function thin(arr, maxN){   // keep the high and low of each bucket so spikes survive
-    if (arr.length <= maxN) return arr;
-    var out = [arr[0]], step = (arr.length - 1) / (maxN / 2);
-    for (var i = 1; i < arr.length; i += step) {
-      var a = Math.floor(i), b = Math.min(arr.length, Math.floor(i + step)), lo = null, hi = null;
-      for (var j = a; j < b; j++) { if (!lo || arr[j].v < lo.v) lo = arr[j]; if (!hi || arr[j].v > hi.v) hi = arr[j]; }
-      if (lo && hi) { if (lo.n <= hi.n) { out.push(lo); if (hi !== lo) out.push(hi); } else { out.push(hi); out.push(lo); } }
-    }
-    out.push(arr[arr.length - 1]); return out;
-  }
+  // ---- The balance charts. One for the session (with earlier ones, aligned by bet number) and one for the
+  // side-by-side rows; both zoom, move along, pop out, fill the page and open the bet under a point. ----
   function col(v, cssVar){ return /^#[0-9a-fA-F]{3,8}$/.test(v || '') ? v : 'var(' + cssVar + ')'; }
   var DASH = { dashed: '4 4', dotted: '1.5 3', solid: '' };
   // Shared frame for the two charts: background, grid, value labels and bet-number labels.
@@ -2785,7 +2863,8 @@
     var C = SET.chart, H = tall || Math.max(100, Math.min(600, C.height|0 || 190));
     svg.style.height = tall ? '100%' : H + 'px';
     var W = Math.max(280, svg.clientWidth || svg.parentNode.clientWidth || 600);
-    var L = C.axis ? 62 : 8, R = 10, T = 10, B = C.axis ? 22 : 8, pw = W - L - R, ph = H - T - B;
+    var wide = Math.max(fmt(hi + (hi - lo) * 0.06).length, fmt(lo - (hi - lo) * 0.06).length);   // room for the longest balance on the axis
+    var L = C.axis ? Math.max(62, Math.min(W / 3, 12 + wide * 6)) : 8, R = 10, T = 10, B = C.axis ? 22 : 8, pw = W - L - R, ph = H - T - B;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     if (hi - lo < 1e-12) { hi += Math.max(Math.abs(hi) * 0.01, 1e-8); lo -= Math.max(Math.abs(lo) * 0.01, 1e-8); }
     var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
@@ -2821,257 +2900,366 @@
     if (m === 'centre') { var d = Math.max(hi - start, start - lo); lo = start - d; hi = start + d; }
     return [lo, hi];
   }
-  function showsPast(){ return $('trendPast').checked && SET.chart.past; }
-  function trendEnd(){   // the last bet number the chart can reach
-    var m = live ? live.n : 0;
-    if (showsPast()) pastRuns.forEach(function(p){ m = Math.max(m, p.n); });
-    return Math.max(1, m);
-  }
   // The points to draw for one session between bets a and b: every bet when there is a pixel for each, and
   // otherwise the lowest and highest of each small group, so no spike is lost. Every point is a real bet.
   function pointsOf(run, a, b, pw, prof){
-    var out = [], base = prof ? run.start : 0, from = Math.max(1, a), to = Math.min(run.n, b), all = true, i;
+    var out = [], base = prof ? run.start : 0, from = Math.max(1, a), to = Math.min(run.n, b), all = true;
     var put = function(n, v, w){ out.push({ n: n, b: v, v: v - base, w: w }); };
     if (a <= 0) put(0, run.start, null);
     if (to < from) return { pts: out, all: true };
-    var B = HIST.BLOCK, Q = HIST.SUM, near = to - from + 1 <= Q * pw, blocks = [];
-    if (near) for (i = Math.floor((from - 1) / B); i <= Math.floor((to - 1) / B); i++) { var bl = HIST.peek(run, i); if (!bl) near = false; blocks[i] = bl; }
-    if (near) {
-      var st = Math.max(1, Math.ceil((to - from + 1) / pw)); all = st === 1;
-      for (i = from; i <= to; i += st) {
+    var B = HIST.BLOCK, Q = HIST.SUM, span = to - from + 1, st = Math.max(1, Math.ceil(span / pw)), sk = Math.max(1, Math.ceil(span / Q / pw));
+    var bets = function(c, p, q){   // from the bets themselves
+      if (st > 1) all = false;
+      for (var i = p; i <= q; i += st) {
         var lo = i, hi = i, lv = Infinity, hv = -Infinity, w = 0;
-        for (var j = i; j < i + st && j <= to; j++) { var o = (j - 1) % B, c = blocks[(j - 1 - o) / B], x = c.balance[o];
+        for (var j = i; j < i + st && j <= q; j++) { var o = (j - 1) % B, x = c.balance[o];
           if (x < lv) { lv = x; lo = j; } if (x > hv) { hv = x; hi = j; } w = c.flags[o] & 1; }
-        if (lo === hi) put(lo, lv, w); else if (lo < hi) { put(lo, lv, null); put(hi, hv, null); } else { put(hi, hv, null); put(lo, lv, null); }
+        if (lo === hi) put(lo, lv, run.gaps.length && HIST.offAt(run, lo) ? null : w); else if (lo < hi) { put(lo, lv, null); put(hi, hv, null); } else { put(hi, hv, null); put(lo, lv, null); }
       }
-    } else {
+    };
+    var outline = function(p, q){   // from the lowest and highest of every 64
       all = false;
-      var k0 = Math.floor((from - 1) / Q), k1 = Math.min(run.lo.length - 1, Math.floor((to - 1) / Q)), sk = Math.max(1, Math.ceil((k1 - k0 + 1) / pw));
+      var k0 = Math.floor((p - 1) / Q), k1 = Math.min(run.lo.length - 1, Math.floor((q - 1) / Q));
       for (var k = k0; k <= k1; k += sk) {
         var ln = 0, hn = 0, l2 = Infinity, h2 = -Infinity;
         for (var m = k; m < k + sk && m <= k1; m++) { if (run.lo[m] < l2) { l2 = run.lo[m]; ln = m * Q + run.loAt[m] + 1; } if (run.hi[m] > h2) { h2 = run.hi[m]; hn = m * Q + run.hiAt[m] + 1; } }
-        [[ln, l2], [hn, h2]].sort(function(p, q){ return p[0] - q[0]; }).forEach(function(p, z, two){ if (p[0] >= from && p[0] <= to && !(z && two[0][0] === p[0])) put(p[0], p[1], null); });
+        [[ln, l2], [hn, h2]].sort(function(x, y){ return x[0] - y[0]; }).forEach(function(x, z, two){ if (x[0] >= p && x[0] <= q && !(z && two[0][0] === x[0])) put(x[0], x[1], null); });
       }
-    }
-    if (to === run.n && out[out.length - 1].n !== to) put(to, run.last, null);
+    };
+    if (span > Q * pw) outline(from, to);
+    else for (var i = Math.floor((from - 1) / B); i * B < to; i++) { var c = HIST.peek(run, i), p = Math.max(from, i * B + 1), q = Math.min(to, (i + 1) * B); if (c) bets(c, p, q); else outline(p, q); }
+    if (to === run.n && !(out.length && out[out.length - 1].n === to)) put(to, run.last, null);
     return { pts: out, all: all };
   }
-  function drawTrend(){
-    var svg = $('trendSvg'); if (!svg || !S || !live) return;
-    var C = SET.chart, prof = C.yValue === 'profit', step = C.lineStyle === 'step', val0 = prof ? 0 : live.start;
-    var win = +$('trendWin').value || 0, showPast = showsPast(), end = trendEnd(), x0 = 0, x1 = Math.max(1, live.n);
-    if (trend.view) {
-      var sp = trend.view.b - trend.view.a;
-      if (trend.view.follow) { trend.view.b = Math.max(sp, live.n); trend.view.a = trend.view.b - sp; }
-      x0 = trend.view.a; x1 = trend.view.b;
-    } else if (win && live.n >= win) x0 = live.n + 1 - win;
-    else if (!win) x1 = end;
-    x1 = Math.max(x1, x0 + 1);
-    $('lgPast').style.display = (showPast && pastRuns.length) ? '' : 'none';
-    $('lgStart').style.display = C.startLine ? '' : 'none';
-    var box = $('trendBox'), out = trendMode() !== 'home', grown = !out && box.parentNode.parentNode.classList.contains('sized');
-    box.classList.toggle('fill', grown); $('trend').style.minHeight = grown ? Math.max(100, C.height|0) + 'px' : '';
-    var tall = out || grown ? Math.max(90, $('trend').clientHeight) : 0, pw = Math.max(200, (svg.clientWidth || 600) - 72);
-    var cur = pointsOf(live, x0, x1, pw, prof);
-    var past = showPast ? pastRuns.map(function(p){ var q = pointsOf(p, x0, x1, pw, prof); return { run: p, pts: q.pts, all: q.all }; }).filter(function(p){ return p.pts.length > (trend.view ? 0 : 1); }) : [];
-    var lists = [cur.pts].concat(past.map(function(p){ return p.pts; })), first = lists.filter(function(l){ return l.length; })[0];
-    // zoomed in, the height fits what is in view; otherwise the start is always in view too
-    var rg = yRange(trend.view && C.yMode !== 'centre' && first ? first[0].v : val0, lists);
-    var F = chartFrame(svg, rg[0], rg[1], x0, x1, tall), g = F.g;
-    var lineCol = col(C.line, '--accent'), sy = F.Y(val0);
-    if (C.startLine && sy >= F.T && sy <= F.T + F.ph) g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + sy.toFixed(1) + '" y2="' + sy.toFixed(1) +
-      '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (Object.prototype.hasOwnProperty.call(DASH, C.startDash) && DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>');
-    var dot = function(q, r, ring){ return '<circle cx="' + F.X(q.n).toFixed(1) + '" cy="' + F.Y(q.v).toFixed(1) + '" r="' + r + '" fill="' +
-      (q.w ? col(C.winColor, '--win') : col(C.lossColor, '--lose')) + '"' + (ring ? ' stroke="var(--panel)" stroke-width="1.5"' : '') + '/>'; };
-    var most = C.dots === 'always' ? 5000 : C.dots === 'never' ? 0 : Math.max(1, C.dotMax|0), rad = Math.max(0.5, Math.min(10, +C.dotR || 3.5));
-    past.forEach(function(p){
-      var op = Math.max(0.05, Math.min(1, (+C.pastOp || 75) / 100));
-      g.push('<path d="' + seriesPath(F, p.pts, step) + '" fill="none" stroke="' + col(C.pastColor, '--line2') + '" stroke-width="' + (+C.pastW || 1.5) + '" stroke-linejoin="round" opacity="' + op + '"/>');
-      if (trend.view && p.all && p.pts.length <= most) g.push('<g opacity="' + op + '">' + p.pts.map(function(q){ return q.w === null ? '' : dot(q, Math.max(0.5, rad * 0.7), false); }).join('') + '</g>');
-    });
-    var tc = cur.pts, d = seriesPath(F, tc, step);
-    if (C.area && tc.length > 1) {
-      var yb = F.Y(Math.max(F.lo, Math.min(F.hi, val0))).toFixed(1);
-      g.push('<path d="' + d + 'L' + F.X(tc[tc.length - 1].n).toFixed(1) + ' ' + yb + 'L' + F.X(tc[0].n).toFixed(1) + ' ' + yb +
-        'Z" fill="' + lineCol + '" opacity="' + Math.max(0.02, Math.min(1, (+C.areaOp || 15) / 100)) + '" stroke="none"/>');
-    }
-    if (d) g.push('<path d="' + d + '" fill="none" stroke="' + lineCol + '" stroke-width="' + Math.max(0.5, Math.min(8, +C.lineW || 2)) + '" stroke-linejoin="round"/>');
-    var showDots = cur.all && tc.length - 1 <= most;
-    if (showDots) tc.forEach(function(q){ if (q.w !== null) g.push(dot(q, rad, C.dotRing)); });
-    trend.series = [{ run: live, pts: tc }].concat(past);
-    if (!live.n && !past.length) g.push('<text x="' + (F.L + F.pw / 2) + '" y="' + (F.T + F.ph / 2) + '" text-anchor="middle">No bets yet</text>');
-    if (trend.mark && trend.mark.seq >= x0 && trend.mark.seq <= x1 && trend.series.some(function(q){ return q.run === trend.mark.run; })) {   // the bet that is open in the history
-      var mr = HIST.row(trend.mark.run, trend.mark.seq);
-      if (mr) { var mx = F.X(mr.seq).toFixed(1), my = F.Y(mr.balance - (prof ? trend.mark.run.start : 0)).toFixed(1);
-        g.push('<line x1="' + mx + '" x2="' + mx + '" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--gold)" stroke-width="1" opacity=".6"/><circle id="trendMark" cx="' + mx + '" cy="' + my + '" r="7" fill="none" stroke="var(--gold)" stroke-width="2.5"/>'); }
-    }
-    g.push('<line id="trendX" x1="0" x2="0" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--dim)" stroke-width="1" style="display:none"/>');
-    g.push('<circle id="trendDot" r="5.5" fill="none" stroke="var(--ink)" stroke-width="2" style="display:none"/>');
-    svg.innerHTML = g.join('');
-    $('lgCur').style.borderColor = lineCol;
-    $('lgPastI').style.borderColor = col(C.pastColor, '--line2');
-    $('lgStartI').style.borderTop = '1px ' + (C.startDash === 'solid' ? 'solid' : C.startDash) + ' ' + col(C.startColor, '--dim');
-    trendGeo = F;
-    var pos = $('trendPos'), room = Math.max(0, end - (x1 - x0));
-    pos.style.display = room > 0 ? '' : 'none'; pos.max = String(room); pos.value = String(Math.min(room, x0));
-    $('trend').classList.toggle('zoomed', room > 0);
-    $('trendNow').disabled = !(trend.view && !trend.view.follow); $('trendFit').disabled = !trend.view && !win;
-    $('trendNote').textContent = (room > 0 ? 'Bets ' + N0(Math.max(1, x0)) + ' to ' + N0(x1) + ' of ' + N0(end) + (trend.view && !trend.view.follow ? '. ' : ', following the newest bet. ') : '') +
-      'Press a point to open that bet in the history. ' + (out ? 'Scroll or pinch to zoom, drag to move along.' : 'Zoom with + and -, by pinching, or with Ctrl or Cmd and the scroll wheel, then drag to move along.') +
-      (showDots ? ' Dots are wins and losses.' : '') +
-      (past.length ? ' Faint lines are earlier sessions, lined up by bet number.' : '');
-    if (trend.hover) trendPoint(trend.hover);
-  }
-  // The bet under the pointer: closest by bet number, then by height, on whichever line is nearest.
-  function trendPick(ev){
-    if (!trendGeo) return null;
-    var F = trendGeo, box = $('trendSvg').getBoundingClientRect(), sx = (box.width || F.W) / F.W, sy = (box.height || F.H) / F.H;
-    var cx = (ev.clientX - box.left) / sx, cy = (ev.clientY - box.top) / sy, best = null;
-    trend.series.forEach(function(q, si){
-      var near = Infinity, hit = null, hy = Infinity, s0 = q.pts.length > 1 && !q.pts[0].n ? 1 : 0, i, dx;   // the start is not a bet
-      for (i = s0; i < q.pts.length; i++) { dx = Math.abs(F.X(q.pts[i].n) - cx); if (dx < near) near = dx; }
-      for (i = s0; i < q.pts.length; i++) { dx = Math.abs(F.X(q.pts[i].n) - cx); if (dx > near + 3) continue;
-        var dy = Math.abs(F.Y(q.pts[i].v) - cy); if (dy < hy) { hy = dy; hit = q.pts[i]; } }
-      if (!hit) return;
-      var far = Math.hypot(Math.max(0, near - 8) * 3, hy) - (si ? 0 : 5);
-      if (!best || far < best.far) best = { run: q.run, p: hit, far: far, sx: sx, sy: sy };
-    });
-    return best;
-  }
-  function trendPoint(ev){
-    trend.hover = { clientX: ev.clientX, clientY: ev.clientY };
-    var k = SET.chart.tip ? trendPick(ev) : null; if (!k || !$('trendX')) { trendTipOff(); return; }
-    var F = trendGeo, p = k.p, px = F.X(p.n), py = F.Y(p.v), xl = $('trendX'), dt = $('trendDot'), tip = $('trendTip'), r = p.n ? HIST.row(k.run, p.n) : null;
-    xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.style.display = '';
-    dt.setAttribute('cx', px); dt.setAttribute('cy', py); dt.style.display = '';
-    var who = k.run === live ? '' : 'Session ' + k.run.no + ' &middot; ';
-    tip.innerHTML = r
-      ? who + 'Bet #' + r.seq + ' &middot; <span class="' + (r.win ? 'w' : 'l') + '">' + (r.win ? 'Win' : 'Loss') + ' ' +
-        (r.profit >= 0 ? '+' : '') + fmt(r.profit) + '</span><br>Balance ' + fmt(r.balance) +
-        '<br>Bet ' + fmt(r.bet) + ' at ' + r.chance.toFixed(2) + '% &middot; roll ' + r.roll.toFixed(2)
-      : who + (p.n ? 'Bet #' + p.n : 'Start') + ' &middot; balance ' + fmt(p.b);
-    tip.style.display = 'block';
-    var wpx = F.W * k.sx, left = px * k.sx + 12;
-    if (left + tip.offsetWidth > wpx) left = px * k.sx - tip.offsetWidth - 12;
-    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, Math.min(F.H * k.sy - tip.offsetHeight - 4, py * k.sy - 10)) + 'px';
-  }
-  function trendTipOff(){ $('trendTip').style.display = 'none';
-    if ($('trendX')) $('trendX').style.display = 'none'; if ($('trendDot')) $('trendDot').style.display = 'none'; }
-  function trendHide(){ trend.hover = null; trendTipOff(); }
-  // Zooming and moving along. A view is a range of bet numbers; follow keeps its right end on the newest bet.
-  function setView(a, b, follow){
-    var end = trendEnd(), sp = Math.max(4, Math.round(b - a));
-    if (sp >= end) { trend.view = null; if (+$('trendWin').value) $('trendWin').value = '0'; queueTrend(); return; }
-    a = Math.max(0, Math.min(end - sp, Math.round(a)));
-    trend.view = { a: a, b: a + sp, follow: follow === undefined ? !!live && live.n > 0 && a + sp === live.n : follow }; queueTrend();
-  }
-  function zoomBy(f, at){   // at: the bet number that stays where it is
-    if (!trendGeo) return;
-    var a = trendGeo.x0, b = trendGeo.x1, sp = b - a, keepEnd = at === undefined && live && b >= live.n && (!trend.view || trend.view.follow);
-    var n = at === undefined ? (keepEnd ? b : (a + b) / 2) : at, ns = Math.max(4, sp * f);
-    if (f < 1 && ns > sp - 1 && sp > 4) ns = sp - 1;
-    if (f > 1 && ns < sp + 1) ns = sp + 1;
-    var na = n - (n - a) / sp * ns; setView(na, na + ns);
-  }
-  function panBy(bets){ if (trendGeo) setView(trendGeo.x0 + bets, trendGeo.x1 + bets); }
-  function betAt(clientX){ var F = trendGeo, box = $('trendSvg').getBoundingClientRect(); return F.x0 + ((clientX - box.left) / ((box.width || F.W) / F.W) - F.L) / F.pw * (F.x1 - F.x0); }
-  function betsPerPx(){ var F = trendGeo, box = $('trendSvg').getBoundingClientRect(); return (F.x1 - F.x0) / F.pw / ((box.width || F.W) / F.W); }
-  (function(){
-    var el = $('trend'), down = {}, ids = function(){ return Object.keys(down); }, drag = null, pinch = null;
-    el.addEventListener('pointerdown', function(e){
-      if (e.button) return;
-      down[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (ids().length === 1 && trendGeo) { drag = { x: e.clientX, y: e.clientY, a: trendGeo.x0, b: trendGeo.x1, per: betsPerPx(), moved: false, touch: e.pointerType === 'touch' }; trendPoint(e); }
-      else if (ids().length === 2 && trendGeo) { var k = ids(), p = down[k[0]], q = down[k[1]]; drag = null; trendHide();
-        pinch = { d: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), a: trendGeo.x0, b: trendGeo.x1, n: betAt((p.x + q.x) / 2) }; }
-    });
-    el.addEventListener('pointermove', function(e){
-      if (down[e.pointerId]) down[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (pinch && ids().length >= 2) {
-        var k = ids(), p = down[k[0]], q = down[k[1]], f = pinch.d / Math.max(20, Math.hypot(p.x - q.x, p.y - q.y));
-        setView(pinch.n - (pinch.n - pinch.a) * f, pinch.n + (pinch.b - pinch.n) * f); return;
-      }
-      if (drag) {
-        if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} }
-        if (drag.moved && el.classList.contains('zoomed')) { trendHide(); el.classList.add('drag'); var by = (drag.x - e.clientX) * drag.per; setView(drag.a + by, drag.b + by); return; }
-      }
-      trendPoint(e);
-    });
-    var up = function(e, ok){
-      var was = drag; delete down[e.pointerId]; el.classList.remove('drag');
-      if (!ids().length) { drag = null; pinch = null; }
-      if (ok && was && !was.moved) { var k = trendPick(e); if (k && k.p.n) { trendHide(); openBet(k.run, k.p.n); } }
-      else if (e.pointerType === 'touch') trendHide();
+  // P: the id its elements start with. o: card (the window it lives in), pop (where its popped out place is
+  // kept), lines() (what to draw: { run, color, past }, the ones on screen now first), window() (how many of
+  // the newest bets to show when not zoomed, 0 = all), tip(), after(), and how it is named and told apart.
+  function makeChart(P, o){
+    var V = { view: null, mark: null, series: [], hover: null, geo: null, was: null, box: $(P + 'Box') }, el = $(P), queued = false, said = '', saidTimer = 0;
+    var chartPart = function(n){ return $(P + n); };
+    function now(){ return o.lines().filter(function(l){ return !l.past; }); }
+    function newest(){ return now().reduce(function(m, l){ return Math.max(m, l.run.n); }, 0); }
+    function end(){ return o.lines().reduce(function(m, l){ return Math.max(m, l.run.n); }, 1); }   // the last bet number the chart can reach
+    V.queue = function(){
+      if (queued) return; queued = true;
+      (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ queued = false; V.draw(); });
     };
-    el.addEventListener('pointerup', function(e){ up(e, true); });
-    el.addEventListener('pointercancel', function(e){ up(e, false); });
-    el.addEventListener('pointerleave', function(e){ if (!drag || !drag.moved) { trendHide(); if (e.pointerType !== 'touch') { delete down[e.pointerId]; drag = null; } } });
-    el.addEventListener('wheel', function(e){
-      if (!trendGeo || (trendMode() === 'home' && !e.ctrlKey && !e.metaKey)) return;   // in the page, the wheel still scrolls the page
-      e.preventDefault();
-      var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 300 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
-      if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) panBy((dx || dy) * betsPerPx()); else zoomBy(Math.exp(Math.max(-1, Math.min(1, dy * 0.0025))), betAt(e.clientX));
-      if (!trendQueued) queueTrend();
-    }, { passive: false });
-    el.addEventListener('keydown', function(e){
-      if (!trendGeo || e.ctrlKey || e.metaKey || e.altKey) return;
-      var k = e.key, sp = trendGeo.x1 - trendGeo.x0, at = trend.mark && trend.mark.run === live ? trend.mark.seq : live.n;
-      if (k === '+' || k === '=') zoomBy(0.5); else if (k === '-') zoomBy(2); else if (k === '0') $('trendFit').click();
-      else if (k === 'PageUp') panBy(-sp * 0.8); else if (k === 'PageDown') panBy(sp * 0.8);
-      else if ((k === 'ArrowLeft' || k === 'ArrowRight') && live.n) { at = Math.max(1, Math.min(live.n, at + (k === 'ArrowLeft' ? (trend.mark ? -1 : 0) : 1))); trend.mark = { run: live, seq: at };
-        if (trend.view && (at < trend.view.a || at > trend.view.b)) setView(at - sp / 2, at + sp / 2); queueTrend(); }
-      else if (k === 'Enter' && trend.mark) openBet(trend.mark.run, trend.mark.seq); else return;
-      e.preventDefault(); e.stopPropagation();
-    });
-  })();
-  $('trendIn').onclick = function(){ zoomBy(0.5); };
-  $('trendOut').onclick = function(){ zoomBy(2); };
-  $('trendFit').onclick = function(){ trend.view = null; $('trendWin').value = '0'; drawTrend(); };
-  $('trendNow').onclick = function(){ if (trendGeo && live) { var sp = trendGeo.x1 - trendGeo.x0; trend.view = { a: 0, b: sp, follow: true }; drawTrend(); } };
-  $('trendPos').oninput = function(){ var sp = trendGeo.x1 - trendGeo.x0, a = +this.value; setView(a, a + sp); };
-  $('trendWin').onchange = $('trendPast').onchange = function(){ trend.view = null; drawTrend(); };
-  window.addEventListener('resize', queueTrend);
-  // From the history back to the chart: any session can be brought onto it.
+    V.say = function(t){ said = t; clearTimeout(saidTimer); saidTimer = setTimeout(function(){ said = ''; V.queue(); }, 6000); V.queue(); };
+    V.draw = function(){
+      var svg = chartPart('Svg'), C = SET.chart, prof = C.yValue === 'profit', step = C.lineStyle === 'step', lines = o.lines(), mine = now(), last = newest(), win = o.window();
+      if (!svg || !o.ready()) return;
+      var starts = mine.map(function(l){ return prof ? 0 : l.run.start; }), val0 = starts.length ? starts[0] : 0, last0 = end(), x0 = 0, x1 = Math.max(1, last);
+      if (V.view) {
+        var sp = V.view.b - V.view.a;
+        if (V.view.follow) { V.view.b = Math.max(sp, last); V.view.a = V.view.b - sp; }
+        x0 = V.view.a; x1 = V.view.b;
+      } else if (win && last >= win) x0 = last + 1 - win;
+      else if (!win) x1 = last0;
+      x1 = Math.max(x1, x0 + 1);
+      var out = V.mode() !== 'home', grown = !out && cardEl().classList.contains('sized');
+      V.box.classList.toggle('fill', grown); el.style.minHeight = grown ? Math.max(100, C.height|0) + 'px' : '';
+      var tall = out || grown ? Math.max(90, el.clientHeight) : 0, pw = Math.max(200, (svg.clientWidth || 600) - 72);
+      V.series = lines.map(function(l){ var q = pointsOf(l.run, x0, x1, pw, prof); return { run: l.run, line: l, pts: q.pts, all: q.all }; })
+        .filter(function(s){ return !s.line.past || s.pts.length > (V.view ? 0 : 1); });
+      var cur = V.series.filter(function(s){ return !s.line.past; }), past = V.series.filter(function(s){ return s.line.past; });
+      var lists = V.series.map(function(s){ return s.pts; }), first = lists.filter(function(l){ return l.length; })[0];
+      // zoomed in, the height fits what is in view; otherwise the start is always in view too
+      var rg = yRange(V.view && C.yMode !== 'centre' && first ? first[0].v : val0, lists);
+      if (!V.view) starts.forEach(function(v){ rg[0] = Math.min(rg[0], v); rg[1] = Math.max(rg[1], v); });
+      var F = chartFrame(svg, rg[0], rg[1], x0, x1, tall), g = F.g, seen = {};
+      if (!lines.length) g.length = 0;   // nothing to put an axis to yet
+      if (C.startLine) starts.forEach(function(v){
+        var sy = F.Y(v), k = sy.toFixed(1); if (seen[k] || sy < F.T || sy > F.T + F.ph) return; seen[k] = 1;
+        g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + k + '" y2="' + k +
+          '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (Object.prototype.hasOwnProperty.call(DASH, C.startDash) && DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>'); });
+      // a win or loss: green and red, or in a row's own colour, filled for a win and hollow for a loss
+      var dot = function(q, r, ring, c){ return '<circle cx="' + F.X(q.n).toFixed(1) + '" cy="' + F.Y(q.v).toFixed(1) + '" r="' + r + '" fill="' +
+        (c ? (q.w ? c + '"' : 'var(--panel)"') + ' stroke="' + c + '" stroke-width="1.5"' : (q.w ? col(C.winColor, '--win') : col(C.lossColor, '--lose')) + '"' + (ring ? ' stroke="var(--panel)" stroke-width="1.5"' : '')) + '/>'; };
+      var most = C.dots === 'always' ? 5000 : C.dots === 'never' ? 0 : Math.max(1, C.dotMax|0), rad = Math.max(0.5, Math.min(10, +C.dotR || 3.5));
+      past.forEach(function(p){
+        var op = Math.max(0.05, Math.min(1, (+C.pastOp || 75) / 100));
+        g.push('<path d="' + seriesPath(F, p.pts, step) + '" fill="none" stroke="' + p.line.color + '" stroke-width="' + (+C.pastW || 1.5) + '" stroke-linejoin="round" opacity="' + op + '"/>');
+        if (V.view && p.all && p.pts.length <= most) g.push('<g opacity="' + op + '">' + p.pts.map(function(q){ return q.w === null ? '' : dot(q, Math.max(0.5, rad * 0.7), false); }).join('') + '</g>');
+      });
+      var dots = cur.length > 0 && cur.every(function(s){ return s.all && s.pts.length - 1 <= most; });
+      cur.forEach(function(s){
+        var tc = s.pts, d = seriesPath(F, tc, step);
+        if (o.area && C.area && tc.length > 1) {
+          var yb = F.Y(Math.max(F.lo, Math.min(F.hi, val0))).toFixed(1);
+          g.push('<path d="' + d + 'L' + F.X(tc[tc.length - 1].n).toFixed(1) + ' ' + yb + 'L' + F.X(tc[0].n).toFixed(1) + ' ' + yb +
+            'Z" fill="' + s.line.color + '" opacity="' + Math.max(0.02, Math.min(1, (+C.areaOp || 15) / 100)) + '" stroke="none"/>');
+        }
+        if (d) g.push('<path d="' + d + '" fill="none" stroke="' + s.line.color + '" stroke-width="' + Math.max(0.5, Math.min(8, +C.lineW || 2)) + '" stroke-linejoin="round"/>');
+        if (dots) tc.forEach(function(q){ if (q.w !== null) g.push(dot(q, rad, C.dotRing, o.area ? '' : s.line.color)); });
+      });
+      if (!last && !past.length) g.push('<text x="' + (F.L + F.pw / 2) + '" y="' + (F.T + F.ph / 2) + '" text-anchor="middle">No bets yet</text>');
+      if (V.mark && V.mark.seq >= x0 && V.mark.seq <= x1 && V.series.some(function(q){ return q.run === V.mark.run; })) {   // the bet that is open in the history
+        var mr = HIST.row(V.mark.run, V.mark.seq);
+        if (mr && mr.balance !== null) { var mx = F.X(mr.seq).toFixed(1), my = F.Y(mr.balance - (prof ? V.mark.run.start : 0)).toFixed(1);
+          g.push('<line x1="' + mx + '" x2="' + mx + '" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--gold)" stroke-width="1" opacity=".6"/><circle id="' + P + 'Mark" cx="' + mx + '" cy="' + my + '" r="7" fill="none" stroke="var(--gold)" stroke-width="2.5"/>'); }
+      }
+      g.push('<line id="' + P + 'X" x1="0" x2="0" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--dim)" stroke-width="1" style="display:none"/>');
+      g.push('<circle id="' + P + 'Dot" r="5.5" fill="none" stroke="var(--ink)" stroke-width="2" style="display:none"/>');
+      svg.innerHTML = g.join('');
+      V.geo = F;
+      var pos = chartPart('Pos'), room = Math.max(0, last0 - (x1 - x0));
+      pos.style.display = room > 0 ? '' : 'none'; pos.max = String(room); pos.value = String(Math.min(room, x0));
+      el.classList.toggle('zoomed', room > 0);
+      chartPart('Now').disabled = !(V.view && !V.view.follow); chartPart('Fit').disabled = !V.view && !win;
+      chartPart('Note').textContent = said || (room > 0 ? 'Bets ' + N0(Math.max(1, x0)) + ' to ' + N0(x1) + ' of ' + N0(last0) + (V.view && !V.view.follow ? '. ' : ', following the newest bet. ') : '') +
+        (SET.track ? 'Press a point to open that bet in the history. ' : 'Bet tracking is off, so new bets can\'t be opened from the chart. ') +
+        (out ? 'Scroll or pinch to zoom, drag to move along.' : 'Zoom with + and -, by pinching, or with Ctrl or Cmd and the scroll wheel, then drag to move along.') +
+        (dots && last ? (o.area ? ' Dots are wins and losses.' : ' Filled dots are wins, hollow ones losses.') : '') +
+        (past.length ? ' Faint lines are earlier sessions, lined up by bet number.' : '');
+      o.after(past.length, lines);
+      if (V.hover) point(V.hover);
+    };
+    // The bet under the pointer: closest by bet number, then by height, on whichever line is nearest.
+    // Where rows lie exactly on each other it is the one drawn on top.
+    function pick(ev){
+      if (!V.geo) return null;
+      var F = V.geo, box = chartPart('Svg').getBoundingClientRect(), sx = (box.width || F.W) / F.W, sy = (box.height || F.H) / F.H;
+      var cx = (ev.clientX - box.left) / sx, cy = (ev.clientY - box.top) / sy, best = null;
+      V.series.forEach(function(q){
+        var near = Infinity, hit = null, hy = Infinity, s0 = q.pts.length > 1 && !q.pts[0].n ? 1 : 0, i, dx;   // the start is not a bet
+        for (i = s0; i < q.pts.length; i++) { dx = Math.abs(F.X(q.pts[i].n) - cx); if (dx < near) near = dx; }
+        for (i = s0; i < q.pts.length; i++) { dx = Math.abs(F.X(q.pts[i].n) - cx); if (dx > near + 3) continue;
+          var dy = Math.abs(F.Y(q.pts[i].v) - cy) + dx * 0.05; if (dy < hy) { hy = dy; hit = q.pts[i]; } }
+        if (!hit) return;
+        var far = Math.hypot(Math.max(0, near - 8) * 3, hy) - (q.line.past ? 0 : 5);
+        if (!best || far <= best.far) best = { run: q.run, line: q.line, p: hit, far: far, sx: sx, sy: sy };
+      });
+      return best;
+    }
+    function point(ev){
+      V.hover = { clientX: ev.clientX, clientY: ev.clientY };
+      var k = SET.chart.tip ? pick(ev) : null; if (!k || !chartPart('X')) { tipOff(); return; }
+      var F = V.geo, p = k.p, px = F.X(p.n), py = F.Y(p.v), xl = chartPart('X'), dt = chartPart('Dot'), tip = chartPart('Tip'), r = p.n ? HIST.row(k.run, p.n) : null;
+      xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.style.display = '';
+      dt.setAttribute('cx', px); dt.setAttribute('cy', py); dt.style.display = '';
+      tip.innerHTML = o.who(k) + (r && !r.off
+        ? 'Bet #' + r.seq + ' &middot; <span class="' + (r.win ? 'w' : 'l') + '">' + (r.win ? 'Win' : 'Loss') + ' ' +
+          (r.profit >= 0 ? '+' : '') + fmt(r.profit) + '</span><br>Balance ' + fmt(r.balance) +
+          '<br>Bet ' + fmt(r.bet) + ' at ' + r.chance.toFixed(2) + '% &middot; roll ' + r.roll.toFixed(2)
+        : (p.n ? 'Bet #' + p.n : 'Start') + ' &middot; balance ' + fmt(p.b) + (r ? '<br>Not tracked' : '')) + o.tip(k);
+      tip.style.display = 'block';
+      var wpx = F.W * k.sx, left = px * k.sx + 12;
+      if (left + tip.offsetWidth > wpx) left = px * k.sx - tip.offsetWidth - 12;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, Math.min(F.H * k.sy - tip.offsetHeight - 4, py * k.sy - 10)) + 'px';
+    }
+    function tipOff(){ chartPart('Tip').style.display = 'none'; if (chartPart('X')) chartPart('X').style.display = 'none'; if (chartPart('Dot')) chartPart('Dot').style.display = 'none'; }
+    function hide(){ V.hover = null; tipOff(); }
+    function openAt(run, seq){
+      if (HIST.offAt(run, seq)) V.say('Bet ' + N0(seq) + ' was played with bet tracking off, so it was not saved and can\'t be opened.');
+      else { hide(); openBet(run, seq); }
+    }
+    // Zooming and moving along. A view is a range of bet numbers; follow keeps its right end on the newest bet.
+    V.set = function(a, b, follow){
+      var e = end(), n = newest(), sp = Math.max(4, Math.round(b - a));
+      if (sp >= e) { V.view = null; o.all(); V.queue(); return; }
+      a = Math.max(0, Math.min(e - sp, Math.round(a)));
+      V.view = { a: a, b: a + sp, follow: follow === undefined ? n > 0 && a + sp === n : follow }; V.queue();
+    };
+    function zoomBy(f, at){   // at: the bet number that stays where it is
+      if (!V.geo) return;
+      var a = V.geo.x0, b = V.geo.x1, sp = b - a, keepEnd = at === undefined && b >= newest() && (!V.view || V.view.follow);
+      var n = at === undefined ? (keepEnd ? b : (a + b) / 2) : at, ns = Math.max(4, sp * f);
+      if (f < 1 && ns > sp - 1 && sp > 4) ns = sp - 1;
+      if (f > 1 && ns < sp + 1) ns = sp + 1;
+      var na = n - (n - a) / sp * ns; V.set(na, na + ns);
+    }
+    function panBy(bets){ if (V.geo) V.set(V.geo.x0 + bets, V.geo.x1 + bets); }
+    function betAt(clientX){ var F = V.geo, box = chartPart('Svg').getBoundingClientRect(); return F.x0 + ((clientX - box.left) / ((box.width || F.W) / F.W) - F.L) / F.pw * (F.x1 - F.x0); }
+    function betsPerPx(){ var F = V.geo, box = chartPart('Svg').getBoundingClientRect(); return (F.x1 - F.x0) / F.pw / ((box.width || F.W) / F.W); }
+    (function(){
+      var down = {}, ids = function(){ return Object.keys(down); }, drag = null, pinch = null;
+      el.addEventListener('pointerdown', function(e){
+        if (e.button) return;
+        down[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (ids().length === 1 && V.geo) { drag = { x: e.clientX, y: e.clientY, a: V.geo.x0, b: V.geo.x1, per: betsPerPx(), moved: false }; point(e); }
+        else if (ids().length === 2 && V.geo) { var k = ids(), p = down[k[0]], q = down[k[1]]; drag = null; hide();
+          pinch = { d: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), a: V.geo.x0, b: V.geo.x1, n: betAt((p.x + q.x) / 2) }; }
+      });
+      el.addEventListener('pointermove', function(e){
+        if (down[e.pointerId]) down[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (pinch && ids().length >= 2) {
+          var k = ids(), p = down[k[0]], q = down[k[1]], f = pinch.d / Math.max(20, Math.hypot(p.x - q.x, p.y - q.y));
+          V.set(pinch.n - (pinch.n - pinch.a) * f, pinch.n + (pinch.b - pinch.n) * f); return;
+        }
+        if (drag) {
+          if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} }
+          if (drag.moved && el.classList.contains('zoomed')) { hide(); el.classList.add('drag'); var by = (drag.x - e.clientX) * drag.per; V.set(drag.a + by, drag.b + by); return; }
+        }
+        point(e);
+      });
+      var up = function(e, ok){
+        var was = drag; delete down[e.pointerId]; el.classList.remove('drag');
+        if (!ids().length) { drag = null; pinch = null; }
+        if (ok && was && !was.moved) { var k = pick(e); if (k && k.p.n) openAt(k.run, k.p.n); }
+        else if (e.pointerType === 'touch') hide();
+      };
+      el.addEventListener('pointerup', function(e){ up(e, true); });
+      el.addEventListener('pointercancel', function(e){ up(e, false); });
+      el.addEventListener('pointerleave', function(e){ if (!drag || !drag.moved) { hide(); if (e.pointerType !== 'touch') { delete down[e.pointerId]; drag = null; } } });
+      el.addEventListener('wheel', function(e){
+        if (!V.geo || (V.mode() === 'home' && !e.ctrlKey && !e.metaKey)) return;   // in the page, the wheel still scrolls the page
+        e.preventDefault();
+        var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 300 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
+        if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) panBy((dx || dy) * betsPerPx()); else zoomBy(Math.exp(Math.max(-1, Math.min(1, dy * 0.0025))), betAt(e.clientX));
+        V.queue();
+      }, { passive: false });
+      el.addEventListener('keydown', function(e){
+        if (!V.geo || e.ctrlKey || e.metaKey || e.altKey) return;
+        var all = V.series.filter(function(s){ return !s.line.past && s.run.n; }), i = all.findIndex(function(s){ return V.mark && s.run === V.mark.run; });
+        var k = e.key, sp = V.geo.x1 - V.geo.x0, run = all.length ? all[Math.max(0, i)].run : null, at = i >= 0 ? V.mark.seq : run ? run.n : 0;
+        if (k === '+' || k === '=') zoomBy(0.5); else if (k === '-') zoomBy(2); else if (k === '0') chartPart('Fit').click();
+        else if (k === 'PageUp') panBy(-sp * 0.8); else if (k === 'PageDown') panBy(sp * 0.8);
+        else if ((k === 'ArrowUp' || k === 'ArrowDown') && all.length > 1) {   // from row to row at the same bet
+          run = all[(Math.max(0, i) + (k === 'ArrowUp' ? all.length - 1 : 1)) % all.length].run; V.mark = { run: run, seq: Math.min(at, run.n) }; V.queue(); }
+        else if ((k === 'ArrowLeft' || k === 'ArrowRight') && run) { at = Math.max(1, Math.min(run.n, at + (k === 'ArrowLeft' ? (V.mark ? -1 : 0) : 1))); V.mark = { run: run, seq: at };
+          if (V.view && (at < V.view.a || at > V.view.b)) V.set(at - sp / 2, at + sp / 2); V.queue(); }
+        else if (k === 'Enter' && V.mark) openAt(V.mark.run, V.mark.seq); else return;
+        e.preventDefault(); e.stopPropagation();
+      });
+    })();
+    chartPart('In').onclick = function(){ zoomBy(0.5); V.draw(); };
+    chartPart('Out').onclick = function(){ zoomBy(2); V.draw(); };
+    chartPart('Fit').onclick = function(){ V.view = null; o.all(); V.draw(); };
+    chartPart('Now').onclick = function(){ if (V.geo) { var sp = V.geo.x1 - V.geo.x0; V.view = { a: 0, b: sp, follow: true }; V.draw(); } };
+    chartPart('Pos').oninput = function(){ var sp = V.geo.x1 - V.geo.x0, a = +this.value; V.set(a, a + sp); };
+    // Brings one bet of one of its lines into view and marks it
+    V.show = function(run, seq){
+      V.mark = { run: run, seq: seq };
+      var sp = V.geo && V.view ? V.geo.x1 - V.geo.x0 : 120;
+      V.set(seq - sp / 2, seq + sp / 2, false); V.draw();
+      if (V.mode() !== 'home') return;
+      var c = cardEl();
+      if (c.classList.contains('shut')) { SET.collapsed[o.card] = false; c.classList.remove('shut'); saveSettings(); placeBoard(); }
+      el.scrollIntoView({ block: 'center' });
+    };
+    // The chart can leave its window: 'out' is a window of its own, 'full' fills the page.
+    function cardEl(){ return document.querySelector('.card[data-card=' + o.card + ']'); }
+    V.mode = function(){ var c = V.box.classList; return c.contains('full') ? 'full' : c.contains('out') ? 'out' : 'home'; };
+    V.to = function(mode){
+      var box = V.box, was = V.mode(), home = chartPart('Home'); if (mode === was) mode = 'home';
+      if (mode === 'full') V.was = was;
+      (mode === 'home' ? home : $('floatLayer')).insertBefore(box, mode === 'home' ? home.firstChild : null);
+      box.classList.toggle('out', mode !== 'home'); box.classList.toggle('full', mode === 'full');
+      home.classList.toggle('away', mode !== 'home');
+      chartPart('Full').textContent = mode === 'full' ? 'Shrink' : 'Expand';
+      chartPart('Pop').style.display = mode === 'home' ? '' : 'none'; chartPart('Back').style.display = mode === 'full' ? 'none' : '';
+      document.documentElement.style.overflow = document.querySelector('.trendBox.full') ? 'hidden' : '';
+      V.place(); placeBoard(); hide(); V.draw();
+    };
+    V.rect = function(){   // where the popped out chart goes, always inside the browser window
+      var W = window.innerWidth || 1024, H = window.innerHeight || 700, p = SET.layout[o.pop], small = W <= 900;
+      var w = Math.min(W, p.w || (small ? W : Math.min(760, Math.max(440, Math.floor((W - 54) / 2))))), h = Math.min(H, p.h || (small ? Math.max(260, Math.round(H * 0.46)) : 400)), at = o.corner(W - w, H - h, small);
+      return { w: w, h: h, x: Math.max(0, Math.min(W - w, p.w ? p.x : at[0])), y: Math.max(0, Math.min(H - h, p.w ? p.y : at[1])) };
+    };
+    V.place = function(){
+      var st = V.box.style, r = V.rect(), out = V.mode() === 'out';
+      st.left = out ? r.x + 'px' : ''; st.top = out ? r.y + 'px' : ''; st.width = out ? r.w + 'px' : ''; st.height = out ? r.h + 'px' : '';
+    };
+    V.keep = function(r){ if (r) SET.layout[o.pop] = r; else { SET.layout[o.pop] = V.rect(); saveSettings(); } };
+    // the one touched last lies on top
+    V.box.addEventListener('pointerdown', function(){ if (V.mode() === 'out') [trend, race].forEach(function(c){ c.box.classList.toggle('front', c === V); }); });
+    chartPart('Pop').onclick = function(){ V.to('out'); };
+    chartPart('Full').onclick = function(){ V.to(V.mode() === 'full' ? V.was || 'home' : 'full'); };
+    chartPart('Back').onclick = chartPart('Here').onclick = function(){ V.to('home'); };
+    window.addEventListener('resize', function(){ V.place(); V.queue(); });
+    return V;
+  }
+  // The session, with earlier ones behind it
+  var trend = makeChart('trend', { card: 'run', pop: 'pop', area: true,
+    ready: function(){ return !!(S && live); },
+    lines: function(){
+      return (live ? [{ run: live, color: col(SET.chart.line, '--accent') }] : [])
+        .concat($('trendPast').checked && SET.chart.past ? pastRuns.map(function(r){ return { run: r, color: col(SET.chart.pastColor, '--line2'), past: true }; }) : []); },
+    window: function(){ return +$('trendWin').value || 0; },
+    all: function(){ $('trendWin').value = '0'; },
+    who: function(k){ return k.run === live ? '' : k.run.no ? 'Session ' + k.run.no + ' &middot; ' : 'Earlier session &middot; '; },
+    tip: function(){ return ''; },
+    corner: function(x, y, small){ return small ? [0, y] : [x - 18, y - 18]; },
+    after: function(past){
+      var C = SET.chart;
+      $('lgPast').style.display = past ? '' : 'none'; $('lgStart').style.display = C.startLine ? '' : 'none';
+      $('lgCur').style.borderColor = col(C.line, '--accent'); $('lgPastI').style.borderColor = col(C.pastColor, '--line2');
+      $('lgStartI').style.borderTop = '1px ' + (C.startDash === 'solid' ? 'solid' : C.startDash) + ' ' + col(C.startColor, '--dim');
+    } });
+  // The side-by-side rows: the ones on screen, or (race.shown) an earlier run out of the history
+  var race = makeChart('race', { card: 'compare', pop: 'race', area: false,
+    ready: function(){ return true; },
+    lines: raceLines,
+    window: function(){ return 0; }, all: function(){},
+    who: function(k){ return raceName(k.line) + '<br>'; },
+    tip: function(k){   // and where the other rows were at that bet
+      return race.series.filter(function(s){ return s.run !== k.run; }).map(function(s){
+        var r = HIST.row(s.run, Math.min(k.p.n, s.run.n)), b = r && r.balance !== null ? r.balance : null;
+        if (b === null) s.pts.forEach(function(p){ if (p.n <= k.p.n) b = p.b; });
+        return '<br><span class="mut">' + raceName(s.line) + ': ' + (b === null ? '-' : fmt(b)) + (s.run.n < k.p.n ? ' (stopped)' : '') + '</span>'; }).join(''); },
+    corner: function(x, y, small){ return small ? [0, 0] : [18, y - 18]; },
+    after: function(past, lines){
+      var html = lines.map(function(l, i){ return '<button class="quiet" data-i="' + i + '" title="Open this row\'s bets in the History">' + raceName(l) + '</button>'; }).join('');
+      if (race.key !== html) { race.key = html; $('raceKey').innerHTML = html; }
+    } });
+  race.shown = null; race.key = '';
+  function raceName(l){ return '<span class="swatch" style="background:' + l.color + '"></span>' + esc(l.name || 'Row ' + l.row); }
+  function raceLines(){
+    if (race && race.shown) return HIST.runs.filter(function(r){ return r.grp === race.shown; }).sort(function(a, b){ return a.row - b.row || a.id - b.id; })
+      .map(function(r, i){ return { run: r, color: laneColor(i), name: r.name, row: r.row }; });
+    var out = []; lanes.forEach(function(l, i){ if (l.run) out.push({ run: l.run, color: laneColor(i), name: l.run.name, row: i + 1 }); });
+    return out;
+  }
+  // The list of earlier side-by-side runs: every run with a row that is not on screen any more
+  function drawRacePick(){
+    var by = {}, ids = [], sel = $('racePick');
+    HIST.runs.forEach(function(r){ if (!r.grp) return; if (!by[r.grp]) { by[r.grp] = { rows: 0, bets: 0, old: false, at: r.at }; ids.push(r.grp); }
+      var g = by[r.grp]; g.rows++; g.bets = Math.max(g.bets, r.n); if (!inPlay(r)) g.old = true; });
+    if (race.shown && !by[race.shown]) race.shown = null;
+    ids = ids.filter(function(id){ return by[id].old; }).reverse().filter(function(id, i){ return i < 300 || id === race.shown; });
+    sel.innerHTML = '<option value="">Rows on screen now</option>' + ids.map(function(id){ var g = by[id];
+      return '<option value="' + id + '">' + esc(whenText(g.at) + ' \u00b7 ' + g.rows + ' row' + (g.rows === 1 ? '' : 's') + ' \u00b7 ' + N0(g.bets) + ' bets') + '</option>'; }).join('');
+    sel.value = race.shown ? String(race.shown) : ''; sel.style.display = ids.length ? '' : 'none';
+  }
+  function raceTo(id){   // null: the rows on screen
+    race.shown = id; race.view = null; race.mark = null; drawRacePick();
+    return Promise.all(raceLines().map(function(l){ return HIST.outline(l.run); })).then(function(){ race.draw(); });
+  }
+  $('racePick').onchange = function(){ raceTo(+this.value || null); };
+  $('raceKey').onclick = function(e){
+    var b = e.target.closest ? e.target.closest('button') : null, l = b && raceLines()[+b.dataset.i]; if (!l) return;
+    if (!l.run.no) { race.say('This row was played with bet tracking off, so its bets were not saved.'); return; }
+    if (race.mode() === 'full') race.to(race.was || 'home');
+    hist.id = l.run.id; hist.hi = null; hist.sel = null; histSay(''); showHist(); $('histWrap').scrollIntoView({ block: 'nearest' });
+  };
+  $('raceBet').onclick = function(){ $('cmpBet').click(); };
+  $('raceAuto').onclick = function(){ $('cmpAuto').click(); };
+  function queueTrend(){ trend.queue(); }
+  $('trendWin').onchange = $('trendPast').onchange = function(){ trend.view = null; trend.draw(); };
+  $('trendBet').onclick = function(){ $('bet1').click(); };
+  $('trendAuto').onclick = function(){ $('auto').click(); };
+  // From the history back to the chart: any session, and any side-by-side row, can be brought onto its chart.
   function showOnChart(run, seq){
+    if (run.grp) {
+      var on = lanes.some(function(l){ return l.run === run; });
+      if (on ? race.shown : race.shown !== run.grp) raceTo(on ? null : run.grp).then(function(){ race.show(run, seq); }); else race.show(run, seq);
+      return;
+    }
     HIST.outline(run).then(function(){
       if (run !== live && pastRuns.indexOf(run) < 0) { while (pastRuns.length && pastRuns.length >= Math.max(1, SET.chart.pastN)) pastRuns.shift(); pastRuns.push(run); }
       if (run !== live) { $('trendPast').checked = true; if (!SET.chart.past) { SET.chart.past = true; saveSettings(); } }
-      trend.mark = { run: run, seq: seq };
-      var sp = trendGeo && trend.view ? trendGeo.x1 - trendGeo.x0 : 120;
-      setView(seq - sp / 2, seq + sp / 2, false); drawTrend();
-      if (trendMode() === 'home') { var c = document.querySelector('.card[data-card=run]');
-        if (c.classList.contains('shut')) { SET.collapsed.run = false; c.classList.remove('shut'); saveSettings(); placeBoard(); }
-        $('trend').scrollIntoView({ block: 'center' }); }
+      trend.show(run, seq);
     });
   }
-  // The chart can leave the Session window: 'out' is a window of its own, 'full' fills the page.
-  function trendMode(){ var c = $('trendBox').classList; return c.contains('full') ? 'full' : c.contains('out') ? 'out' : 'home'; }
-  function trendTo(mode){
-    var box = $('trendBox'), now = trendMode(); if (mode === now) mode = 'home';
-    if (mode === 'full') trend.was = now;
-    (mode === 'home' ? $('trendHome') : $('floatLayer')).insertBefore(box, mode === 'home' ? $('trendHome').firstChild : null);
-    box.classList.toggle('out', mode !== 'home'); box.classList.toggle('full', mode === 'full');
-    $('trendHome').classList.toggle('away', mode !== 'home');
-    $('trendFull').textContent = mode === 'full' ? 'Shrink' : 'Expand';
-    $('trendPop').style.display = mode === 'home' ? '' : 'none'; $('trendBack').style.display = mode === 'full' ? 'none' : '';
-    document.documentElement.style.overflow = mode === 'full' ? 'hidden' : '';
-    placeFloat(); placeBoard(); trendHide(); drawTrend();
+  // ---- Bet tracking: one switch, shown in the Session, Side-by-side and History windows ----
+  var TRACK_ON = 'Bet tracking is on: every bet is saved in the History.',
+    TRACK_OFF = 'Bet tracking is off: bets play and count as usual, but they are not saved, so they can\'t be opened or found later. Bets saved before stay.';
+  function drawTrack(){
+    [].forEach.call(document.querySelectorAll('.recsw input'), function(x){ x.checked = SET.track; });
+    [].forEach.call(document.querySelectorAll('.recnote'), function(x){ x.textContent = SET.track ? TRACK_ON : TRACK_OFF; x.classList.toggle('off', !SET.track); });
   }
-  function floatRect(){   // where the popped out chart goes, always inside the browser window
-    var W = window.innerWidth || 1024, H = window.innerHeight || 700, p = SET.layout.pop, small = W <= 900;
-    var w = Math.min(W, p.w || (small ? W : 760)), h = Math.min(H, p.h || (small ? Math.max(260, Math.round(H * 0.46)) : 400));
-    return { w: w, h: h, x: Math.max(0, Math.min(W - w, p.w ? p.x : small ? 0 : W - w - 18)), y: Math.max(0, Math.min(H - h, p.w ? p.y : H - h - (small ? 0 : 18))) };
-  }
-  function placeFloat(){
-    var st = $('trendBox').style, r = floatRect(), out = trendMode() === 'out';
-    st.left = out ? r.x + 'px' : ''; st.top = out ? r.y + 'px' : ''; st.width = out ? r.w + 'px' : ''; st.height = out ? r.h + 'px' : '';
-  }
-  $('trendPop').onclick = function(){ trendTo('out'); };
-  $('trendFull').onclick = function(){ trendTo(trendMode() === 'full' ? trend.was || 'home' : 'full'); };
-  $('trendBack').onclick = $('trendHere').onclick = function(){ trendTo('home'); };
-  $('trendBet').onclick = function(){ $('bet1').click(); };
-  $('trendAuto').onclick = function(){ $('auto').click(); };
-  window.addEventListener('resize', placeFloat);
+  [].forEach.call(document.querySelectorAll('.recsw input'), function(x){ x.onchange = function(){
+    SET.track = this.checked; saveSettings(); drawTrack(); drawRoom(); queueHist(); trend.queue(); race.queue(); if ($('hsText')) drawHistStore(); }; });
 
   // The provider's order: the next server seed is generated and its hash shown first; you then
   // pick a client seed; rotating reveals the old server seed and the locked-in next one goes live.
@@ -3132,12 +3320,12 @@
   var batch = false;
   function one(){
     if (S.stopped || limitProblem()) return false;
-    var wait = HIST.blocked();
+    var wait = SET.track && HIST.blocked();
     if (wait) { stop(); $('stopMsg').className = 'banner show bad'; $('stopMsg').textContent = wait; return false; }
     var csUsed = seeds.clientSeed;
     var r = E.playBet(S, seeds);
     if (!r) { finish(); return false; }
-    r.clientSeed = csUsed; runSeq = r.seq = HIST.add(live, r); lastRec = r;
+    r.clientSeed = csUsed; runSeq = r.seq = HIST.add(live, r, !SET.track); lastRec = r;
     S.history.length = 0;   // the bet is in the history now; the engine's own list would only take up memory
     checkRotate();
     if (!batch) { showRoll(r); stats(); drawHist(); }
@@ -3479,11 +3667,14 @@
     for (var i = 2; i < 1000; i++) { var suf = ' (' + i + ')', n = name.slice(0, 60 - suf.length) + suf; if (!taken(n)) return n; }
     return null;
   }
-  function aiAdd(st, replaceId){
-    var saved = { id: replaceId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), name: st.name,
+  function aiSaved(st, id){   // a strategy in the import format, in the form this page saves
+    return { id: id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), name: st.name,
       chance: st.chance, dir: st.dir, conditions: st.conditions, refBal: st.balance, refBase: st.base,
       sizing: { mode: 'fixed', val: 0, spMult: 0, slPct: 0, rebase: false },
       base: st.base, sp: st.stopProfit, sl: st.stopLoss, maxb: st.maxBets, anyWin: st.stopOnAnyWin };
+  }
+  function aiAdd(st, replaceId){
+    var saved = aiSaved(st, replaceId);
     if (notOnProvider(saved).length) { aiErrors(['This strategy uses ' + notOnProvider(saved).join(' and ') + '.']); return; }
     saved = normStrategy(saved);
     if (!saved) { aiErrors(['The strategy could not be read.']); return; }
@@ -3537,10 +3728,76 @@
     }
     pv.appendChild(bar);
   }
+  // Adds strategies in the form "Copy out" writes. Used by Settings > Strategies and by Import.
+  function addSaved(items){
+    var out = { added: 0, skipped: [] };
+    items.filter(function(x){
+      if (notOnProvider(x).length) { out.skipped.push(String(x && x.name || 'Unnamed').slice(0, 60)); return false; }
+      return true; }).map(normStrategy).filter(Boolean).forEach(function(st){
+        if (STRATS.user.length >= 500) { out.skipped.push(st.name + ' (the list holds 500 at most)'); return; }
+        var same = STRATS.user.filter(function(u){ return u.id === st.id; })[0];
+        if (same && st.preset && same.preset) { STRATS.user = STRATS.user.map(function(u){ return u.id === st.id ? st : u; }); out.added++; return; }   // importing the same file again updates it
+        if (same) st.id = st.id + '-' + Math.random().toString(36).slice(2, 6);
+        STRATS.user.push(st); out.added++; });
+    saveStrats(); return out;
+  }
+  // Import also takes what this page itself writes: the strategies from "Copy out" and a full backup.
+  // Returns { list: [...] }, { backup: text }, or null for anything else, which goes to the import format's own checks.
+  function ownFile(text){
+    var t = String(text).replace(/^\uFEFF/, '').trim(), fence = /^```[^\n]*\n([\s\S]*?)\n?```$/.exec(t), o;
+    if (fence) t = fence[1].trim();
+    try { o = JSON.parse(t); } catch (e) { return null; }
+    if (Array.isArray(o)) return { list: o };
+    if (!o || typeof o !== 'object') return null;
+    if (o.app === 'dicelabs' || o.app === 'dice-autobet-lab') return { backup: t };
+    var has = function(k){ return Object.prototype.hasOwnProperty.call(o, k); };
+    return !has('format') && Array.isArray(o.conditions) && (has('sizing') || has('preset') || has('refBal')) ? { list: [o] } : null;   // one saved strategy on its own
+  }
+  function aiSay(cls, text){ $('aiMsg').className = 'banner show ' + cls; $('aiMsg').textContent = text; }
+  function aiList(items){   // a list of saved strategies: names first, nothing saved until confirmed
+    var pv = $('aiPreview'); pv.textContent = ''; aiPending = null;
+    if (!items.length) { aiSay('bad', 'This is a list of saved strategies, but it is empty, so there is nothing to add.'); return; }
+    if (items.length > 500) { aiSay('bad', 'This list holds ' + N0(items.length) + ' strategies. DiceLabs keeps 500 at most.'); return; }
+    var good = [], bad = [], room = 500 - STRATS.user.length, ul = aiNode('ul');
+    items.forEach(function(x, i){
+      var name = '"' + String(x && x.name || 'Item ' + (i + 1)).slice(0, 60) + '"', why = '', st = null;
+      if (x && x.format === E.IMPORT.format) { var r = E.parseImport(JSON.stringify(x)); if (r.ok) x = aiSaved(r.strategy); else why = r.errors.slice(0, 2).join(' '); }
+      if (!why) why = notOnProvider(x).join(' and ');
+      if (!why && !(st = normStrategy(x))) why = 'it is not a saved strategy: it needs a "conditions" list';
+      if (st) { good.push(x);
+        var twin = STRATS.user.filter(function(u){ return u.id === st.id && u.preset && st.preset; })[0], same = STRATS.user.some(function(u){ return u.name.toLowerCase() === st.name.toLowerCase(); });
+        ul.appendChild(aiNode('li', st.name + ': ' + st.chance.toFixed(2) + '% win chance, ' + st.conditions.length + ' condition' + (st.conditions.length === 1 ? '' : 's') + (twin ? '. Updates the one you have' : same ? '. You already have one with this name; both are kept' : '')));
+      } else bad.push(name + ': ' + why);
+    });
+    aiSay(good.length ? 'good' : 'bad', !good.length ? 'This is a list of saved strategies, but none of them can be used.' :
+      'This is a list of ' + items.length + ' saved strateg' + (items.length === 1 ? 'y' : 'ies') + '. ' + (bad.length ? good.length + ' of them can be added. ' : '') + 'Check the names below; nothing is saved yet.');
+    if (good.length) pv.appendChild(ul);
+    if (bad.length) { pv.appendChild(aiNode('div', good.length ? 'These can\'t be added:' : 'Why:')); var no = aiNode('ul'); bad.forEach(function(t){ no.appendChild(aiNode('li', t)); }); pv.appendChild(no); }
+    if (!good.length) return;
+    if (good.length > room) pv.appendChild(aiNode('div', 'You have room for ' + Math.max(0, room) + ' more. DiceLabs keeps 500 at most, so delete some first to add them all.', 'banner show info'));
+    var bar = aiNode('div', null, 'btns left'), b = aiNode('button', 'Add ' + good.length + ' strateg' + (good.length === 1 ? 'y' : 'ies'), 'primary'); b.type = 'button'; b.id = 'aiAddList';
+    b.onclick = function(){
+      var keep = $('preset').value, r = addSaved(good); drawStratList(keep); aiShow(false); $('aiText').value = '';
+      $('stratMsg').className = 'banner show ' + (r.added ? 'good' : 'bad');
+      $('stratMsg').textContent = (r.added ? 'Added ' + r.added + ' strateg' + (r.added === 1 ? 'y' : 'ies') + '. Choose one from the Strategy list to load it. ' : 'Nothing was added. ') +
+        (r.skipped.length ? 'Not added: ' + r.skipped.join(', ') + '. ' : '') + (r.added ? (STORE.ok ? 'Saved in this browser only.' : 'This page cannot keep them after you close it.') : '');
+    };
+    bar.appendChild(b); pv.appendChild(bar);
+  }
+  function aiBackup(text){
+    var pv = $('aiPreview'); pv.textContent = ''; aiPending = null;
+    aiSay('info', 'This is a full DiceLabs backup, not a strategy. It is loaded in Settings > Backup & storage, where it replaces your saved strategies and settings. Nothing has been changed.');
+    var bar = aiNode('div', null, 'btns left'), b = aiNode('button', 'Open it there', 'primary'); b.type = 'button'; b.id = 'aiToBackup';
+    b.onclick = function(){ aiShow(false); $('aiText').value = ''; openSettings('data'); $('bkBox').value = text; $('bkMsg').className = 'banner show info'; $('bkMsg').textContent = 'Your backup is in the box. Press Load from the box to replace your saved strategies and settings with it.'; };
+    bar.appendChild(b); pv.appendChild(bar);
+  }
   $('stratImport').onclick = function(){ aiShow(!$('aiPanel').classList.contains('show')); };
   $('aiCancel').onclick = function(){ aiShow(false); };
   $('aiText').oninput = function(){ aiPending = null; $('aiPreview').textContent = ''; $('aiMsg').className = 'banner'; };
+  var AI_MAX = 1000000;   // room for a long list of saved strategies; one strategy keeps its own, smaller limit
   $('aiCheck').onclick = function(){
+    var own = ownFile($('aiText').value);
+    if (own) { if (own.list) aiList(own.list); else aiBackup(own.backup); return; }
     var r = E.parseImport($('aiText').value);
     if (!r.ok) { aiErrors(r.errors); return; }
     aiPending = r.strategy;
@@ -3550,9 +3807,9 @@
   $('aiFileBtn').onclick = function(){ $('aiFile').value = ''; $('aiFile').click(); };
   $('aiFile').onchange = function(){
     var f = this.files && this.files[0]; if (!f) return;
-    if (f.size > E.IMPORT.maxChars) { aiErrors(['That file is ' + f.size + ' bytes; the limit is ' + E.IMPORT.maxChars + '. A strategy is a short JSON file.']); return; }
+    if (f.size > AI_MAX) { aiErrors(['That file is ' + f.size + ' bytes; the limit is ' + AI_MAX + '. Strategies are short JSON files.']); return; }
     var rd = new FileReader();
-    rd.onload = function(){ $('aiText').value = String(rd.result || '').slice(0, E.IMPORT.maxChars); $('aiCheck').click(); };
+    rd.onload = function(){ $('aiText').value = String(rd.result || ''); $('aiCheck').click(); };
     rd.onerror = function(){ aiErrors(['That file could not be read.']); };
     rd.readAsText(f);
   };
@@ -3581,11 +3838,11 @@
   var CSV_MAX = 200000;
   $('csvBtn').onclick = function(){
     var run = histRunShown(), b = $('csvBtn'), n = run ? run.n : 0, to = n > CSV_MAX ? Math.max(CSV_MAX, histTop(run)) : n, from = Math.max(1, to - CSV_MAX + 1);
-    var lines = [['bet','nonce','client_seed','bet_amount','win_chance','direction','target','roll','win','profit','balance'].join(',')], lost = 0;
+    var lines = [['bet','nonce','client_seed','bet_amount','win_chance','direction','target','roll','win','profit','balance'].join(',')], lost = 0, skipped = 0;
     // quote text cells, and keep a cell that starts with = + - @ from being read as a spreadsheet formula
     var cell = function(v){ v = String(v); if (/^[=+\-@\t\r]/.test(v) && isNaN(+v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var add = function(r){ if (!r) { lost++; return; } lines.push([r.seq,r.nonce,r.clientSeed,r.bet,r.chance,r.dir,r.target,r.roll,r.win?1:0,r.profit,r.balance].map(cell).join(',')); };
-    var done = function(){ b.textContent = 'Copied ' + (n > CSV_MAX ? 'bets ' + from.toLocaleString('en-US') + ' to ' + to.toLocaleString('en-US') : (lines.length - 1).toLocaleString('en-US') + ' rows') + (lost ? ', ' + lost + ' could not be read' : '');
+    var add = function(r){ if (!r) { lost++; return; } if (r.off) { skipped++; return; } lines.push([r.seq,r.nonce,r.clientSeed,r.bet,r.chance,r.dir,r.target,r.roll,r.win?1:0,r.profit,r.balance].map(cell).join(',')); };
+    var done = function(){ b.textContent = 'Copied ' + (n > CSV_MAX ? 'bets ' + from.toLocaleString('en-US') + ' to ' + to.toLocaleString('en-US') : (lines.length - 1).toLocaleString('en-US') + ' rows') + (skipped ? ', without ' + skipped.toLocaleString('en-US') + ' untracked' : '') + (lost ? ', ' + lost + ' could not be read' : '');
       setTimeout(function(){ b.textContent='Copy history as CSV'; }, n > CSV_MAX ? 5000 : 1600); };
     var copy = function(){
       var text = lines.join('\n');
@@ -3596,7 +3853,7 @@
     (function next(at){   // block by block; whatever is in memory is copied without waiting
       while (at <= to) {
         var last = Math.min(to, (Math.floor((at - 1) / HIST.BLOCK) + 1) * HIST.BLOCK), bi = Math.floor((at - 1) / HIST.BLOCK);
-        if (!run.blocks[bi].raw && !run.blocks[bi].gone) { b.textContent = 'Reading bets...'; HIST.load(run, bi).then(function(){ next(at); }); return; }
+        if (!run.blocks[bi].raw && !run.blocks[bi].gone && !run.blocks[bi].off) { b.textContent = 'Reading bets...'; HIST.load(run, bi).then(function(){ next(at); }); return; }
         for (; at <= last; at++) add(HIST.row(run, at));
       }
       copy();
@@ -3929,7 +4186,7 @@
   }
 
   // ---- Side-by-side runs ----
-  var lanes = [], laneId = 0, cmpTimer = null, cmpQueued = false, cmpGeo = null, cmpPairs = [];
+  var lanes = [], laneId = 0, cmpTimer = null, cmpQueued = false, cmpPairs = [];
   var CMP = { shared: null };
   function makePair(){ var ss = E.randomHex(32); return { serverSeed: ss, hash: E.sha256Hex(ss), clientSeed: newClientSeed(), used: false }; }
   function newCmpPairs(quiet){
@@ -3961,7 +4218,10 @@
         ' &middot; <span class="' + (p.good === p.n ? 'w' : 'l') + '">' + p.good + ' of ' + p.n + ' rolls reproduced</span>' + (p.n >= 2000 ? ' (last 2,000 per row)' : '') + '</div>';
     }).join('') : 'None yet.';
   }
-  function laneClear(l){ l.S = null; l.recs = []; l.pts = []; l.hits = 0; l.seq = 0; l.status = ''; l.built = null; l.st = null; }
+  function laneClear(l){
+    if (l.run) HIST.close(l.run);   // its bets stay in the history
+    l.S = null; l.run = null; l.recs = []; l.peak = 0; l.dd = 0; l.hits = 0; l.seq = 0; l.status = ''; l.built = null; l.st = null;
+  }
   function addLane(key){
     var l = { id: ++laneId, key: key || $('preset').value || 'current', bal: $('bal').value && +$('bal').value > 0 ? r8s(+$('bal').value) : '',
       base: r8s(+$('base').value || 0), sp: '', sl: '', seed: 'shared', pair: makePair() };
@@ -3991,14 +4251,15 @@
     }).join('') || '<p class="hint" style="margin:0 0 6px">No rows yet. Add two or more strategies to race them.</p>';
     [].forEach.call($('lanes').querySelectorAll('.lane'), function(row){
       var l = lanes[+row.dataset.i], q = function(s){ return row.querySelector(s); };
-      var reset = function(){ laneClear(l); queueCmp(); };
+      var reset = function(){ laneClear(l); drawHistRuns(); queueCmp(); };
       q('.ls').onchange = function(){ l.key = this.value; l.sp = ''; l.sl = ''; reset(); drawLanes(); };
       q('.lb').onchange = function(){ l.bal = this.value; reset(); drawLanes(); };
       q('.lbase').onchange = function(){ if (!this.readOnly) { l.base = this.value; reset(); } };
       q('.lsp').onchange = function(){ if (!this.readOnly) { l.sp = this.value; reset(); } };
       q('.lsl').onchange = function(){ if (!this.readOnly) { l.sl = this.value; reset(); } };
       q('.lseed').onchange = function(){ l.seed = this.value; reset(); drawLanes(); };
-      q('.x').onclick = function(){ lanes.splice(lanes.indexOf(l), 1); drawLanes(); queueCmp(); };
+      q('.x').onclick = function(){ laneClear(l); lanes.splice(lanes.indexOf(l), 1);
+        lanes.forEach(function(m, k){ if (m.run) { m.run.row = k + 1; m.run.dirty = true; } }); drawLanes(); drawHistRuns(); };
       if (q('.lcs')) q('.lcs').onchange = function(){ if (!l.pair.used) l.pair.clientSeed = (this.value || '').trim() || newClientSeed(); this.value = l.pair.clientSeed; };
     });
     queueCmp();
@@ -4013,7 +4274,9 @@
     var pair = l.seed === 'own' ? l.pair : CMP.shared;
     pair.used = true;
     l.st = st; l.built = b; l.S = E.newSession(b.cfg); l.seeds = { serverSeed: pair.serverSeed, clientSeed: pair.clientSeed, nonce: E.FIRST_NONCE };
-    l.recs = []; l.pts = [{ n: 0, b: bal }]; l.seq = 0; l.hits = 0; l.start = bal; l.status = 'Running';
+    l.recs = []; l.seq = 0; l.hits = 0; l.start = l.peak = bal; l.dd = 0; l.status = 'Running';
+    var mate = lanes.filter(function(m){ return m.run; })[0];   // rows running together belong to one run in the history
+    l.run = HIST.begin({ start: bal, name: st.name, grp: mate ? mate.run.grp : Date.now(), row: lanes.indexOf(l) + 1 });
     return true;
   }
   function laneBet(l){
@@ -4023,7 +4286,9 @@
     if (mx > 0 && l.seq >= mx) { l.S.stopped = true; l.S.stopReason = 'Max bets per row reached'; l.status = l.S.stopReason; return false; }
     var r = E.playBet(l.S, l.seeds);
     if (!r) { l.status = l.S.stopReason; return false; }
-    r.seq = ++l.seq; l.recs.push(r); l.pts.push({ n: r.seq, b: r.balance });
+    r.clientSeed = l.seeds.clientSeed; r.seq = l.seq = HIST.add(l.run, r, !SET.track); l.S.history.length = 0;
+    l.recs.push(r); if (l.recs.length > 4000) l.recs.splice(0, 2000);   // the last ones, for the check when the seed is revealed
+    l.peak = Math.max(l.peak, r.balance); l.dd = Math.max(l.dd, l.peak - r.balance);
     if (l.S.stopped) return laneFinish(l);
     return true;
   }
@@ -4044,9 +4309,8 @@
   function laneTotals(l){
     var S1 = l.S, c = (S1 && S1.carry) || { wagered: 0, maxBet: 0, wins: 0, losses: 0 };
     if (!S1) return null;
-    var peak = l.start, dd = 0; l.pts.forEach(function(p){ if (p.b > peak) peak = p.b; if (peak - p.b > dd) dd = peak - p.b; });
     return { bal: S1.balance, net: S1.balance - l.start, wag: c.wagered + S1.wagered, maxBet: Math.max(c.maxBet, S1.maxBet),
-             wins: c.wins + S1.wins, losses: c.losses + S1.losses, dd: dd };
+             wins: c.wins + S1.wins, losses: c.losses + S1.losses, dd: l.dd };
   }
   function drawLanesLight(){   // refresh read-only base fields after a row starts
     [].forEach.call($('lanes').querySelectorAll('.lane'), function(row){
@@ -4056,12 +4320,43 @@
     });
     if (CMP.shared) { $('cmpCS').readOnly = CMP.shared.used; $('cmpCSGen').disabled = CMP.shared.used; }
   }
-  function cmpStep(n){
-    var any = false;
-    for (var k = 0; k < n; k++) { var live = false; lanes.forEach(function(l){ if (laneBet(l)) live = true; }); any = any || live; if (!live) break; }
-    queueCmp(); return any;
+  var cmpLeft = 0, cmpTid = 0;
+  function cmpRound(){ var any = false; lanes.forEach(function(l){ if (laneBet(l)) any = true; }); return any; }
+  function cmpWait(){   // the history has no room left: no bet is played that could not be kept
+    var w = SET.track && HIST.blocked(); if (!w) return false;
+    cmpStop(); $('cmpMsg').className = 'banner show bad'; $('cmpMsg').textContent = w; return true;
   }
-  function cmpStop(){ if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; } $('cmpAuto').textContent = 'Start all'; $('cmpAuto').classList.add('primary'); }
+  function cmpStep(n){
+    if (cmpWait()) return false;
+    if (race.shown) raceTo(null);
+    var any = false;
+    for (var k = 0; k < n; k++) { if (!cmpRound()) break; any = true; }
+    cmpShown(); return any;
+  }
+  function cmpShown(){ queueCmp(); if (hist.id !== null && lanes.some(function(l){ return l.run && l.run.id === hist.id; })) queueHist(); }
+  function cmpLabels(){
+    $('cmpAuto').textContent = $('raceAuto').textContent = cmpTimer ? 'Stop all' : 'Start all'; $('cmpAuto').classList.toggle('primary', !cmpTimer);
+    $('cmpTurbo').textContent = cmpLeft ? 'Stop turbo (' + N0(cmpLeft) + ' to go)' : 'Turbo (all)';
+  }
+  function cmpStop(){ if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; drawHistRuns(); } cmpLeft = 0; cmpLabels(); }
+  // Turbo: the first 2,000 bets a row at once, the rest in short bursts so the page stays usable
+  function cmpTurbo(n){
+    var first = Math.min(n, 2000);
+    if (!cmpStep(first) || n === first) { drawHistRuns(); return; }
+    cmpLeft = n - first; cmpLabels();
+    var id = ++cmpTid;
+    (function burst(){
+      setTimeout(function(){
+        if (!cmpLeft || id !== cmpTid || cmpWait()) return;
+        if (HIST.waiting() <= 24) {
+          var t = Date.now(), k;
+          while (cmpLeft && Date.now() - t < 30) for (k = 0; k < 50 && cmpLeft; k++) cmpLeft = cmpRound() ? cmpLeft - 1 : 0;
+          cmpShown(); cmpLabels();
+        }
+        if (cmpLeft) burst(); else drawHistRuns();
+      }, 0);
+    })();
+  }
   function queueCmp(){
     if (cmpQueued) return; cmpQueued = true;
     (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ cmpQueued = false; drawCmp(); });
@@ -4079,66 +4374,23 @@
     $('cmpBody').innerHTML = body || '<tr><td colspan="10" class="mut" style="text-align:center;padding:14px">Add two or more strategies</td></tr>';
     var sh = lanes.filter(function(l){ return l.seed === 'shared'; }).length;
     $('cmpSeedNote').textContent = sh > 1 ? sh + ' rows share one seed: same roll at each bet number' : lanes.length ? 'Each row has its own rolls' : '\u00a0';
-    drawCmpChart();
+    var on = lanes.filter(function(l){ return l.run; });
+    $('raceLive').textContent = on.length ? on.length + ' row' + (on.length === 1 ? '' : 's') + ', ' + N0(on.reduce(function(m, l){ return Math.max(m, l.seq); }, 0)) + ' bets' : '';
+    race.draw();
   }
-  function drawCmpChart(){
-    var svg = $('cmpSvg'); if (!svg) return;
-    var C = SET.chart, prof = C.yValue === 'profit', series = [], x1 = 1;
-    lanes.forEach(function(l, i){
-      if (!l.pts || l.pts.length < 1) return;
-      var pts = l.pts.map(function(p){ return { n: p.n, v: prof ? p.b - l.start : p.b }; });
-      series.push({ i: i, pts: pts, l: l }); x1 = Math.max(x1, pts[pts.length - 1].n);
-    });
-    var starts = series.map(function(s){ return s.pts[0].v; });
-    var ref = starts.length ? starts[0] : 0, lists = series.map(function(s){ return s.pts; });
-    var rg = yRange(ref, lists);
-    starts.forEach(function(v){ rg[0] = Math.min(rg[0], v); rg[1] = Math.max(rg[1], v); });
-    var F = chartFrame(svg, rg[0], rg[1], 0, x1), g = F.g, step = C.lineStyle === 'step';
-    if (C.startLine) {
-      var seen = {};
-      starts.forEach(function(v){ var y = F.Y(v).toFixed(1); if (seen[y]) return; seen[y] = 1;
-        g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + y + '" y2="' + y + '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (Object.prototype.hasOwnProperty.call(DASH, C.startDash) && DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>'); });
-    }
-    series.forEach(function(s){
-      g.push('<path d="' + seriesPath(F, thin(s.pts, F.pw * 2), step) + '" fill="none" stroke="' + laneColor(s.i) + '" stroke-width="' + Math.max(0.5, Math.min(8, +C.lineW || 2)) + '" stroke-linejoin="round"/>');
-    });
-    if (!series.some(function(s){ return s.pts.length > 1; })) g.push('<text x="' + (F.L + F.pw / 2) + '" y="' + (F.T + F.ph / 2) + '" text-anchor="middle">No bets yet</text>');
-    g.push('<line id="cmpX" x1="0" x2="0" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--dim)" stroke-width="1" style="display:none"/>');
-    svg.innerHTML = g.join('');
-    cmpGeo = { F: F, series: series, prof: prof };
-  }
-  function cmpPoint(ev){
-    if (!cmpGeo || !SET.chart.tip || !cmpGeo.series.length) return;
-    var F = cmpGeo.F, box = $('cmpSvg').getBoundingClientRect(), sx = (box.width || F.W) / F.W;
-    var cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - box.left) / sx;
-    var n = Math.max(0, Math.min(F.x1, Math.round(F.x0 + (cx - F.L) / F.pw * (F.x1 - F.x0))));
-    var lines = cmpGeo.series.map(function(s){
-      var p = null; for (var k = s.pts.length - 1; k >= 0; k--) if (s.pts[k].n <= n) { p = s.pts[k]; break; }
-      var st = stratFromKey(s.l.key);
-      return '<span class="swatch" style="background:' + laneColor(s.i) + '"></span>' + esc(st ? st.name : '') + ': ' + (p ? fmt(p.v) : '-') + (p && p.n < n ? ' (stopped)' : '');
-    });
-    var px = F.X(n), xl = $('cmpX'); xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.style.display = '';
-    var tip = $('cmpTip'); tip.innerHTML = 'Bet #' + n + '<br>' + lines.join('<br>'); tip.style.display = 'block';
-    var wpx = box.width || F.W, left = px * sx + 12;
-    if (left + tip.offsetWidth > wpx) left = px * sx - tip.offsetWidth - 12;
-    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px';
-  }
-  $('cmpChart').addEventListener('pointermove', cmpPoint);
-  $('cmpChart').addEventListener('pointerdown', cmpPoint);
-  $('cmpChart').addEventListener('pointerleave', function(){ $('cmpTip').style.display = 'none'; if ($('cmpX')) $('cmpX').style.display = 'none'; });
   $('laneAdd').onclick = function(){ addLane(lanes.length ? ($('preset').value || 'current') : 'current'); };
   $('cmpCS').onchange = function(){ if (!CMP.shared.used) CMP.shared.clientSeed = (this.value || '').trim() || newClientSeed(); this.value = CMP.shared.clientSeed; };
   $('cmpCSGen').onclick = function(){ if (!CMP.shared.used) { CMP.shared.clientSeed = newClientSeed(); $('cmpCS').value = CMP.shared.clientSeed; } };
   $('cmpPairs').onclick = function(){ newCmpPairs(false); };
-  $('cmpBet').onclick = function(){ cmpStop(); cmpStep(1); };
-  $('cmpTurbo').onclick = function(){ cmpStop(); cmpStep(Math.max(1, Math.min(1000000, +$('cmpTurboN').value || 1000))); };
-  $('cmpReset').onclick = function(){ cmpStop(); lanes.forEach(laneClear); $('cmpMsg').className = 'banner show info';
+  $('cmpBet').onclick = function(){ cmpStop(); cmpStep(1); drawHistRuns(); };
+  $('cmpTurbo').onclick = function(){ if (cmpLeft) { cmpStop(); drawHistRuns(); return; } cmpStop(); cmpTurbo(Math.max(1, Math.min(1000000, Math.floor(+$('cmpTurboN').value) || 1000))); };
+  $('cmpReset').onclick = function(){ cmpStop(); lanes.forEach(laneClear); race.view = null; race.mark = null; drawHistRuns(); $('cmpMsg').className = 'banner show info';
     $('cmpMsg').textContent = 'Rows reset. They will replay the same seed pairs from the first roll, so you can swap a strategy and see the same dice.'; drawLanes(); };
   $('cmpAuto').onclick = function(){
     if (cmpTimer) { cmpStop(); return; }
+    cmpStop();
     if (lanes.length && lanes.every(function(l){ return l.S && l.S.stopped; })) lanes.forEach(laneClear);
-    $('cmpAuto').textContent = 'Stop all'; $('cmpAuto').classList.remove('primary');
-    cmpTimer = setInterval(function(){ if (!cmpStep(Math.max(1, Math.min(1000, +$('burst').value || 1)))) { cmpStop(); queueCmp(); } }, Math.max(0, +$('speed').value || 0));
+    cmpTimer = setInterval(function(){ if (HIST.waiting() > 24) return; if (!cmpStep(Math.max(1, Math.min(1000, +$('burst').value || 1)))) { cmpStop(); queueCmp(); } }, Math.max(0, +$('speed').value || 0)); cmpLabels();
   };
 
   // ---- Settings sheet ----
@@ -4155,7 +4407,7 @@
     root.setProperty('--fs', Math.max(11, Math.min(18, +SET.fontSize || 14)) + 'px');
     document.body.classList.toggle('compact', !!SET.compact); document.body.classList.toggle('wide', !!SET.wide);
     $('runKeys').style.display = SET.keys ? '' : 'none';
-    turboLabel();
+    turboLabel(); drawTrack();
     if (+$('trendWin').value !== +SET.chart.window) $('trendWin').value = String(SET.chart.window);
     [].forEach.call(document.querySelectorAll('.card[data-card]'), function(c){ c.classList.toggle('shut', !!SET.collapsed[c.dataset.card]); });
     placeBoard();
@@ -4295,17 +4547,8 @@
       var m = $('stratSetMsg'), o;
       if (($('stratBox').value || '').length > 1000000) { m.className = 'banner show bad'; m.textContent = 'That is more than 1,000,000 characters, which is far more than saved strategies take. Nothing was added.'; return; }
       try { o = JSON.parse($('stratBox').value || ''); } catch (e) { m.className = 'banner show bad'; m.textContent = 'That is not valid JSON.'; return; }
-      var skippedNames = [];
-      var list = (Array.isArray(o) ? o : [o]).filter(function(x){
-        if (notOnProvider(x).length) { skippedNames.push(String(x && x.name || 'Unnamed').slice(0, 60)); return false; }
-        return true; }).map(normStrategy).filter(Boolean), added = 0;
-      list.forEach(function(st){
-        if (STRATS.user.length >= 500) { skippedNames.push(st.name + ' (the list holds 500 at most)'); return; }
-        var same = STRATS.user.filter(function(u){ return u.id === st.id; })[0];
-        if (same && st.preset && same.preset) { STRATS.user = STRATS.user.map(function(u){ return u.id === st.id ? st : u; }); added++; return; }   // importing the same file again updates it
-        if (same) st.id = st.id + '-' + Math.random().toString(36).slice(2, 6);
-        STRATS.user.push(st); added++; });
-      saveStrats(); drawStratList();
+      var res = addSaved(Array.isArray(o) ? o : [o]), added = res.added, skippedNames = res.skipped;
+      drawStratList();
       $('stratSetMsg').className = 'banner show ' + (added ? 'good' : 'bad');
       $('stratSetMsg').textContent = (added ? 'Added ' + added + ' strateg' + (added === 1 ? 'y' : 'ies') + '.' : (skippedNames.length ? 'Nothing added.' : 'Nothing to add. Each strategy needs a "conditions" list.')) +
         (skippedNames.length ? ' Not added, because ' + (skippedNames.length === 1 ? 'it uses' : 'they use') + ' conditions or settings the provider does not have: ' + skippedNames.join(', ') + '.' : '');
@@ -4333,12 +4576,12 @@
         : 'This browser did not agree. It still keeps the bet history, but may clear it by itself if the device runs very low on space or you stay away for a long time.'); }, function(){ say(false, 'This browser did not answer.'); });
     };
     $('hsDel').onclick = function(){ var b = this; armed(b, 'Tap again to delete for good', function(){
-      var old = HIST.runs.filter(function(r){ return r !== live; }), bets = old.reduce(function(n, r){ return n + r.n; }, 0);
-      pastRuns = []; if (hist.id !== null) { hist.id = null; hist.hi = null; } trend.mark = null; hist.sel = null;
+      var old = HIST.runs.filter(function(r){ return !inPlay(r); }), bets = old.reduce(function(n, r){ return n + HIST.kept(r); }, 0);
+      race.shown = null; race.mark = null; pastRuns = []; if (hist.id !== null) { hist.id = null; hist.hi = null; } trend.mark = null; hist.sel = null;
       HIST.remove(old).then(function(){
-        if ($('hsMsg')) { $('hsMsg').className = 'banner show good'; $('hsMsg').textContent = 'Deleted ' + old.length + ' earlier session' + (old.length === 1 ? '' : 's') + ' with ' + bets.toLocaleString('en-US') + ' bets. The session on screen was kept.'; }
+        if ($('hsMsg')) { $('hsMsg').className = 'banner show good'; $('hsMsg').textContent = 'Deleted ' + old.length + ' earlier session' + (old.length === 1 ? '' : 's') + ' with ' + bets.toLocaleString('en-US') + ' bets. The session and the side-by-side rows on screen were kept.'; }
         drawHistStore(); });
-      drawHistRuns(); drawHist(); queueTrend(); }); };
+      drawHistRuns(); drawHist(); queueTrend(); queueCmp(); }); };
     $('bkExp').onclick = function(){
       $('bkBox').value = JSON.stringify({ app: 'dicelabs', version: 1, settings: SET, strategies: STRATS.user, hidden: STRATS.hidden }, null, 2);
       $('bkBox').select();
@@ -4545,27 +4788,29 @@
     if (window.ResizeObserver) new ResizeObserver(queuePlace).observe(c);   // contents grew or shrank: the rest moves along
   });
   $('layLock').onclick = function(){ layOpen = !layOpen; drawLayBar(); placeBoard(); };
-  $('layReset').onclick = function(){ armed(this, 'Tap again to go back', function(){ SET.layout[layMode()] = {}; SET.layout.pop = {}; saveSettings(); drawLayBar(); placeFloat(); placeBoard(); queueTrend(); queueCmp(); }); };
+  $('layReset').onclick = function(){ armed(this, 'Tap again to go back', function(){ SET.layout[layMode()] = {}; SET.layout.pop = {}; SET.layout.race = {}; saveSettings(); drawLayBar(); trend.place(); race.place(); placeBoard(); queueTrend(); queueCmp(); }); };
   window.addEventListener('resize', function(){ drawLayBar(); queuePlace(); });
-  // The popped out chart is moved by its bar and resized by its edges, locked or not
-  $('trendBar').addEventListener('pointerdown', function(e){
-    if (e.button || trendMode() !== 'out' || e.target.tagName === 'BUTTON') return;
-    var r = floatRect(), sx = window.scrollX, sy = window.scrollY; e.edge = false;
-    follow(e, function(dx, dy){ SET.layout.pop = { x: Math.max(0, Math.round(r.x + dx - window.scrollX + sx)), y: Math.max(0, Math.round(r.y + dy - window.scrollY + sy)), w: r.w, h: r.h }; placeFloat(); },
-      function(went){ if (went) { SET.layout.pop = floatRect(); saveSettings(); } });
-  });
-  [].forEach.call($('trendBox').querySelectorAll('.grips i'), function(g){
-    g.addEventListener('pointerdown', function(e){
-      if (e.button) return; e.preventDefault(); e.edge = false;
-      var r = floatRect(), d = g.dataset.g;
-      follow(e, function(dx, dy){
-        var p = { x: r.x, y: r.y, w: r.w, h: r.h };
-        if (d.indexOf('e') >= 0) p.w = Math.min(window.innerWidth - r.x, r.w + dx);
-        if (d.indexOf('s') >= 0) p.h = Math.min(window.innerHeight - r.y, r.h + dy);
-        if (d === 'w') { p.x = Math.max(0, Math.min(r.x + r.w - 260, r.x + dx)); p.w = r.x + r.w - p.x; }
-        p.w = Math.round(Math.max(260, p.w)); p.h = Math.round(Math.max(220, p.h)); p.x = Math.round(p.x);
-        SET.layout.pop = p; placeFloat(); queueTrend();
-      }, function(went){ if (went) { SET.layout.pop = floatRect(); saveSettings(); } });
+  // A popped out chart is moved by its bar and resized by its edges, locked or not
+  [trend, race].forEach(function(c){
+    c.box.querySelector('.floatBar').addEventListener('pointerdown', function(e){
+      if (e.button || c.mode() !== 'out' || e.target.tagName === 'BUTTON') return;
+      var r = c.rect(), sx = window.scrollX, sy = window.scrollY; e.edge = false;
+      follow(e, function(dx, dy){ c.keep({ x: Math.max(0, Math.round(r.x + dx - window.scrollX + sx)), y: Math.max(0, Math.round(r.y + dy - window.scrollY + sy)), w: r.w, h: r.h }); c.place(); },
+        function(went){ if (went) c.keep(); });
+    });
+    [].forEach.call(c.box.querySelectorAll('.grips i'), function(g){
+      g.addEventListener('pointerdown', function(e){
+        if (e.button) return; e.preventDefault(); e.edge = false;
+        var r = c.rect(), d = g.dataset.g;
+        follow(e, function(dx, dy){
+          var p = { x: r.x, y: r.y, w: r.w, h: r.h };
+          if (d.indexOf('e') >= 0) p.w = Math.min(window.innerWidth - r.x, r.w + dx);
+          if (d.indexOf('s') >= 0) p.h = Math.min(window.innerHeight - r.y, r.h + dy);
+          if (d === 'w') { p.x = Math.max(0, Math.min(r.x + r.w - 260, r.x + dx)); p.w = r.x + r.w - p.x; }
+          p.w = Math.round(Math.max(260, p.w)); p.h = Math.round(Math.max(220, p.h)); p.x = Math.round(p.x);
+          c.keep(p); c.place(); c.queue();
+        }, function(went){ if (went) c.keep(); });
+      });
     });
   });
   drawLayBar();
@@ -4573,7 +4818,8 @@
   // Keyboard shortcuts (off in Settings > Play). Never fire while typing in a field.
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && $('settings').classList.contains('show')) { closeSettings(); return; }
-    if (e.key === 'Escape' && trendMode() === 'full') { trendTo(trend.was || 'home'); return; }
+    var full = e.key === 'Escape' && [race, trend].filter(function(c){ return c.mode() === 'full'; })[0];
+    if (full) { full.to(full.was || 'home'); return; }
     if (!SET.keys || e.metaKey || e.ctrlKey || e.altKey || $('settings').classList.contains('show')) return;
     var t = e.target && e.target.tagName; if ((e.target && e.target.type !== 'range' && t === 'INPUT') || t === 'TEXTAREA' || t === 'SELECT' || (e.target && e.target.isContentEditable)) return;
     var k = (e.key || '').toLowerCase(), map = { b: 'bet1', a: 'auto', t: 'turbo', r: 'reset' };
@@ -4626,10 +4872,10 @@
       cfg: l.built ? l.built.cfg : null, pair: l.seed === 'own' ? { hash: l.pair.hash, clientSeed: l.pair.clientSeed } : null }; }); },
     shared: function(){ return { hash: CMP.shared.hash, clientSeed: CMP.shared.clientSeed }; },
     pairs: function(){ return JSON.parse(JSON.stringify(cmpPairs)); },
-    history: function(){ var out = [], q; for (var i = 1; live && i <= live.n; i++) { q = HIST.row(live, i); if (q) out.push(q); } return out; },
-    sessions: function(){ return HIST.runs.map(function(r){ return { id: r.id, no: r.no, n: r.n, start: r.start, last: r.last, live: r === live }; }); },
-    chart: function(){ return { x0: trendGeo && trendGeo.x0, x1: trendGeo && trendGeo.x1, zoomed: !!trend.view, mode: trendMode(),
-      series: trend.series.map(function(q){ return { no: q.run.no, live: q.run === live, pts: q.pts.map(function(p){ return { n: p.n, b: p.b, x: trendGeo.X(p.n), y: trendGeo.Y(p.v) }; }) }; }) }; },
+    history: function(no){ var out = [], q, h = no ? HIST.runs.filter(function(r){ return r.no === no; })[0] : live; for (var i = 1; h && i <= h.n; i++) { q = HIST.row(h, i); if (q && !q.off) out.push(q); } return out; },
+    sessions: function(){ return HIST.runs.map(function(r){ return { id: r.id, no: r.no, n: r.n, start: r.start, last: r.last, live: r === live, grp: r.grp, row: r.row, kept: HIST.kept(r) }; }); },
+    chart: function(which){ var c = which === 'race' ? race : trend, F = c.geo; return { x0: F && F.x0, x1: F && F.x1, zoomed: !!c.view, mode: c.mode(),
+      series: c.series.map(function(q){ return { no: q.run.no, row: q.run.row, live: !q.line.past, pts: q.pts.map(function(p){ return { n: p.n, b: p.b, x: F.X(p.n), y: F.Y(p.v) }; }) }; }) }; },
     historyStore: function(){ return { where: HIST.where, full: HIST.full, waiting: HIST.waiting(), memory: HIST.memBytes, squeezed: HIST.canZip }; },
     historyIdle: function(){ return HIST.idle(); },
     settings: function(){ return JSON.parse(JSON.stringify(SET)); }, storage: function(){ return STORE.where; } });

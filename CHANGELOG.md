@@ -2,6 +2,34 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.4.0 (web page) - 2026-12-23
+
+### Added
+- Side-by-side runs have the same chart as the session: it zooms, moves along, pops out and fills the
+  page. Both charts can be popped out at once.
+- Pressing a point on it opens that exact bet of that row in the History.
+- Every bet of every side-by-side row is kept in the History, named by its row. Earlier runs can be
+  picked from a list and brought back on the chart. Pressing a row's name opens its bets.
+- A "Bet tracking" switch, in Session, Side-by-side runs and History. It is on by default and covers both
+  kinds of run. While it is off, bets, balances and stats work as before, but bets are not saved and can't
+  be opened or found later. Bets saved before are not touched, and the balance line still goes on.
+
+### Changed
+- Turbo for side-by-side rows keeps the page responsive on long runs and can be stopped.
+- Large balances are no longer cut off beside the chart.
+- Of two points at almost the same place, the chart now opens the one nearest to the pointer.
+- Rolls, payouts and conditions are unchanged.
+
+### Fixed
+- Import opens a file of saved strategies (what Settings > Strategies > Copy out writes). It said "not valid
+  JSON" before. It shows the names first and saves nothing until you confirm. Strategies that can't be used
+  are listed with the reason, and a full backup is recognised and opened in Backup & storage.
+- Bets played just before the page was reloaded could be missing from the History. They are now stored as
+  the page closes.
+
+### Tests
+- New: tests/rows_and_tracking_test.js and tests/import_saved_test.js.
+
 ## 1.3.0 (web page) - 2026-12-23
 
 ### Added

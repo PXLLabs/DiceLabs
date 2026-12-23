@@ -2,6 +2,31 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.3.0 (web page) - 2026-12-23
+
+### Added
+- Every window can be moved and resized with the mouse, a finger or the keyboard. They are locked until
+  "Unlock layout" is pressed. The layout is remembered, and "Default layout" puts it back.
+- The balance chart can pop out into its own window or fill the page, and it zooms and moves along while
+  bets run.
+- Pressing a point on the chart opens that exact bet in the History, for earlier sessions too. "Show on
+  chart" goes the other way.
+- The History keeps every bet of every session, also after the page is closed, and finds any bet by its
+  number. Before, only the newest rows stayed and older bets were lost.
+- Settings > Backup & storage shows how much the history uses and can delete earlier sessions. If the
+  browser runs out of storage the page says so. Bets are never dropped to make room.
+- Settings > Appearance: use the whole width of the browser window.
+
+### Changed
+- New starting layout. Left: Game, Dice roll, Bet sizing, Stop conditions, Seeds. Right: Strategy,
+  Session, Tools, Side-by-side runs.
+- Long turbo runs keep the page responsive and can be stopped.
+- The CSV button copies the session shown, up to 200,000 bets at a time.
+- Rolls, payouts and conditions are unchanged.
+
+### Tests
+- New: tests/windows_and_chart_test.js and tests/bet_history_test.js.
+
 ## 1.2.5 (web page) - 2026-12-23
 
 ### Added

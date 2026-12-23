@@ -92,6 +92,25 @@ with only the four built-in strategies. Use Settings > Backup & storage to move
 them yourself. Clearing your browser's site data removes them.
 
 
+Windows, chart and bet history
+------------------------------
+
+Every window can be moved and resized. They are locked until you press
+Unlock layout; Default layout puts them back. Your layout is kept in this
+browser, separately for wide and narrow screens.
+
+The balance chart can pop out, fill the page, zoom and move along while
+bets run. Press any point on it to open that exact bet in the History.
+
+The History keeps every bet of every session in this browser's own
+database, squeezed to about 7 to 40 bytes a bet, and finds any of them by
+number. Nothing is deleted to make room. If the browser runs out of
+storage, the page says so and keeps new bets in memory until you close it,
+and betting pauses before that fills up too. Settings > Backup & storage
+shows how much is used and can delete earlier sessions. Private windows
+and clearing the site data remove the history.
+
+
 Privacy and security
 --------------------
 
@@ -137,6 +156,8 @@ Building from source
               node tests/exact_money_test.js
               node tests/limit_boxes_test.js
               node tests/engine_accuracy_test.js
+              node tests/windows_and_chart_test.js
+              node tests/bet_history_test.js (needs fake-indexeddb too)
   Mac:      bash macos/build.sh on a Mac with Apple's Command Line Tools
             (see macos/README.md)
   Windows:  bash windows/tools/build.sh with Node.js and the .NET 8 SDK

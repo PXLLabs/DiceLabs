@@ -1273,6 +1273,293 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 /* builder-code-end */
+
+/* bet-history-start */
+// The bet history. Every bet is kept, for this session and all earlier ones, in this browser only.
+//  - Bets are held in columns of numbers, 8,192 bets to a block, about 41 bytes a bet. (The engine's own
+//    list of records took several times that and the table threw old bets away.)
+//  - A full block is squeezed (the browser's own gzip) and moved to the browser's database, IndexedDB,
+//    so memory stays about the same however long a session runs. Blocks come back when they are looked at.
+//  - The lowest and highest balance of every 64 bets stay in memory, which is all the chart needs to draw
+//    millions of bets without reading them.
+//  - Nothing is ever dropped to make room. If the browser refuses to store more, bets stay in memory and
+//    the page says so; if that fills up as well, betting pauses until there is room.
+(function(root){
+  'use strict';
+  var BLOCK = 8192, SUM = 64, REC = 41, KEEP = 48, DB = 'diceLab.history';
+
+  // One block: number columns over a single buffer, plus the client seeds its bets used.
+  function Block(cap, buf){
+    var b = buf || new ArrayBuffer(cap * REC + 8 - (cap * REC) % 8);
+    this.cap = cap; this.n = 0; this.buf = b; this.seeds = [];
+    this.chance = new Float64Array(b, 0, cap); this.bet = new Float64Array(b, cap * 8, cap);
+    this.profit = new Float64Array(b, cap * 16, cap); this.balance = new Float64Array(b, cap * 24, cap);
+    this.nonce = new Uint32Array(b, cap * 32, cap); this.seed = new Uint16Array(b, cap * 36, cap);
+    this.roll = new Uint16Array(b, cap * 38, cap); this.flags = new Uint8Array(b, cap * 40, cap);
+  }
+  var COLS = ['chance', 'bet', 'profit', 'balance', 'nonce', 'seed', 'roll', 'flags'];
+  function trim(b){   // a block that is not full, copied without its empty rows
+    if (b.n === b.cap) return b;
+    var c = new Block(b.n); c.n = b.n; c.seeds = b.seeds;
+    COLS.forEach(function(k){ c[k].set(b[k].subarray(0, b.n)); }); return c;
+  }
+  function plain(b){ var t = trim(b); return { n: t.n, cap: t.cap, s: b.seeds.slice(), z: 0, d: t === b ? b.buf.slice(0) : t.buf }; }
+  // Numbers next to each other share their high bytes, so putting byte 1 of every number first, then byte 2
+  // and so on makes gzip far more effective on the balance and bet columns.
+  function shuffle(buf, cap, back){
+    var a = new Uint8Array(buf), out = new Uint8Array(a.length), i, j, k;
+    out.set(a);
+    for (k = 0; k < 4; k++) { var o = k * cap * 8;
+      for (j = 0; j < 8; j++) for (i = 0; i < cap; i++)
+        if (back) out[o + i * 8 + j] = a[o + j * cap + i]; else out[o + j * cap + i] = a[o + i * 8 + j]; }
+    return out;
+  }
+  function through(bytes, stream){
+    var w = stream.writable.getWriter(); w.write(bytes).catch(function(){}); w.close().catch(function(){});
+    var r = stream.readable.getReader(), parts = [], len = 0;
+    return (function next(){ return r.read().then(function(x){
+      if (!x.done) { parts.push(x.value); len += x.value.length; return next(); }
+      var out = new Uint8Array(len), at = 0; parts.forEach(function(p){ out.set(p, at); at += p.length; });
+      return out; }); })();
+  }
+  var canZip = typeof root.CompressionStream === 'function' && typeof root.DecompressionStream === 'function';
+  function pack(b){
+    var rec = plain(b);
+    if (!canZip) return Promise.resolve(rec);
+    return through(shuffle(rec.d, rec.cap, false), new root.CompressionStream('gzip')).then(function(u){
+      if (u.length < rec.d.byteLength) { rec.z = 1; rec.d = u.buffer; } return rec; }, function(){ return rec; });
+  }
+  function unpack(rec){
+    var done = function(buf){ var b = new Block(rec.cap, buf); b.n = rec.n; b.seeds = rec.s; return b; };
+    if (!rec.z) return Promise.resolve(done(rec.d.slice(0)));
+    return through(new Uint8Array(rec.d), new root.DecompressionStream('gzip')).then(function(u){ return done(shuffle(u.buffer, rec.cap, true).buffer); });
+  }
+  function grow(a, n){ if (a.length >= n) return a; var b = new a.constructor(Math.max(n, a.length * 2, 64)); b.set(a); return b; }
+
+  // opts: { idb, notify, memCap, nextNo }
+  function open(opts){
+    opts = opts || {};
+    var notify = opts.notify || function(){}, runs = [], db = null, ready, saving = false, queue = [], timer = null, hot = [];
+    var H = { runs: runs, where: 'memory', full: false, failed: false, memBytes: 0, memCap: opts.memCap || 256 * 1048576, BLOCK: BLOCK, SUM: SUM };
+
+    function Run(m){
+      this.id = m.id; this.no = m.no; this.at = m.at; this.start = m.start; this.name = m.name || '';
+      this.n = m.n || 0; this.last = m.last === undefined ? m.start : m.last;
+      this.blocks = [];     // each: { raw, rec (packed, in memory), saved, busy, gone }
+      this.lo = new Float64Array(0); this.hi = new Float64Array(0); this.loAt = new Uint8Array(0); this.hiAt = new Uint8Array(0);
+      this.sums = m.n ? 0 : 1;   // 1 when lo/hi are complete
+      this.dirty = false; this.dead = false; this.kept = this.n;   // kept: how many bets the browser's database holds
+      for (var i = 0; i * BLOCK < this.n; i++) this.blocks.push({ raw: null, rec: null, saved: true });
+    }
+    function meta(r, n){ return { id: r.id, no: r.no, at: r.at, start: r.start, name: r.name, n: n, last: r.last }; }
+    H.begin = function(info){   // a new session; it joins the list with its first bet
+      var r = new Run({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), no: 0, at: Date.now(), start: info.start, name: info.name });
+      return r;
+    };
+    H.add = function(r, rec){   // rec: the engine's record of one bet, plus clientSeed
+      if (!r.no) { r.no = opts.nextNo ? opts.nextNo() : runs.reduce(function(m, x){ return Math.max(m, x.no); }, 0) + 1; r.at = Date.now(); runs.push(r); notify('runs'); }
+      var i = r.n % BLOCK, e = r.blocks[r.blocks.length - 1];
+      if (!i) { e = { raw: new Block(BLOCK), rec: null, saved: false }; r.blocks.push(e); }
+      var b = e.raw, s = b.seeds.length - 1;
+      if (s < 0 || b.seeds[s] !== rec.clientSeed) { s = b.seeds.indexOf(rec.clientSeed); if (s < 0) s = b.seeds.push(rec.clientSeed) - 1; }
+      b.chance[i] = rec.chance; b.bet[i] = rec.bet; b.profit[i] = rec.profit; b.balance[i] = rec.balance;
+      b.nonce[i] = rec.nonce; b.seed[i] = s; b.roll[i] = Math.round(rec.roll * 100); b.flags[i] = (rec.win ? 1 : 0) | (rec.dir === 'over' ? 2 : 0);
+      b.n = i + 1; r.last = rec.balance;
+      note(r, r.n, rec.balance); r.n++; r.dirty = true;
+      if (b.n === BLOCK) { queue.push([r, r.blocks.length - 1]); pump(); }
+      if (!timer) timer = setTimeout(function(){ timer = null; H.flush(); }, 1500);
+      return r.n;
+    };
+    H.close = function(r){   // the session is over: its last, partly filled block is stored for good
+      var i = r.blocks.length - 1, e = r.blocks[i];
+      if (r.no && e && e.raw && !e.saved && e.raw.n < BLOCK) { queue.push([r, i]); pump(); }
+    };
+    function note(r, at, v){   // lowest and highest balance of each 64 bets
+      var k = Math.floor(at / SUM), o = at % SUM;
+      if (k >= r.lo.length) { r.lo = grow(r.lo, k + 1); r.hi = grow(r.hi, k + 1); r.loAt = grow(r.loAt, k + 1); r.hiAt = grow(r.hiAt, k + 1); }
+      if (!o || v < r.lo[k]) { r.lo[k] = v; r.loAt[k] = o; }
+      if (!o || v > r.hi[k]) { r.hi[k] = v; r.hiAt[k] = o; }
+    }
+    // The block if it is in memory; otherwise null, and it is fetched and 'loaded' announced.
+    H.peek = function(r, i){
+      var e = r.blocks[i]; if (!e) return null;
+      if (e.raw) { if (e.saved || e.rec) touch(r, i); return e.raw; }
+      if (!e.gone) H.load(r, i).then(function(){ notify('loaded'); }, function(){ notify('loaded'); });
+      return null;
+    };
+    H.load = function(r, i){
+      var e = r.blocks[i]; if (!e) return Promise.resolve(null);
+      if (e.raw) return Promise.resolve(e.raw);
+      if (e.busy) return e.busy;
+      e.busy = (e.rec ? Promise.resolve(e.rec) : e.saved && db ? ask('blocks', 'get', [r.id, i]) : Promise.resolve(null)).then(function(rec){
+        if (!rec) return null;
+        return unpack(rec);
+      }).then(function(b){ e.busy = null; if (!b) { e.gone = true; return null; } e.raw = b; touch(r, i); return b; },
+              function(){ e.busy = null; e.gone = true; return null; });
+      return e.busy;
+    };
+    function touch(r, i){   // blocks that are safely kept elsewhere leave memory, oldest used first
+      for (var k = hot.length - 1; k >= 0; k--) if (hot[k][0] === r && hot[k][1] === i) { if (k === hot.length - 1) return; hot.splice(k, 1); break; }
+      hot.push([r, i]);
+      while (hot.length > KEEP) { var h = hot.shift(), e = h[0].blocks[h[1]]; if (e && (e.saved || e.rec)) e.raw = null; }
+    }
+    function row(r, seq, b){
+      var i = (seq - 1) % BLOCK, dir = b.flags[i] & 2 ? 'over' : 'under';
+      return { seq: seq, nonce: b.nonce[i], roll: b.roll[i] / 100, win: !!(b.flags[i] & 1), dir: dir, chance: b.chance[i],
+               target: root.DiceEngine.targetFor(b.chance[i], dir), bet: b.bet[i], profit: b.profit[i], balance: b.balance[i], clientSeed: b.seeds[b.seed[i]] };
+    }
+    H.row = function(r, seq){ if (!(seq >= 1 && seq <= r.n)) return null; var b = H.peek(r, Math.floor((seq - 1) / BLOCK)); return b ? row(r, seq, b) : null; };
+    H.find = function(r, seq){ if (!(seq >= 1 && seq <= r.n)) return Promise.resolve(null);
+      return H.load(r, Math.floor((seq - 1) / BLOCK)).then(function(b){ return b ? row(r, seq, b) : null; }); };
+    H.gone = function(r, seq){ var e = r.blocks[Math.floor((seq - 1) / BLOCK)]; return !!(e && e.gone); };
+    H.run = function(id){ return runs.filter(function(r){ return r.id === id; })[0] || null; };
+    H.byNo = function(no){ return runs.filter(function(r){ return r.no === no; })[0] || null; };
+    // The outline of a session kept from an earlier visit, needed before the chart can draw it.
+    H.outline = function(r){
+      if (r.sums === 1) return Promise.resolve(r);
+      if (r.outlining) return r.outlining;
+      var part = function(i){
+        if (i >= r.blocks.length) { r.sums = 1; r.outlining = null; return r; }
+        var e = r.blocks[i], at = i * BLOCK;
+        return (db && e.saved && !e.raw ? ask('sums', 'get', [r.id, i]) : Promise.resolve(null)).then(function(q){
+          var want = Math.ceil(Math.min(BLOCK, r.n - at) / SUM), k;
+          if (q && q.n === Math.min(BLOCK, r.n - at)) {
+            var o = at / SUM; note(r, (o + want - 1) * SUM, 0);
+            r.lo.set(q.lo, o); r.hi.set(q.hi, o); r.loAt.set(q.loAt, o); r.hiAt.set(q.hiAt, o); return;
+          }
+          return H.load(r, i).then(function(b){ if (b) for (k = 0; k < b.n; k++) note(r, at + k, b.balance[k]); });
+        }).then(function(){ return part(i + 1); });
+      };
+      r.outlining = part(0); return r.outlining;
+    };
+
+    // ---- Keeping it: the browser's database, or packed in memory when there is none ----
+    function ask(store, op, a, b){
+      return new Promise(function(ok, no){
+        var t = db.transaction(store, op === 'get' || op === 'getAll' ? 'readonly' : 'readwrite'), q = t.objectStore(store)[op](a, b);
+        q.onsuccess = function(){ if (op.slice(0, 3) === 'get') ok(q.result); };
+        t.oncomplete = function(){ ok(q.result); }; t.onabort = t.onerror = function(){ no(t.error || q.error); };
+      });
+    }
+    function sumsOf(r, i, n){
+      var o = i * BLOCK / SUM, e = o + Math.ceil(n / SUM);
+      return { n: n, lo: r.lo.slice(o, e), hi: r.hi.slice(o, e), loAt: r.loAt.slice(o, e), hiAt: r.hiAt.slice(o, e) };
+    }
+    function write(list){   // list: [run, block index, packed]; the session's own line goes with them, so they always agree
+      return new Promise(function(ok, no){
+        var t = db.transaction(['runs', 'blocks', 'sums'], 'readwrite'), seen = [];
+        t.oncomplete = function(){ seen.forEach(function(s){ s[0].kept = Math.max(s[0].kept, s[1]); }); ok(); };
+        t.onabort = t.onerror = function(){ no(t.error); };
+        list.forEach(function(x){
+          t.objectStore('blocks').put(x[2], [x[0].id, x[1]]);
+          t.objectStore('sums').put(sumsOf(x[0], x[1], x[2].n), [x[0].id, x[1]]);
+          seen = seen.filter(function(s){ return s[0] !== x[0]; }); seen.push([x[0], x[1] * BLOCK + x[2].n, x[2]]);
+        });
+        seen.forEach(function(s){ var m = meta(s[0], Math.max(s[1], s[0].kept)); m.last = lastOf(s[0], m.n); t.objectStore('runs').put(m, s[0].id); });
+      });
+    }
+    function lastOf(r, n){ var e = r.blocks[Math.floor((n - 1) / BLOCK)]; return e && e.raw ? e.raw.balance[(n - 1) % BLOCK] : r.last; }
+    function refused(err){
+      var q = !!err && (err.name === 'QuotaExceededError' || /quota|space/i.test(String(err.name) + err.message));
+      if (q) H.full = true; else H.failed = true;
+      notify('room');
+    }
+    function inMemory(e, rec){ if (!e.rec) H.memBytes += rec.d.byteLength; e.rec = rec; }
+    H.waiting = function(){ return queue.length; };
+    H.blocked = function(){   // why betting has to wait, or ''
+      if (H.memBytes < H.memCap) return '';
+      return H.where === 'browser'
+        ? 'Betting is paused so that no bet is lost: this browser has no storage left for the bet history and the memory set aside for it is full too. Delete earlier sessions in Settings > Backup & storage to go on.'
+        : 'Betting is paused so that no bet is lost: this browser is not letting the page store its bet history, and the memory set aside for it is full. Delete earlier sessions in Settings > Backup & storage to go on.';
+    };
+    function pump(){   // full blocks, one at a time and in order
+      if (saving || !queue.length || !H.opened) return;
+      saving = true;
+      var q = queue[0], r = q[0], i = q[1], e = r.blocks[i], next = function(){ saving = false; queue.shift(); touch(r, i); notify('saved'); pump(); };
+      if (r.dead) { saving = false; queue.shift(); pump(); return; }
+      pack(e.raw).then(function(rec){
+        if (r.dead) return;
+        if (!db || H.full || H.failed) { inMemory(e, rec); return; }
+        return write([[r, i, rec]]).then(function(){ e.saved = true; }, function(err){ inMemory(e, rec); refused(err); });
+      }).then(next, next);
+    }
+    // The block still being filled is stored as it is every second or so, and when the page is left.
+    H.flush = function(leaving){
+      if (!db || H.full || H.failed) return Promise.resolve();
+      var list = [], had = [];
+      runs.forEach(function(r){
+        if (!r.dirty || r.dead) return;
+        var from = r.blocks.length - 1;
+        if (leaving) while (from > 0 && !r.blocks[from - 1].saved && !r.blocks[from - 1].rec) from--;
+        else if (from > 0 && !r.blocks[from - 1].saved) return;   // earlier blocks first, so nothing is ever missing in the middle
+        for (var i = from; i < r.blocks.length; i++) { var b = r.blocks[i].raw; if (b && !r.blocks[i].saved) list.push([r, i, plain(b)]); else if (i === r.blocks.length - 1) r.dirty = false; }
+        had.push([r, r.n]);
+      });
+      if (!list.length) {
+        if (!timer && runs.some(function(r){ return r.dirty && !r.dead; })) timer = setTimeout(function(){ timer = null; H.flush(); }, 1500);
+        return Promise.resolve();
+      }
+      return write(list).then(function(){ had.forEach(function(h){ if (h[0].n === h[1]) h[0].dirty = false; }); }, refused);
+    };
+    H.idle = function(){   // settles when everything so far is stored
+      return ready.then(function wait(){ if (queue.length || saving) return new Promise(function(ok){ setTimeout(ok, 5); }).then(wait); return H.flush(); });
+    };
+    H.remove = function(list){   // deletes whole sessions, then tries to store what did not fit before
+      list.forEach(function(r){
+        r.dead = true; var k = runs.indexOf(r); if (k >= 0) runs.splice(k, 1);
+        r.blocks.forEach(function(e){ if (e.rec) H.memBytes -= e.rec.d.byteLength; e.rec = null; });
+        hot = hot.filter(function(h){ return h[0] !== r; });
+      });
+      if (!db) { notify('runs'); return Promise.resolve(); }
+      return new Promise(function(ok, no){
+        var t = db.transaction(['runs', 'blocks', 'sums'], 'readwrite');
+        t.oncomplete = ok; t.onabort = t.onerror = function(){ no(t.error); };
+        list.forEach(function(r){ t.objectStore('runs')['delete'](r.id);
+          var range = root.IDBKeyRange.bound([r.id, 0], [r.id, 1e15]); t.objectStore('blocks')['delete'](range); t.objectStore('sums')['delete'](range); });
+      }).then(function(){ H.full = false; H.failed = false; return retry(); }, function(e){ refused(e); }).then(function(){ notify('runs'); notify('room'); });
+    };
+    function retry(){
+      var todo = [];
+      runs.forEach(function(r){ r.blocks.forEach(function(e, i){ if (e.rec && !e.saved) todo.push([r, i, e]); }); });
+      return (function step(){
+        if (!todo.length || H.full || H.failed) return H.flush();
+        var x = todo.shift();
+        return write([[x[0], x[1], x[2].rec]]).then(function(){ x[2].saved = true; H.memBytes -= x[2].rec.d.byteLength; x[2].rec = null; return step(); }, refused);
+      })();
+    }
+    H.usage = function(){   // how much room the browser gives this page
+      var s = root.navigator && root.navigator.storage;
+      return s && s.estimate ? s.estimate().then(function(x){ return { used: x.usage || 0, limit: x.quota || 0 }; }, function(){ return null; }) : Promise.resolve(null);
+    };
+    H.canZip = canZip;
+
+    ready = new Promise(function(ok){
+      var idb = opts.idb, q;
+      try { q = idb ? idb.open(DB, 1) : null; } catch (e) { q = null; }
+      if (!q) { ok(); return; }
+      var late = setTimeout(ok, 4000);
+      q.onupgradeneeded = function(){ ['runs', 'blocks', 'sums'].forEach(function(s){ if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s); }); };
+      q.onerror = q.onblocked = function(ev){ if (ev && ev.preventDefault) ev.preventDefault(); ok(); };
+      q.onsuccess = function(){
+        clearTimeout(late); if (H.opened) { q.result.close(); return; }
+        db = q.result; db.onversionchange = function(){ db.close(); };
+        ask('runs', 'getAll').then(function(list){
+          H.where = 'browser';
+          var old = (list || []).filter(function(m){ return m && m.n > 0 && typeof m.id === 'number' && typeof m.no === 'number' && isFinite(m.start); })
+            .sort(function(a, b){ return a.id - b.id; }).map(function(m){ return new Run(m); });
+          var top = old.reduce(function(m, r){ return Math.max(m, r.no); }, 0);
+          runs.forEach(function(r){ if (r.no <= top) { top++; r.no = top; r.dirty = true; } });
+          Array.prototype.unshift.apply(runs, old);
+        }).then(ok, function(){ db = null; ok(); });
+      };
+    }).then(function(){ H.opened = true; notify('runs'); pump(); });
+    H.ready = ready;
+    return H;
+  }
+  root.DiceHistory = { open: open, BLOCK: BLOCK, SUM: SUM };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+/* bet-history-end */
+
 (function(){
   // Refuse to run inside another site's frame, so no other page can lay itself over the buttons
   if (window.top !== window.self) {
@@ -1286,6 +1573,10 @@
   var nextSeed = { serverSeed: E.randomHex(32) };
   nextSeed.hash = E.sha256Hex(nextSeed.serverSeed);          // committed BEFORE you choose a client seed
   var pairs = [], prevClient = null;
+  // live: the session being played, in the bet history; pastRuns: the earlier sessions drawn on the chart
+  var live = null, pastRuns = [], lastRec = null, turboLeft = 0, turboId = 0;
+  var hist = { id: null, hi: null, sel: null, shown: 500 };        // what the History table shows
+  var trend = { view: null, mark: null, series: [], hover: null };   // what the chart shows
   var prevSeed = null, S = null, timer = null, conds = [];
   // runSeq numbers every bet since the session (or run of re-based sessions) began. The engine's
   // own r.n restarts at 1 when a profit stop re-bases into a new session, so charts and the
@@ -1294,7 +1585,7 @@
   // ---- Settings: one object, saved to browser storage when the page is allowed to keep it ----
   var DEFAULTS = {
     theme: 'slate', accent: '', fontSize: 14, compact: false, decimals: 'auto', separators: true,
-    confirmClear: true, keys: true, collapsed: {},
+    confirmClear: true, keys: true, wide: false, collapsed: {}, layout: { wide: {}, narrow: {}, pop: {} },
     launch: 'zero', launchChance: 33, launchDir: 'under',
     speed: 100, burst: 1, turboN: 1000, histRows: 300,
     chart: { height: 190, bg: '', bgOn: false, grid: true, gridN: 3, gridColor: '', axis: true,
@@ -1315,6 +1606,25 @@
       set: function(k, v){ if (!ok) return false; try { window.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
       del: function(k){ if (!ok) return; try { window.localStorage.removeItem(k); } catch (e) {} } };
   })();
+  // Where the windows are. x and w are in 48ths of the page width, h is a height in pixels (0 = as tall as
+  // its contents), r is the order from the top. Anything that does not fit these ranges is left out.
+  var CARD_IDS = ['game', 'roll', 'run', 'conds', 'sizing', 'tools', 'stops', 'seeds', 'compare'], COLS = 48, MIN_W = 9, MIN_H = 70;
+  function cleanLayout(o){
+    var out = { wide: {}, narrow: {}, pop: {} }, num = function(v, a, b){ return typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : null; };
+    if (!o || typeof o !== 'object') return out;
+    ['wide', 'narrow'].forEach(function(m){
+      var from = o[m]; if (!from || typeof from !== 'object') return;
+      CARD_IDS.forEach(function(id){
+        var c = Object.prototype.hasOwnProperty.call(from, id) ? from[id] : null; if (!c || typeof c !== 'object') return;
+        var w = num(c.w, MIN_W, COLS), x = num(c.x, 0, COLS), h = num(c.h, 0, 4000), ord = num(c.r, 0, 99);
+        if (w === null || x === null || ord === null) return;
+        out[m][id] = { x: Math.min(x, COLS - w), w: w, h: h && h < MIN_H ? MIN_H : h || 0, r: ord };
+      });
+    });
+    var p = o.pop && typeof o.pop === 'object' ? o.pop : {}, q = { x: num(p.x, 0, 20000), y: num(p.y, 0, 20000), w: num(p.w, 200, 20000), h: num(p.h, 150, 20000) };
+    if (q.x !== null && q.y !== null && q.w !== null && q.h !== null) out.pop = q;
+    return out;
+  }
   function merge(base, over){   // deep copy of base with over's known keys laid on top (types checked)
     var out = {};
     Object.keys(base).forEach(function(k){
@@ -1327,6 +1637,7 @@
     if (base === DEFAULTS && over && over.collapsed && typeof over.collapsed === 'object') {
       out.collapsed = {}; Object.keys(over.collapsed).forEach(function(k){ out.collapsed[k] = !!over.collapsed[k]; });
     }
+    if (base === DEFAULTS) out.layout = cleanLayout(over && over.layout);
     return out;
   }
   // Every stored or restored setting is checked against the choices and ranges the Settings sheet
@@ -1566,6 +1877,7 @@
   }
   function refresh(){
     var off = limitProblem(); ['bet1','auto','turbo'].forEach(function(id){ $(id).disabled = !!off; $(id).title = off; });
+    $('trendBet').disabled = $('trendAuto').disabled = !!off;
     if (off) stop();
     $('mult').min = limitsOf('mult')[0]; $('mult').max = limitsOf('mult')[1];
     $('target').min = limitsOf('target')[0]; $('target').max = limitsOf('target')[1];
@@ -1607,17 +1919,19 @@
   }
 
   function newSession(){
-    if (S && S.history && S.history.length) {
-      var h0 = S.history[0];
-      pastRuns.push({ start: h0.balance - h0.profit, bals: S.history.map(function(r){ return r.balance; }) });
+    if (live && live.n) {
+      HIST.close(live); pastRuns.push(live);
       while (pastRuns.length > Math.max(0, SET.chart.pastN)) pastRuns.shift();
     }
-    S = E.newSession(cfg()); runSeq = 0;
-    $('hist').innerHTML = '<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No bets yet</td></tr>';
+    S = E.newSession(cfg()); runSeq = 0; lastRec = null;
+    live = HIST.begin({ start: S.balance, name: stratName() || '' });
+    trend.view = null; if (hist.id === null) { hist.hi = null; drawHist(); }
+    drawHistRuns();
     $('stopMsg').className = 'banner'; stats();
   }
   function stats(){
     queueTrend();
+    $('trendLive').textContent = 'Balance ' + fmt(S.balance) + ' (' + (S.net >= 0 ? '+' : '') + fmt(S.net) + '), ' + S.bets.toLocaleString('en-US') + ' bets';
     $('sBal').textContent = fmt(S.balance);
     $('sNet').textContent = (S.net>=0?'+':'') + fmt(S.net);
     $('sNet').className = 'v ' + (S.net>0?'w':S.net<0?'l':'');
@@ -1639,21 +1953,124 @@
     el.style.color = r.win ? 'var(--win)' : 'var(--lose)';
     el.style.borderColor = r.win ? 'var(--win)' : 'var(--lose)';
   }
-  function addRow(r){
-    if (r.seq === 1) $('hist').innerHTML = '';
-    var tr = document.createElement('tr');
-    tr.innerHTML = '<td>'+r.seq+'</td><td class="mut">'+r.nonce+'</td><td>'+fmt(r.bet)+'</td>'+
-      '<td class="mut">'+r.chance.toFixed(2)+'</td>'+
-      '<td class="mut">'+(r.dir==='under'?'U ':'O ')+r.target.toFixed(2)+'</td>'+
-      '<td class="'+(r.win?'w':'l')+'">'+r.roll.toFixed(2)+'</td>'+
-      '<td class="'+(r.win?'w':'l')+'">'+(r.profit>=0?'+':'')+fmt(r.profit)+'</td>'+
-      '<td>'+fmt(r.balance)+'</td>';
-    $('hist').insertBefore(tr, $('hist').firstChild);
-    var keep = Math.max(20, SET.histRows|0);
-    while ($('hist').children.length > keep) $('hist').removeChild($('hist').lastChild);
+  // ---- The bet history: every bet of this session and all earlier ones (see DiceHistory) ----
+  var HIST = window.DiceHistory.open({
+    idb: (function(){ try { return window.indexedDB || null; } catch (e) { return null; } })(),
+    nextNo: function(){   // sessions are numbered on from the last one, also after a visit or in a second tab
+      var n = HIST.runs.reduce(function(m, r){ return Math.max(m, r.no); }, 0), kept = STORE.get('diceLab.sessions.v1');
+      n = Math.max(n, typeof kept === 'number' && kept >= 0 && kept < 1e12 ? Math.floor(kept) : 0) + 1;
+      STORE.set('diceLab.sessions.v1', n); return n; },
+    notify: function(what){
+      if (what === 'loaded') { queueHist(); queueTrend(); }
+      else if (what === 'runs') { drawHistRuns(); queueHist(); }
+      else if (what === 'room') { drawRoom(); }
+      if (what !== 'saved' && $('hsText')) drawHistStore();
+    } });
+  var N0 = function(n){ return Number(n).toLocaleString('en-US'); };
+  function histRunShown(){ return hist.id === null ? live : HIST.run(hist.id) || live; }
+  function histPage(){ return Math.max(20, Math.min(5000, SET.histRows|0)); }
+  function histTop(run){ var n = run ? run.n : 0; return hist.hi === null ? n : Math.max(Math.min(n, histPage()), Math.min(n, hist.hi)); }   // the newest bet on the page shown
+  function runName(r){
+    if (r === live) return r.n ? 'This session (session ' + r.no + ')' : 'This session (no bets yet)';
+    var d = new Date(r.at), when = isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+    return 'Session ' + r.no + ' \u00b7 ' + when + ' \u00b7 ' + N0(r.n) + ' bet' + (r.n === 1 ? '' : 's') + ' \u00b7 ' + (r.last >= r.start ? '+' : '') + fmt(r.last - r.start) + (r.name ? ' \u00b7 ' + r.name : '');
   }
-  // ---- Balance trend chart: this session plus up to 5 earlier ones, aligned by bet number ----
-  var pastRuns = [], trendQueued = false, trendPts = [], trendGeo = null;
+  function drawHistRuns(){
+    var sel = $('histRun'), old = HIST.runs.filter(function(r){ return r !== live; }), list = old.slice(-hist.shown).reverse();
+    if (hist.id !== null) { var c = HIST.run(hist.id); if (c && c !== live && list.indexOf(c) < 0) list.push(c); }
+    sel.innerHTML = (live ? '<option value="">' + esc(runName(live)) + '</option>' : '') +
+      list.map(function(r){ return '<option value="' + r.id + '">' + esc(runName(r)) + '</option>'; }).join('') +
+      (old.length > hist.shown ? '<option value="more">Show ' + N0(Math.min(500, old.length - hist.shown)) + ' older sessions</option>' : '');
+    sel.value = hist.id === null ? '' : String(hist.id);
+  }
+  var histQueued = false, histCost = 0;
+  function queueHist(){   // at most once a frame, and less often when a page of rows is slow to draw
+    if (histQueued) return; histQueued = true;
+    setTimeout(function(){ histQueued = false; drawHist(); }, Math.max(30, Math.min(1000, histCost * 6)));
+  }
+  function drawHist(){
+    var run = histRunShown(), body = $('hist'), tab = $('tab-hist');
+    if (tab.style.display === 'none' || tab.parentNode.classList.contains('shut')) return;
+    var t0 = Date.now(), n = run ? run.n : 0, hi = histTop(run), lo = Math.max(1, hi - histPage() + 1), html = [], r, i;
+    if (!n) html.push('<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">No bets yet</td></tr>');
+    for (i = hi; n && i >= lo; i--) {
+      r = HIST.row(run, i);
+      var here = hist.sel && hist.sel.id === run.id && hist.sel.seq === i ? ' class="here" aria-current="true"' : '';
+      html.push(!r ? '<tr' + here + '><td>' + i + '</td><td colspan="7" class="mut">' + (HIST.gone(run, i) ? 'This bet could not be read back from this browser\'s storage' : 'Reading...') + '</td></tr>' :
+        '<tr' + here + '><td>'+i+'</td><td class="mut">'+r.nonce+'</td><td>'+fmt(r.bet)+'</td>'+
+        '<td class="mut">'+r.chance.toFixed(2)+'</td>'+
+        '<td class="mut">'+(r.dir==='under'?'U ':'O ')+r.target.toFixed(2)+'</td>'+
+        '<td class="'+(r.win?'w':'l')+'">'+r.roll.toFixed(2)+'</td>'+
+        '<td class="'+(r.win?'w':'l')+'">'+(r.profit>=0?'+':'')+fmt(r.profit)+'</td>'+
+        '<td>'+fmt(r.balance)+'</td></tr>');
+    }
+    body.innerHTML = html.join('');
+    $('histAt').textContent = n ? 'Bets ' + N0(lo) + ' to ' + N0(hi) + ' of ' + N0(n) : '';
+    $('histNewest').disabled = $('histNewer').disabled = hi >= n && (hist.hi === null || run !== live);
+    $('histOlder').disabled = $('histOldest').disabled = lo <= 1;
+    $('histChart').style.display = hist.sel && run && hist.sel.id === run.id ? '' : 'none';
+    drawRoom(); histCost = Date.now() - t0;
+  }
+  function drawRoom(){   // says where the bets are, and says it loudly when the browser stops storing them
+    var bets = HIST.runs.reduce(function(m, r){ return m + r.n; }, 0), k = HIST.runs.length;
+    var count = k ? N0(bets) + ' bet' + (bets === 1 ? '' : 's') + ' in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. ' : '';
+    $('histRoom').textContent = count + (HIST.where === 'browser' ? 'Every bet is kept in this browser until you delete it. Press a point on the balance chart to jump to its bet here.'
+      : 'This browser does not let the page store its bet history, so bets are kept until you close or reload the page.');
+    var msg = HIST.full ? 'This browser has no storage left for the bet history. Nothing was lost: new bets are kept in memory until you close or reload the page. To make room, delete earlier sessions in Settings > Backup & storage.'
+      : HIST.failed ? 'This browser stopped storing the bet history. Nothing was lost: new bets are kept in memory until you close or reload the page.' : '';
+    $('roomMsg').className = 'banner' + (msg ? ' show bad' : ''); $('roomMsg').textContent = msg;
+  }
+  function size(b){ return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB'; }
+  function drawHistStore(){
+    var bets = HIST.runs.reduce(function(m, r){ return m + r.n; }, 0), k = HIST.runs.length;
+    var text = 'The bet history holds ' + N0(bets) + ' bets in ' + N0(k) + ' session' + (k === 1 ? '' : 's') + '. Nothing is ever deleted to make room. ';
+    text += HIST.where === 'browser' ? 'It is kept in this browser only, nobody else can see it, and a bet takes about 7 to 40 bytes. If this browser runs out of storage, the page says so and keeps new bets in memory, and betting pauses before that fills up. Clearing the site data, or using a private window, removes it.'
+      : 'This browser does not let the page store it, so it lasts until you close or reload the page. If the memory set aside for it fills up, betting pauses.';
+    $('hsText').textContent = text;
+    $('hsDel').disabled = !HIST.runs.some(function(r){ return r !== live; });
+    HIST.usage().then(function(u){ if (u && u.limit && HIST.where === 'browser' && $('hsText')) $('hsText').textContent = text + ' This page now uses ' + size(u.used) + ' of the ' + size(u.limit) + ' this browser allows it.'; });
+  }
+  function histSay(t){ $('histMsg').className = 'banner' + (t ? ' show info' : ''); $('histMsg').textContent = t || ''; }
+  // Opens the History on one exact bet and marks it. Every point on the chart and the Find box end up here.
+  function openBet(run, seq){
+    if (trendMode() === 'full') trendTo(trend.was || 'home');
+    hist.id = run === live ? null : run.id; hist.hi = Math.min(run.n, seq + Math.floor(histPage() / 2)); hist.sel = { id: run.id, seq: seq };
+    trend.mark = { run: run, seq: seq }; histSay('');
+    var card = document.querySelector('.card[data-card=tools]');
+    if (card.classList.contains('shut')) { SET.collapsed.tools = false; card.classList.remove('shut'); saveSettings(); placeBoard(); }
+    document.querySelector('.tabs button[data-tab=hist]').click();
+    drawHistRuns(); drawHist(); queueTrend(); toBet();
+    HIST.find(run, seq).then(function(r){ if (hist.sel && hist.sel.id === run.id && hist.sel.seq === seq) { drawHist(); toBet(); if (!r) histSay('Bet ' + N0(seq) + ' could not be read back from this browser\'s storage. It may have been deleted in another tab.'); } });
+  }
+  function toBet(){
+    var tr = $('hist').querySelector('.here'); if (!tr) return;
+    tr.scrollIntoView({ block: 'center' });
+    var box = $('trendBox'), a = tr.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (trendMode() === 'out' && a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left) {   // not underneath the popped out chart
+      var above = b.top, below = window.innerHeight - b.bottom;
+      if (Math.max(above, below) > 60) window.scrollBy(0, a.top - (above >= below ? above / 2 : b.bottom + below / 2));
+    }
+  }
+  function findBet(){
+    var run = histRunShown(), v = Math.floor(+$('histBet').value);
+    if (!run || !run.n) { histSay('This session has no bets yet.'); return; }
+    if (!(v >= 1 && v <= run.n)) { histSay((run === live ? 'This session' : 'Session ' + run.no) + ' has bets 1 to ' + N0(run.n) + '.'); return; }
+    openBet(run, v);
+  }
+  $('histGo').onclick = findBet;
+  $('histBet').onkeydown = function(e){ if (e.key === 'Enter') findBet(); };
+  $('histRun').onchange = function(){
+    if (this.value === 'more') { hist.shown += 500; drawHistRuns(); return; }
+    hist.id = this.value === '' ? null : +this.value; hist.hi = null; histSay(''); drawHist();
+  };
+  function histMove(to){ var run = histRunShown(); if (!run) return; hist.hi = to === null || (to >= run.n && to !== 0) ? null : Math.max(1, to); drawHist(); $('histWrap').scrollTop = 0; }
+  $('histNewest').onclick = function(){ histMove(null); };
+  $('histNewer').onclick = function(){ histMove(histTop(histRunShown()) + histPage()); };
+  $('histOlder').onclick = function(){ histMove(histTop(histRunShown()) - histPage()); };
+  $('histOldest').onclick = function(){ histMove(1); };
+  $('histChart').onclick = function(){ var r = hist.sel && HIST.run(hist.sel.id); if (r) showOnChart(r, hist.sel.seq); };
+  // ---- Balance trend chart: this session plus earlier ones, aligned by bet number ----
+  var trendQueued = false, trendGeo = null;
   function queueTrend(){
     if (trendQueued) return; trendQueued = true;
     (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ trendQueued = false; drawTrend(); });
@@ -1671,9 +2088,9 @@
   function col(v, cssVar){ return /^#[0-9a-fA-F]{3,8}$/.test(v || '') ? v : 'var(' + cssVar + ')'; }
   var DASH = { dashed: '4 4', dotted: '1.5 3', solid: '' };
   // Shared frame for the two charts: background, grid, value labels and bet-number labels.
-  function chartFrame(svg, lo, hi, x0, x1){
-    var C = SET.chart, H = Math.max(100, Math.min(600, C.height|0 || 190));
-    svg.style.height = H + 'px';
+  function chartFrame(svg, lo, hi, x0, x1, tall){   // tall: fill this many pixels instead of the height in Settings
+    var C = SET.chart, H = tall || Math.max(100, Math.min(600, C.height|0 || 190));
+    svg.style.height = tall ? '100%' : H + 'px';
     var W = Math.max(280, svg.clientWidth || svg.parentNode.clientWidth || 600);
     var L = C.axis ? 62 : 8, R = 10, T = 10, B = C.axis ? 22 : 8, pw = W - L - R, ph = H - T - B;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -1691,6 +2108,8 @@
     if (C.axis) {
       g.push('<text x="' + L + '" y="' + (H - 6) + '">bet ' + x0 + '</text>');
       g.push('<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">bet ' + x1 + '</text>');
+      if (pw > 460) for (var j = 1; j < 4; j++) { var bn = Math.round(x0 + (x1 - x0) * j / 4);
+        if (bn > x0 && bn < x1 && x1 - x0 >= 8) g.push('<text x="' + X(bn).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + bn + '</text>'); }
     }
     return { g: g, X: X, Y: Y, L: L, R: R, T: T, W: W, H: H, pw: pw, ph: ph, x0: x0, x1: x1, lo: lo, hi: hi };
   }
@@ -1709,88 +2128,257 @@
     if (m === 'centre') { var d = Math.max(hi - start, start - lo); lo = start - d; hi = start + d; }
     return [lo, hi];
   }
+  function showsPast(){ return $('trendPast').checked && SET.chart.past; }
+  function trendEnd(){   // the last bet number the chart can reach
+    var m = live ? live.n : 0;
+    if (showsPast()) pastRuns.forEach(function(p){ m = Math.max(m, p.n); });
+    return Math.max(1, m);
+  }
+  // The points to draw for one session between bets a and b: every bet when there is a pixel for each, and
+  // otherwise the lowest and highest of each small group, so no spike is lost. Every point is a real bet.
+  function pointsOf(run, a, b, pw, prof){
+    var out = [], base = prof ? run.start : 0, from = Math.max(1, a), to = Math.min(run.n, b), all = true, i;
+    var put = function(n, v, w){ out.push({ n: n, b: v, v: v - base, w: w }); };
+    if (a <= 0) put(0, run.start, null);
+    if (to < from) return { pts: out, all: true };
+    var B = HIST.BLOCK, Q = HIST.SUM, near = to - from + 1 <= Q * pw, blocks = [];
+    if (near) for (i = Math.floor((from - 1) / B); i <= Math.floor((to - 1) / B); i++) { var bl = HIST.peek(run, i); if (!bl) near = false; blocks[i] = bl; }
+    if (near) {
+      var st = Math.max(1, Math.ceil((to - from + 1) / pw)); all = st === 1;
+      for (i = from; i <= to; i += st) {
+        var lo = i, hi = i, lv = Infinity, hv = -Infinity, w = 0;
+        for (var j = i; j < i + st && j <= to; j++) { var o = (j - 1) % B, c = blocks[(j - 1 - o) / B], x = c.balance[o];
+          if (x < lv) { lv = x; lo = j; } if (x > hv) { hv = x; hi = j; } w = c.flags[o] & 1; }
+        if (lo === hi) put(lo, lv, w); else if (lo < hi) { put(lo, lv, null); put(hi, hv, null); } else { put(hi, hv, null); put(lo, lv, null); }
+      }
+    } else {
+      all = false;
+      var k0 = Math.floor((from - 1) / Q), k1 = Math.min(run.lo.length - 1, Math.floor((to - 1) / Q)), sk = Math.max(1, Math.ceil((k1 - k0 + 1) / pw));
+      for (var k = k0; k <= k1; k += sk) {
+        var ln = 0, hn = 0, l2 = Infinity, h2 = -Infinity;
+        for (var m = k; m < k + sk && m <= k1; m++) { if (run.lo[m] < l2) { l2 = run.lo[m]; ln = m * Q + run.loAt[m] + 1; } if (run.hi[m] > h2) { h2 = run.hi[m]; hn = m * Q + run.hiAt[m] + 1; } }
+        [[ln, l2], [hn, h2]].sort(function(p, q){ return p[0] - q[0]; }).forEach(function(p, z, two){ if (p[0] >= from && p[0] <= to && !(z && two[0][0] === p[0])) put(p[0], p[1], null); });
+      }
+    }
+    if (to === run.n && out[out.length - 1].n !== to) put(to, run.last, null);
+    return { pts: out, all: all };
+  }
   function drawTrend(){
-    var svg = $('trendSvg'); if (!svg || !S) return;
-    var C = SET.chart, prof = C.yValue === 'profit';
-    var hist = S.history, start = hist.length ? hist[0].balance - hist[0].profit : S.balance;
-    var val = function(b){ return prof ? b - start : b; };
-    var all = [{ n: 0, b: start, v: val(start), r: null }].concat(hist.map(function(r, i){
-      return { n: r.seq || (i + 1), b: r.balance, v: val(r.balance), r: r }; }));
-    var win = +$('trendWin').value || 0, cur = (win && all.length > win) ? all.slice(all.length - win) : all;
-    var showPast = $('trendPast').checked && C.past;
+    var svg = $('trendSvg'); if (!svg || !S || !live) return;
+    var C = SET.chart, prof = C.yValue === 'profit', step = C.lineStyle === 'step', val0 = prof ? 0 : live.start;
+    var win = +$('trendWin').value || 0, showPast = showsPast(), end = trendEnd(), x0 = 0, x1 = Math.max(1, live.n);
+    if (trend.view) {
+      var sp = trend.view.b - trend.view.a;
+      if (trend.view.follow) { trend.view.b = Math.max(sp, live.n); trend.view.a = trend.view.b - sp; }
+      x0 = trend.view.a; x1 = trend.view.b;
+    } else if (win && live.n >= win) x0 = live.n + 1 - win;
+    else if (!win) x1 = end;
+    x1 = Math.max(x1, x0 + 1);
     $('lgPast').style.display = (showPast && pastRuns.length) ? '' : 'none';
     $('lgStart').style.display = C.startLine ? '' : 'none';
-    var x0 = cur[0].n, x1 = Math.max(cur[cur.length - 1].n, x0 + 1);
-    var past = showPast ? pastRuns.slice(-Math.max(0, C.pastN)).map(function(p){
-      var pts = [{ n: 0, v: prof ? 0 : p.start }].concat(p.bals.map(function(b, i){ return { n: i + 1, v: prof ? b - p.start : b }; }));
-      return pts.filter(function(q){ return q.n >= x0 && (win ? q.n <= x1 : true); });
-    }).filter(function(p){ return p.length > 1; }) : [];
-    if (!win) past.forEach(function(p){ x1 = Math.max(x1, p[p.length - 1].n); });
-    var rg = yRange(val(start), [cur].concat(past));
-    var F = chartFrame(svg, rg[0], rg[1], x0, x1), g = F.g, step = C.lineStyle === 'step';
-    var lineCol = col(C.line, '--accent');
-    if (C.startLine) g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + F.Y(val(start)).toFixed(1) + '" y2="' + F.Y(val(start)).toFixed(1) +
+    var box = $('trendBox'), out = trendMode() !== 'home', grown = !out && box.parentNode.parentNode.classList.contains('sized');
+    box.classList.toggle('fill', grown); $('trend').style.minHeight = grown ? Math.max(100, C.height|0) + 'px' : '';
+    var tall = out || grown ? Math.max(90, $('trend').clientHeight) : 0, pw = Math.max(200, (svg.clientWidth || 600) - 72);
+    var cur = pointsOf(live, x0, x1, pw, prof);
+    var past = showPast ? pastRuns.map(function(p){ var q = pointsOf(p, x0, x1, pw, prof); return { run: p, pts: q.pts, all: q.all }; }).filter(function(p){ return p.pts.length > (trend.view ? 0 : 1); }) : [];
+    var lists = [cur.pts].concat(past.map(function(p){ return p.pts; })), first = lists.filter(function(l){ return l.length; })[0];
+    // zoomed in, the height fits what is in view; otherwise the start is always in view too
+    var rg = yRange(trend.view && C.yMode !== 'centre' && first ? first[0].v : val0, lists);
+    var F = chartFrame(svg, rg[0], rg[1], x0, x1, tall), g = F.g;
+    var lineCol = col(C.line, '--accent'), sy = F.Y(val0);
+    if (C.startLine && sy >= F.T && sy <= F.T + F.ph) g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + sy.toFixed(1) + '" y2="' + sy.toFixed(1) +
       '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (Object.prototype.hasOwnProperty.call(DASH, C.startDash) && DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>');
+    var dot = function(q, r, ring){ return '<circle cx="' + F.X(q.n).toFixed(1) + '" cy="' + F.Y(q.v).toFixed(1) + '" r="' + r + '" fill="' +
+      (q.w ? col(C.winColor, '--win') : col(C.lossColor, '--lose')) + '"' + (ring ? ' stroke="var(--panel)" stroke-width="1.5"' : '') + '/>'; };
+    var most = C.dots === 'always' ? 5000 : C.dots === 'never' ? 0 : Math.max(1, C.dotMax|0), rad = Math.max(0.5, Math.min(10, +C.dotR || 3.5));
     past.forEach(function(p){
-      g.push('<path d="' + seriesPath(F, thin(p, F.pw * 2), step) + '" fill="none" stroke="' + col(C.pastColor, '--line2') +
-        '" stroke-width="' + (+C.pastW || 1.5) + '" stroke-linejoin="round" opacity="' + Math.max(0.05, Math.min(1, (+C.pastOp || 75) / 100)) + '"/>');
+      var op = Math.max(0.05, Math.min(1, (+C.pastOp || 75) / 100));
+      g.push('<path d="' + seriesPath(F, p.pts, step) + '" fill="none" stroke="' + col(C.pastColor, '--line2') + '" stroke-width="' + (+C.pastW || 1.5) + '" stroke-linejoin="round" opacity="' + op + '"/>');
+      if (trend.view && p.all && p.pts.length <= most) g.push('<g opacity="' + op + '">' + p.pts.map(function(q){ return q.w === null ? '' : dot(q, Math.max(0.5, rad * 0.7), false); }).join('') + '</g>');
     });
-    var tc = thin(cur, F.pw * 2), d = seriesPath(F, tc, step);
-    if (C.area && cur.length > 1) {
-      var yb = F.Y(Math.max(F.lo, Math.min(F.hi, val(start)))).toFixed(1);
+    var tc = cur.pts, d = seriesPath(F, tc, step);
+    if (C.area && tc.length > 1) {
+      var yb = F.Y(Math.max(F.lo, Math.min(F.hi, val0))).toFixed(1);
       g.push('<path d="' + d + 'L' + F.X(tc[tc.length - 1].n).toFixed(1) + ' ' + yb + 'L' + F.X(tc[0].n).toFixed(1) + ' ' + yb +
         'Z" fill="' + lineCol + '" opacity="' + Math.max(0.02, Math.min(1, (+C.areaOp || 15) / 100)) + '" stroke="none"/>');
     }
-    g.push('<path d="' + d + '" fill="none" stroke="' + lineCol + '" stroke-width="' + Math.max(0.5, Math.min(8, +C.lineW || 2)) + '" stroke-linejoin="round"/>');
-    var showDots = C.dots === 'always' || (C.dots === 'auto' && cur.length - 1 <= Math.max(1, C.dotMax|0));
-    if (showDots) cur.forEach(function(q){
-      if (!q.r) return;
-      g.push('<circle cx="' + F.X(q.n).toFixed(1) + '" cy="' + F.Y(q.v).toFixed(1) + '" r="' + Math.max(0.5, Math.min(10, +C.dotR || 3.5)) + '" fill="' +
-        (q.r.win ? col(C.winColor, '--win') : col(C.lossColor, '--lose')) + '"' + (C.dotRing ? ' stroke="var(--panel)" stroke-width="1.5"' : '') + '/>');
-    });
-    if (cur.length < 2) g.push('<text x="' + (F.L + F.pw / 2) + '" y="' + (F.T + F.ph / 2) + '" text-anchor="middle">No bets yet</text>');
+    if (d) g.push('<path d="' + d + '" fill="none" stroke="' + lineCol + '" stroke-width="' + Math.max(0.5, Math.min(8, +C.lineW || 2)) + '" stroke-linejoin="round"/>');
+    var showDots = cur.all && tc.length - 1 <= most;
+    if (showDots) tc.forEach(function(q){ if (q.w !== null) g.push(dot(q, rad, C.dotRing)); });
+    trend.series = [{ run: live, pts: tc }].concat(past);
+    if (!live.n && !past.length) g.push('<text x="' + (F.L + F.pw / 2) + '" y="' + (F.T + F.ph / 2) + '" text-anchor="middle">No bets yet</text>');
+    if (trend.mark && trend.mark.seq >= x0 && trend.mark.seq <= x1 && trend.series.some(function(q){ return q.run === trend.mark.run; })) {   // the bet that is open in the history
+      var mr = HIST.row(trend.mark.run, trend.mark.seq);
+      if (mr) { var mx = F.X(mr.seq).toFixed(1), my = F.Y(mr.balance - (prof ? trend.mark.run.start : 0)).toFixed(1);
+        g.push('<line x1="' + mx + '" x2="' + mx + '" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--gold)" stroke-width="1" opacity=".6"/><circle id="trendMark" cx="' + mx + '" cy="' + my + '" r="7" fill="none" stroke="var(--gold)" stroke-width="2.5"/>'); }
+    }
     g.push('<line id="trendX" x1="0" x2="0" y1="' + F.T + '" y2="' + (F.T + F.ph) + '" stroke="var(--dim)" stroke-width="1" style="display:none"/>');
     g.push('<circle id="trendDot" r="5.5" fill="none" stroke="var(--ink)" stroke-width="2" style="display:none"/>');
     svg.innerHTML = g.join('');
     $('lgCur').style.borderColor = lineCol;
     $('lgPastI').style.borderColor = col(C.pastColor, '--line2');
     $('lgStartI').style.borderTop = '1px ' + (C.startDash === 'solid' ? 'solid' : C.startDash) + ' ' + col(C.startColor, '--dim');
-    trendPts = cur; trendGeo = F;
-    $('trendNote').textContent = (C.tip ? 'Tap or hover the chart to read any bet.' : 'Read-outs are off in Chart options.') +
-      (showDots ? ' Dots are wins and losses.' : C.dots === 'never' ? '' : ' Dots appear when ' + (C.dotMax|0) + ' or fewer bets are in view.') +
-      (past.length ? ' Faint lines are your last ' + past.length + ' session' + (past.length === 1 ? '' : 's') + ', lined up by bet number.' : '');
+    trendGeo = F;
+    var pos = $('trendPos'), room = Math.max(0, end - (x1 - x0));
+    pos.style.display = room > 0 ? '' : 'none'; pos.max = String(room); pos.value = String(Math.min(room, x0));
+    $('trend').classList.toggle('zoomed', room > 0);
+    $('trendNow').disabled = !(trend.view && !trend.view.follow); $('trendFit').disabled = !trend.view && !win;
+    $('trendNote').textContent = (room > 0 ? 'Bets ' + N0(Math.max(1, x0)) + ' to ' + N0(x1) + ' of ' + N0(end) + (trend.view && !trend.view.follow ? '. ' : ', following the newest bet. ') : '') +
+      'Press a point to open that bet in the history. ' + (out ? 'Scroll or pinch to zoom, drag to move along.' : 'Zoom with + and -, by pinching, or with Ctrl or Cmd and the scroll wheel, then drag to move along.') +
+      (showDots ? ' Dots are wins and losses.' : '') +
+      (past.length ? ' Faint lines are earlier sessions, lined up by bet number.' : '');
+    if (trend.hover) trendPoint(trend.hover);
+  }
+  // The bet under the pointer: closest by bet number, then by height, on whichever line is nearest.
+  function trendPick(ev){
+    if (!trendGeo) return null;
+    var F = trendGeo, box = $('trendSvg').getBoundingClientRect(), sx = (box.width || F.W) / F.W, sy = (box.height || F.H) / F.H;
+    var cx = (ev.clientX - box.left) / sx, cy = (ev.clientY - box.top) / sy, best = null;
+    trend.series.forEach(function(q, si){
+      var near = Infinity, hit = null, hy = Infinity, s0 = q.pts.length > 1 && !q.pts[0].n ? 1 : 0, i, dx;   // the start is not a bet
+      for (i = s0; i < q.pts.length; i++) { dx = Math.abs(F.X(q.pts[i].n) - cx); if (dx < near) near = dx; }
+      for (i = s0; i < q.pts.length; i++) { dx = Math.abs(F.X(q.pts[i].n) - cx); if (dx > near + 3) continue;
+        var dy = Math.abs(F.Y(q.pts[i].v) - cy); if (dy < hy) { hy = dy; hit = q.pts[i]; } }
+      if (!hit) return;
+      var far = Math.hypot(Math.max(0, near - 8) * 3, hy) - (si ? 0 : 5);
+      if (!best || far < best.far) best = { run: q.run, p: hit, far: far, sx: sx, sy: sy };
+    });
+    return best;
   }
   function trendPoint(ev){
-    if (!trendGeo || trendPts.length < 2 || !SET.chart.tip) return;
-    var box = $('trendSvg').getBoundingClientRect(), sx = (box.width || trendGeo.W) / trendGeo.W;
-    var cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - box.left) / sx;
-    var n = trendGeo.x0 + (cx - trendGeo.L) / trendGeo.pw * (trendGeo.x1 - trendGeo.x0);
-    var best = trendPts[0];   // nearest bet by number (points are sorted)
-    var a = 0, b = trendPts.length - 1;
-    while (b - a > 1) { var m = (a + b) >> 1; if (trendPts[m].n < n) a = m; else b = m; }
-    best = Math.abs(trendPts[a].n - n) <= Math.abs(trendPts[b].n - n) ? trendPts[a] : trendPts[b];
-    var px = trendGeo.X(best.n), py = trendGeo.Y(best.v);
-    var xl = $('trendX'), dt = $('trendDot');
+    trend.hover = { clientX: ev.clientX, clientY: ev.clientY };
+    var k = SET.chart.tip ? trendPick(ev) : null; if (!k || !$('trendX')) { trendTipOff(); return; }
+    var F = trendGeo, p = k.p, px = F.X(p.n), py = F.Y(p.v), xl = $('trendX'), dt = $('trendDot'), tip = $('trendTip'), r = p.n ? HIST.row(k.run, p.n) : null;
     xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.style.display = '';
     dt.setAttribute('cx', px); dt.setAttribute('cy', py); dt.style.display = '';
-    var r = best.r, tip = $('trendTip');
+    var who = k.run === live ? '' : 'Session ' + k.run.no + ' &middot; ';
     tip.innerHTML = r
-      ? 'Bet #' + (r.seq || r.n) + ' &middot; <span class="' + (r.win ? 'w' : 'l') + '">' + (r.win ? 'Win' : 'Loss') + ' ' +
+      ? who + 'Bet #' + r.seq + ' &middot; <span class="' + (r.win ? 'w' : 'l') + '">' + (r.win ? 'Win' : 'Loss') + ' ' +
         (r.profit >= 0 ? '+' : '') + fmt(r.profit) + '</span><br>Balance ' + fmt(r.balance) +
         '<br>Bet ' + fmt(r.bet) + ' at ' + r.chance.toFixed(2) + '% &middot; roll ' + r.roll.toFixed(2)
-      : 'Start &middot; balance ' + fmt(best.b);
+      : who + (p.n ? 'Bet #' + p.n : 'Start') + ' &middot; balance ' + fmt(p.b);
     tip.style.display = 'block';
-    var wpx = box.width || trendGeo.W, left = px * sx + 12;
-    if (left + tip.offsetWidth > wpx) left = px * sx - tip.offsetWidth - 12;
-    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, py - 10) + 'px';
+    var wpx = F.W * k.sx, left = px * k.sx + 12;
+    if (left + tip.offsetWidth > wpx) left = px * k.sx - tip.offsetWidth - 12;
+    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, Math.min(F.H * k.sy - tip.offsetHeight - 4, py * k.sy - 10)) + 'px';
   }
-  function trendHide(){ $('trendTip').style.display = 'none';
+  function trendTipOff(){ $('trendTip').style.display = 'none';
     if ($('trendX')) $('trendX').style.display = 'none'; if ($('trendDot')) $('trendDot').style.display = 'none'; }
-  $('trend').addEventListener('pointermove', trendPoint);
-  $('trend').addEventListener('pointerdown', trendPoint);
-  $('trend').addEventListener('pointerleave', trendHide);
-  $('trendWin').onchange = $('trendPast').onchange = drawTrend;
+  function trendHide(){ trend.hover = null; trendTipOff(); }
+  // Zooming and moving along. A view is a range of bet numbers; follow keeps its right end on the newest bet.
+  function setView(a, b, follow){
+    var end = trendEnd(), sp = Math.max(4, Math.round(b - a));
+    if (sp >= end) { trend.view = null; if (+$('trendWin').value) $('trendWin').value = '0'; queueTrend(); return; }
+    a = Math.max(0, Math.min(end - sp, Math.round(a)));
+    trend.view = { a: a, b: a + sp, follow: follow === undefined ? !!live && live.n > 0 && a + sp === live.n : follow }; queueTrend();
+  }
+  function zoomBy(f, at){   // at: the bet number that stays where it is
+    if (!trendGeo) return;
+    var a = trendGeo.x0, b = trendGeo.x1, sp = b - a, keepEnd = at === undefined && live && b >= live.n && (!trend.view || trend.view.follow);
+    var n = at === undefined ? (keepEnd ? b : (a + b) / 2) : at, ns = Math.max(4, sp * f);
+    if (f < 1 && ns > sp - 1 && sp > 4) ns = sp - 1;
+    if (f > 1 && ns < sp + 1) ns = sp + 1;
+    var na = n - (n - a) / sp * ns; setView(na, na + ns);
+  }
+  function panBy(bets){ if (trendGeo) setView(trendGeo.x0 + bets, trendGeo.x1 + bets); }
+  function betAt(clientX){ var F = trendGeo, box = $('trendSvg').getBoundingClientRect(); return F.x0 + ((clientX - box.left) / ((box.width || F.W) / F.W) - F.L) / F.pw * (F.x1 - F.x0); }
+  function betsPerPx(){ var F = trendGeo, box = $('trendSvg').getBoundingClientRect(); return (F.x1 - F.x0) / F.pw / ((box.width || F.W) / F.W); }
+  (function(){
+    var el = $('trend'), down = {}, ids = function(){ return Object.keys(down); }, drag = null, pinch = null;
+    el.addEventListener('pointerdown', function(e){
+      if (e.button) return;
+      down[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (ids().length === 1 && trendGeo) { drag = { x: e.clientX, y: e.clientY, a: trendGeo.x0, b: trendGeo.x1, per: betsPerPx(), moved: false, touch: e.pointerType === 'touch' }; trendPoint(e); }
+      else if (ids().length === 2 && trendGeo) { var k = ids(), p = down[k[0]], q = down[k[1]]; drag = null; trendHide();
+        pinch = { d: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), a: trendGeo.x0, b: trendGeo.x1, n: betAt((p.x + q.x) / 2) }; }
+    });
+    el.addEventListener('pointermove', function(e){
+      if (down[e.pointerId]) down[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (pinch && ids().length >= 2) {
+        var k = ids(), p = down[k[0]], q = down[k[1]], f = pinch.d / Math.max(20, Math.hypot(p.x - q.x, p.y - q.y));
+        setView(pinch.n - (pinch.n - pinch.a) * f, pinch.n + (pinch.b - pinch.n) * f); return;
+      }
+      if (drag) {
+        if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} }
+        if (drag.moved && el.classList.contains('zoomed')) { trendHide(); el.classList.add('drag'); var by = (drag.x - e.clientX) * drag.per; setView(drag.a + by, drag.b + by); return; }
+      }
+      trendPoint(e);
+    });
+    var up = function(e, ok){
+      var was = drag; delete down[e.pointerId]; el.classList.remove('drag');
+      if (!ids().length) { drag = null; pinch = null; }
+      if (ok && was && !was.moved) { var k = trendPick(e); if (k && k.p.n) { trendHide(); openBet(k.run, k.p.n); } }
+      else if (e.pointerType === 'touch') trendHide();
+    };
+    el.addEventListener('pointerup', function(e){ up(e, true); });
+    el.addEventListener('pointercancel', function(e){ up(e, false); });
+    el.addEventListener('pointerleave', function(e){ if (!drag || !drag.moved) { trendHide(); if (e.pointerType !== 'touch') { delete down[e.pointerId]; drag = null; } } });
+    el.addEventListener('wheel', function(e){
+      if (!trendGeo || (trendMode() === 'home' && !e.ctrlKey && !e.metaKey)) return;   // in the page, the wheel still scrolls the page
+      e.preventDefault();
+      var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 300 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
+      if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) panBy((dx || dy) * betsPerPx()); else zoomBy(Math.exp(Math.max(-1, Math.min(1, dy * 0.0025))), betAt(e.clientX));
+      if (!trendQueued) queueTrend();
+    }, { passive: false });
+    el.addEventListener('keydown', function(e){
+      if (!trendGeo || e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = e.key, sp = trendGeo.x1 - trendGeo.x0, at = trend.mark && trend.mark.run === live ? trend.mark.seq : live.n;
+      if (k === '+' || k === '=') zoomBy(0.5); else if (k === '-') zoomBy(2); else if (k === '0') $('trendFit').click();
+      else if (k === 'PageUp') panBy(-sp * 0.8); else if (k === 'PageDown') panBy(sp * 0.8);
+      else if ((k === 'ArrowLeft' || k === 'ArrowRight') && live.n) { at = Math.max(1, Math.min(live.n, at + (k === 'ArrowLeft' ? (trend.mark ? -1 : 0) : 1))); trend.mark = { run: live, seq: at };
+        if (trend.view && (at < trend.view.a || at > trend.view.b)) setView(at - sp / 2, at + sp / 2); queueTrend(); }
+      else if (k === 'Enter' && trend.mark) openBet(trend.mark.run, trend.mark.seq); else return;
+      e.preventDefault(); e.stopPropagation();
+    });
+  })();
+  $('trendIn').onclick = function(){ zoomBy(0.5); };
+  $('trendOut').onclick = function(){ zoomBy(2); };
+  $('trendFit').onclick = function(){ trend.view = null; $('trendWin').value = '0'; drawTrend(); };
+  $('trendNow').onclick = function(){ if (trendGeo && live) { var sp = trendGeo.x1 - trendGeo.x0; trend.view = { a: 0, b: sp, follow: true }; drawTrend(); } };
+  $('trendPos').oninput = function(){ var sp = trendGeo.x1 - trendGeo.x0, a = +this.value; setView(a, a + sp); };
+  $('trendWin').onchange = $('trendPast').onchange = function(){ trend.view = null; drawTrend(); };
   window.addEventListener('resize', queueTrend);
+  // From the history back to the chart: any session can be brought onto it.
+  function showOnChart(run, seq){
+    HIST.outline(run).then(function(){
+      if (run !== live && pastRuns.indexOf(run) < 0) { while (pastRuns.length && pastRuns.length >= Math.max(1, SET.chart.pastN)) pastRuns.shift(); pastRuns.push(run); }
+      if (run !== live) { $('trendPast').checked = true; if (!SET.chart.past) { SET.chart.past = true; saveSettings(); } }
+      trend.mark = { run: run, seq: seq };
+      var sp = trendGeo && trend.view ? trendGeo.x1 - trendGeo.x0 : 120;
+      setView(seq - sp / 2, seq + sp / 2, false); drawTrend();
+      if (trendMode() === 'home') { var c = document.querySelector('.card[data-card=run]');
+        if (c.classList.contains('shut')) { SET.collapsed.run = false; c.classList.remove('shut'); saveSettings(); placeBoard(); }
+        $('trend').scrollIntoView({ block: 'center' }); }
+    });
+  }
+  // The chart can leave the Session window: 'out' is a window of its own, 'full' fills the page.
+  function trendMode(){ var c = $('trendBox').classList; return c.contains('full') ? 'full' : c.contains('out') ? 'out' : 'home'; }
+  function trendTo(mode){
+    var box = $('trendBox'), now = trendMode(); if (mode === now) mode = 'home';
+    if (mode === 'full') trend.was = now;
+    (mode === 'home' ? $('trendHome') : $('floatLayer')).insertBefore(box, mode === 'home' ? $('trendHome').firstChild : null);
+    box.classList.toggle('out', mode !== 'home'); box.classList.toggle('full', mode === 'full');
+    $('trendHome').classList.toggle('away', mode !== 'home');
+    $('trendFull').textContent = mode === 'full' ? 'Shrink' : 'Expand';
+    $('trendPop').style.display = mode === 'home' ? '' : 'none'; $('trendBack').style.display = mode === 'full' ? 'none' : '';
+    document.documentElement.style.overflow = mode === 'full' ? 'hidden' : '';
+    placeFloat(); placeBoard(); trendHide(); drawTrend();
+  }
+  function floatRect(){   // where the popped out chart goes, always inside the browser window
+    var W = window.innerWidth || 1024, H = window.innerHeight || 700, p = SET.layout.pop, small = W <= 900;
+    var w = Math.min(W, p.w || (small ? W : 760)), h = Math.min(H, p.h || (small ? Math.max(260, Math.round(H * 0.46)) : 400));
+    return { w: w, h: h, x: Math.max(0, Math.min(W - w, p.w ? p.x : small ? 0 : W - w - 18)), y: Math.max(0, Math.min(H - h, p.w ? p.y : H - h - (small ? 0 : 18))) };
+  }
+  function placeFloat(){
+    var st = $('trendBox').style, r = floatRect(), out = trendMode() === 'out';
+    st.left = out ? r.x + 'px' : ''; st.top = out ? r.y + 'px' : ''; st.width = out ? r.w + 'px' : ''; st.height = out ? r.h + 'px' : '';
+  }
+  $('trendPop').onclick = function(){ trendTo('out'); };
+  $('trendFull').onclick = function(){ trendTo(trendMode() === 'full' ? trend.was || 'home' : 'full'); };
+  $('trendBack').onclick = $('trendHere').onclick = function(){ trendTo('home'); };
+  $('trendBet').onclick = function(){ $('bet1').click(); };
+  $('trendAuto').onclick = function(){ $('auto').click(); };
+  window.addEventListener('resize', placeFloat);
 
   // The provider's order: the next server seed is generated and its hash shown first; you then
   // pick a client seed; rotating reveals the old server seed and the locked-in next one goes live.
@@ -1847,15 +2435,29 @@
     if (mode === 'profit' && S.net >= n * (S.rotations + 1)) doRotate(true);
     if (mode === 'loss'   && -S.net >= n * (S.rotations + 1)) doRotate(true);
   }
+  // In a batch (autoplay ticks, turbo) the page is redrawn once at the end, not after every bet.
+  var batch = false;
   function one(){
     if (S.stopped || limitProblem()) return false;
+    var wait = HIST.blocked();
+    if (wait) { stop(); $('stopMsg').className = 'banner show bad'; $('stopMsg').textContent = wait; return false; }
     var csUsed = seeds.clientSeed;
     var r = E.playBet(S, seeds);
     if (!r) { finish(); return false; }
-    r.clientSeed = csUsed; r.seq = ++runSeq;
-    addRow(r); showRoll(r); checkRotate(); stats();
+    r.clientSeed = csUsed; runSeq = r.seq = HIST.add(live, r); lastRec = r;
+    S.history.length = 0;   // the bet is in the history now; the engine's own list would only take up memory
+    checkRotate();
+    if (!batch) { showRoll(r); stats(); drawHist(); }
     if (S.stopped) return finish();
     return true;
+  }
+  function many(n){
+    var ok = true;
+    batch = true;
+    try { for (var i = 0; i < n && ok; i++) ok = one(); } finally { batch = false; }
+    if (lastRec) showRoll(lastRec);
+    stats(); queueHist();
+    return ok;
   }
   function finish(){
     var canRebase = $('rebase').checked && S.stopReason === 'Stop on profit reached' && S.balance > 0;
@@ -1863,9 +2465,9 @@
       RUN.hits++; RUN.wagered += S.wagered; RUN.bets += S.bets; RUN.net += S.net;
       $('bal').value = r8s(S.balance);
       applySizing();
-      var keep = S.history, rot = S.rotations;
-      S = E.newSession(cfg());
-      S.history = keep; S.rotations = rot;
+      var rot = S.rotations;
+      S = E.newSession(cfg());   // the bet history and its numbering carry on
+      S.rotations = rot;
       if (S.bet <= 0 || S.bet > S.balance) {
         $('stopMsg').className = 'banner show bad';
         $('stopMsg').textContent = 'Re-based bet is below what the balance allows. Stopped after ' + RUN.hits + ' target hits.';
@@ -1886,21 +2488,47 @@
       S.rotations + ' seed rotation' + (S.rotations===1?'':'s') + '.' + runbit;
     return false;
   }
-  function stop(){ if (timer) { clearInterval(timer); timer = null; }
-    $('auto').textContent = 'Start autoplay'; $('auto').classList.add('primary'); }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } turboLeft = 0;
+    autoLabel('Start autoplay', true); turboLabel(); }
+  function autoLabel(t, idle){ $('auto').textContent = $('trendAuto').textContent = t; $('auto').classList.toggle('primary', idle); }
+  function turboLabel(){ $('turbo').textContent = turboLeft ? 'Stop turbo (' + turboLeft.toLocaleString('en-US') + ' to go)'
+    : 'Turbo (' + (Math.max(1, SET.turboN|0)).toLocaleString('en-US') + ' bets)'; }
 
   $('bet1').onclick = function(){ one(); };
   $('auto').onclick = function(){
     if (timer) { stop(); return; }
     if (limitProblem()) return;
+    stop();
     if (S.stopped) newSession();
-    $('auto').textContent = 'Stop autoplay'; $('auto').classList.remove('primary');
+    autoLabel('Stop autoplay', false);
     timer = setInterval(function(){
-      var n = Math.max(1, Math.min(1000, +$('burst').value||1));
-      for (var i=0;i<n;i++) if (!one()) return;
+      if (HIST.waiting() > 24) return;   // let the history catch up, so memory stays small
+      many(Math.max(1, Math.min(1000, +$('burst').value||1)));
     }, Math.max(0, +$('speed').value||0));
   };
-  $('turbo').onclick = function(){ stop(); for (var i=0, n=Math.max(10, Math.min(1000000, SET.turboN|0)); i<n; i++) if (!one()) break; };
+  // Turbo: the first 5,000 bets at once, the rest in short bursts so the page and the chart stay live
+  $('turbo').onclick = function(){
+    if (turboLeft) { stop(); return; }
+    stop();
+    var n = Math.max(10, Math.min(1000000, SET.turboN|0)), first = Math.min(n, 5000);
+    var ok = many(first); drawHist();
+    if (!ok || n === first) return;
+    turboLeft = n - first; turboLabel();
+    var id = ++turboId;
+    (function burst(){
+      setTimeout(function(){
+        if (!turboLeft || id !== turboId) return;
+        if (HIST.waiting() <= 24) {
+          var t = Date.now(), k;
+          batch = true;
+          try { while (turboLeft && Date.now() - t < 30) for (k = 0; k < 100 && turboLeft; k++) { if (!one()) { turboLeft = 0; break; } turboLeft--; } } finally { batch = false; }
+          if (lastRec) showRoll(lastRec);
+          stats(); queueHist(); turboLabel();
+        }
+        if (turboLeft) burst();
+      }, 0);
+    })();
+  };
   $('reset').onclick = function(){
     if ($('restoreOnReset').checked && +$('startBal').value) { doRestore(); return; }
     stop(); RUN = {hits:0,wagered:0,bets:0,net:0,start:null}; applySizing(); newSession();
@@ -2255,23 +2883,38 @@
   });
   $('chSlider').oninput = function(){ putChance(this.value/100, 'chSlider'); refresh(); if (S && S.bets===0) newSession(); };
   $('csNextGen').onclick = function(){ $('csNext').value = newClientSeed(); };
+  // Copies the session the table shows. A clipboard cannot take millions of rows, so a very long session
+  // is copied 200,000 bets at a time, ending with the bet at the top of the table.
+  var CSV_MAX = 200000;
   $('csvBtn').onclick = function(){
-    var rows = [['bet','nonce','client_seed','bet_amount','win_chance','direction','target','roll','win','profit','balance']];
-    S.history.forEach(function(r){ rows.push([r.seq||r.n,r.nonce,r.clientSeed||seeds.clientSeed,r.bet,r.chance,r.dir,r.target,r.roll,r.win?1:0,r.profit,r.balance]); });
+    var run = histRunShown(), b = $('csvBtn'), n = run ? run.n : 0, to = n > CSV_MAX ? Math.max(CSV_MAX, histTop(run)) : n, from = Math.max(1, to - CSV_MAX + 1);
+    var lines = [['bet','nonce','client_seed','bet_amount','win_chance','direction','target','roll','win','profit','balance'].join(',')], lost = 0;
     // quote text cells, and keep a cell that starts with = + - @ from being read as a spreadsheet formula
     var cell = function(v){ v = String(v); if (/^[=+\-@\t\r]/.test(v) && isNaN(+v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var text = rows.map(function(r){ return r.map(cell).join(','); }).join('\n');
-    var done = function(){ var b=$('csvBtn'); b.textContent='Copied '+S.history.length+' rows';
-      setTimeout(function(){ b.textContent='Copy history as CSV'; },1600); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,done);
-    else { var t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select();
-           document.execCommand('copy'); document.body.removeChild(t); done(); }
+    var add = function(r){ if (!r) { lost++; return; } lines.push([r.seq,r.nonce,r.clientSeed,r.bet,r.chance,r.dir,r.target,r.roll,r.win?1:0,r.profit,r.balance].map(cell).join(',')); };
+    var done = function(){ b.textContent = 'Copied ' + (n > CSV_MAX ? 'bets ' + from.toLocaleString('en-US') + ' to ' + to.toLocaleString('en-US') : (lines.length - 1).toLocaleString('en-US') + ' rows') + (lost ? ', ' + lost + ' could not be read' : '');
+      setTimeout(function(){ b.textContent='Copy history as CSV'; }, n > CSV_MAX ? 5000 : 1600); };
+    var copy = function(){
+      var text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function(){ b.textContent = 'This browser did not allow copying'; setTimeout(function(){ b.textContent='Copy history as CSV'; },2500); });
+      else { var t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select();
+             document.execCommand('copy'); document.body.removeChild(t); done(); }
+    };
+    (function next(at){   // block by block; whatever is in memory is copied without waiting
+      while (at <= to) {
+        var last = Math.min(to, (Math.floor((at - 1) / HIST.BLOCK) + 1) * HIST.BLOCK), bi = Math.floor((at - 1) / HIST.BLOCK);
+        if (!run.blocks[bi].raw && !run.blocks[bi].gone) { b.textContent = 'Reading bets...'; HIST.load(run, bi).then(function(){ next(at); }); return; }
+        for (; at <= last; at++) add(HIST.row(run, at));
+      }
+      copy();
+    })(from);
   };
   [].forEach.call(document.querySelectorAll('.tabs button'), function(b){
     b.onclick = function(){
       [].forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.remove('on'); });
       b.classList.add('on');
       ['hist','lab','verify','real','export','build'].forEach(function(t){ $('tab-'+t).style.display = b.dataset.tab===t ? '' : 'none'; });
+      if (b.dataset.tab === 'hist') drawHist();
     };
   });
   // a blank box means the first bet; a typed 0 is kept, so any roll can still be looked up
@@ -2432,7 +3075,8 @@
     var keepBal = $('bal').value;
     conds = []; drawConds();
     $('preset').value = ''; $('stratDel').disabled = true;
-    S = null; pastRuns = [];
+    if (live && live.n) HIST.close(live);   // the bets stay in the history; only the chart is cleared
+    S = null; live = null; pastRuns = []; trend.mark = null;
     $('base').value = '0';
     $('startBal').value = '';
     $('restoreOnReset').checked = true;
@@ -2816,12 +3460,13 @@
     Object.keys(th).forEach(function(k){ root.setProperty('--' + k, th[k]); });
     if (/^#[0-9a-fA-F]{6}$/.test(SET.accent)) root.setProperty('--accent', SET.accent);
     root.setProperty('--fs', Math.max(11, Math.min(18, +SET.fontSize || 14)) + 'px');
-    document.body.classList.toggle('compact', !!SET.compact);
+    document.body.classList.toggle('compact', !!SET.compact); document.body.classList.toggle('wide', !!SET.wide);
     $('runKeys').style.display = SET.keys ? '' : 'none';
-    $('turbo').textContent = 'Turbo (' + (Math.max(1, SET.turboN|0)).toLocaleString('en-US') + ' bets)';
+    turboLabel();
     if (+$('trendWin').value !== +SET.chart.window) $('trendWin').value = String(SET.chart.window);
     [].forEach.call(document.querySelectorAll('.card[data-card]'), function(c){ c.classList.toggle('shut', !!SET.collapsed[c.dataset.card]); });
-    if (S) queueTrend(); queueCmp();
+    placeBoard();
+    if (S) { queueTrend(); queueHist(); } queueCmp();
   }
   function getPath(path){ return path.split('.').reduce(function(o, k){ return o[k]; }, SET); }
   function setPath(path, v){ var ks = path.split('.'), o = SET; for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
@@ -2833,7 +3478,8 @@
       ['fontSize', 'Text size (px)', 'num', [11, 18, 1]],
       ['decimals', 'Decimals shown', 'sel', [['auto', 'Automatic'], ['2', '2'], ['4', '4'], ['6', '6'], ['8', '8']]],
       ['separators', 'Thousands separators (1,000)', 'chk'],
-      ['compact', 'Compact spacing', 'chk']
+      ['compact', 'Compact spacing', 'chk'],
+      ['wide', 'Use the whole width of the browser window', 'chk']
     ],
     chart: [
       ['chart.height', 'Chart height (px)', 'num', [100, 600, 10]],
@@ -2874,7 +3520,7 @@
       ['speed', 'Autoplay speed (ms per bet)', 'num', [0, 5000, 10]],
       ['burst', 'Bets per tick', 'num', [1, 1000, 1]],
       ['turboN', 'Turbo button bets', 'num', [10, 1000000, 10]],
-      ['histRows', 'Rows kept in the History table', 'num', [20, 5000, 10]],
+      ['histRows', 'Rows on each History page', 'num', [20, 5000, 10]],
       ['confirmClear', 'Ask twice before clearing or deleting', 'chk'],
       ['keys', 'Keyboard shortcuts (B, A, T, R, S, Esc)', 'chk']
     ]
@@ -2973,7 +3619,7 @@
     };
   }
   function storageLine(){
-    if (STORE.where === 'browser') return 'Settings and saved strategies are kept in this browser, so they come back next time you open the Lab here.';
+    if (STORE.where === 'browser') return 'Settings and saved strategies are kept in this browser, so they come back next time you open the Lab here. A backup holds these and your window layout, not the bet history.';
     if (STORE.where === 'app') return 'In the Mac app, settings and saved strategies last until you quit the app. The app keeps nothing on disk by design. Copy them out below to keep them between launches.';
     return 'This page is not allowed to keep anything after you close it, so settings and saved strategies last for this visit only. Copy them out below to keep them.';
   }
@@ -2982,7 +3628,24 @@
       '<div class="btns left" style="margin-bottom:6px"><button id="bkExp" class="primary">Copy everything out</button><button id="bkImp">Load from the box</button>' +
       '<button id="bkReset" class="danger">Reset settings to defaults</button></div>' +
       '<textarea id="bkBox" rows="8" placeholder="Your settings, saved strategies and hidden built-ins appear here as JSON. Paste a backup here and press Load from the box."></textarea>' +
-      '<div class="banner" id="bkMsg" style="margin-top:6px"></div>';
+      '<div class="banner" id="bkMsg" style="margin-top:6px"></div>' +
+      '<div class="sect">Bet history</div><p class="hint" id="hsText" style="margin:0 0 8px"></p>' +
+      '<div class="btns left"><button id="hsKeep">Ask this browser to keep it</button><button id="hsDel" class="danger">Delete earlier sessions</button></div>' +
+      '<div class="banner" id="hsMsg" style="margin-top:6px"></div>';
+    drawHistStore();
+    $('hsKeep').onclick = function(){
+      var say = function(good, t){ $('hsMsg').className = 'banner show ' + (good ? 'good' : 'info'); $('hsMsg').textContent = t; }, st = navigator.storage;
+      if (!st || !st.persist || HIST.where !== 'browser') { say(false, 'This browser has no such setting for this page.'); return; }
+      st.persist().then(function(ok){ say(ok, ok ? 'This browser will not clear the bet history on its own. Clearing the site data yourself still removes it.'
+        : 'This browser did not agree. It still keeps the bet history, but may clear it by itself if the device runs very low on space or you stay away for a long time.'); }, function(){ say(false, 'This browser did not answer.'); });
+    };
+    $('hsDel').onclick = function(){ var b = this; armed(b, 'Tap again to delete for good', function(){
+      var old = HIST.runs.filter(function(r){ return r !== live; }), bets = old.reduce(function(n, r){ return n + r.n; }, 0);
+      pastRuns = []; if (hist.id !== null) { hist.id = null; hist.hi = null; } trend.mark = null; hist.sel = null;
+      HIST.remove(old).then(function(){
+        if ($('hsMsg')) { $('hsMsg').className = 'banner show good'; $('hsMsg').textContent = 'Deleted ' + old.length + ' earlier session' + (old.length === 1 ? '' : 's') + ' with ' + bets.toLocaleString('en-US') + ' bets. The session on screen was kept.'; }
+        drawHistStore(); });
+      drawHistRuns(); drawHist(); queueTrend(); }); };
     $('bkExp').onclick = function(){
       $('bkBox').value = JSON.stringify({ app: 'dicelabs', version: 1, settings: SET, strategies: STRATS.user, hidden: STRATS.hidden }, null, 2);
       $('bkBox').select();
@@ -3031,17 +3694,195 @@
   $('burst').onchange = function(){ SET.burst = Math.max(1, Math.min(1000, +this.value || 1)); this.value = SET.burst; saveSettings(); };
   $('trendWin').addEventListener('change', function(){ SET.chart.window = +this.value || 0; saveSettings(); });
 
-  // Cards fold up when you tap their heading; which ones are folded is remembered with the settings
-  [].forEach.call(document.querySelectorAll('.card[data-card]>h2'), function(h){
-    h.onclick = function(){ var c = h.parentNode, k = c.dataset.card; SET.collapsed[k] = !c.classList.contains('shut');
-      c.classList.toggle('shut', SET.collapsed[k]); saveSettings(); if (!SET.collapsed[k]) { queueTrend(); queueCmp(); } };
+  // ---- Windows. Each card sits on a board 48 columns wide and slides up until it touches the one above, so
+  // the page is always flush and windows never overlap. Locked unless you unlock it; the arrangement is kept
+  // with the settings, separately for wide and narrow screens. ----
+  var LAY0 = {
+    wide: { game: { x: 0, w: 13, r: 0 }, conds: { x: 13, w: 35, r: 1 }, roll: { x: 0, w: 13, r: 2 }, run: { x: 13, w: 35, r: 3 }, sizing: { x: 0, w: 13, r: 4 },
+            tools: { x: 13, w: 35, r: 5 }, stops: { x: 0, w: 13, r: 6 }, seeds: { x: 0, w: 13, r: 7 }, compare: { x: 13, w: 35, r: 8 } },
+    narrow: {} };
+  CARD_IDS.forEach(function(id, i){ LAY0.narrow[id] = { x: 0, w: COLS, r: i }; });
+  var board = $('board'), cardOf = {}, frameOf = {}, layOpen = false, held = null, layQueued = false, GAP = 12;
+  function layMode(){ return (window.innerWidth || 1024) > 900 ? 'wide' : 'narrow'; }
+  function layNow(){   // every window's place on this kind of screen, in order from the top
+    var m = layMode(), own = SET.layout[m];
+    return CARD_IDS.map(function(id){ var d = LAY0[m][id], c = own[id] || d; return { id: id, x: c.x, w: c.w, h: c.h || 0, r: c.r }; })
+      .sort(function(a, b){ return a.r - b.r || a.x - b.x; });
+  }
+  function over(a, b){ return a.x < b.x + b.w && b.x < a.x + a.w; }
+  function pack(list){   // gives each window its distance from the top, in order
+    list.forEach(function(c, i){ c.y = 0; for (var k = 0; k < i; k++) if (over(c, list[k])) c.y = Math.max(c.y, list[k].y + list[k].px + GAP); });
+    return list;
+  }
+  function measured(list){   // the width decides the height, so widths go on first
+    var W = board.clientWidth || 1252, col = (W + GAP) / COLS;
+    list.forEach(function(c){ var el = cardOf[c.id], st = el.style, shut = el.classList.contains('shut');
+      st.width = (c.w * col - GAP) + 'px'; st.height = c.h && !shut ? c.h + 'px' : ''; st.minHeight = ''; el.classList.toggle('sized', !!c.h && !shut); });
+    list.forEach(function(c){ c.px = cardOf[c.id].offsetHeight || 0; });
+    return list;
+  }
+  function put(el, c, col){ el.style.left = c.x * col + 'px'; el.style.top = c.y + 'px'; }
+  function placeBoard(){
+    if (!board || !cardOf.game) return;
+    GAP = document.body.classList.contains('compact') ? 9 : 12;
+    var y0 = window.scrollY; board.classList.add('placed');
+    var list = held ? held.list : pack(measured(layNow())), W = board.clientWidth || 1252, col = (W + GAP) / COLS, bottom = 0;
+    list.forEach(function(c){ bottom = Math.max(bottom, c.y + c.px); });
+    if (!held) flush(list, bottom);
+    list.forEach(function(c){
+      var f = frameOf[c.id];
+      if (!held || held.id !== c.id || held.size) put(cardOf[c.id], c, col);
+      put(f, c, col); f.style.width = (c.w * col - GAP) + 'px'; f.style.height = c.px + 'px'; f.classList.toggle('target', !!held && held.id === c.id && !held.size);
+    });
+    board.style.height = bottom + 'px'; board.classList.toggle('moving', !!held);
+    if (!held && window.scrollY !== y0) window.scrollTo(window.scrollX, y0);
+  }
+  // In the starting layout the last window on the shorter side is stretched to the same bottom line.
+  function flush(list, bottom){
+    if (layMode() !== 'wide' || Object.keys(SET.layout.wide).length) return;
+    list.forEach(function(c, i){
+      if (cardOf[c.id].classList.contains('shut') || c.y + c.px >= bottom || list.slice(i + 1).some(function(d){ return over(c, d); })) return;
+      if (bottom - c.y - c.px > FLUSH_MAX) return;
+      c.px = bottom - c.y; cardOf[c.id].style.minHeight = c.px + 'px'; });
+  }
+  var FLUSH_MAX = 330;
+  function queuePlace(){ if (layQueued) return; layQueued = true;
+    (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ layQueued = false; if (!held) placeBoard(); }); }
+  function keep(list){   // saves an arrangement: the order is read off the places
+    var m = layMode(), out = {};
+    pack(list).slice().sort(function(a, b){ return a.y - b.y || a.x - b.x; }).forEach(function(c, i){ out[c.id] = { x: c.x, w: c.w, h: c.h, r: i }; });
+    SET.layout[m] = out; saveSettings(); drawLayBar(); placeBoard(); queueTrend(); queueCmp();
+  }
+  // Puts window c into the others: before the first one it overlaps whose middle is below its top edge.
+  function insertAt(others, c, top){
+    pack(others);
+    var i = 0; while (i < others.length && !(over(c, others[i]) && top < others[i].y + others[i].px / 2)) i++;
+    if (i === others.length) { var last = -1; others.forEach(function(o, k){ if (over(c, o)) last = k; }); i = last < 0 ? 0 : others.length; }
+    return pack(others.slice(0, i).concat([c], others.slice(i)));
+  }
+  // Follows one press from start to end; move gets how far the pointer went since, on the page.
+  function follow(ev, move, done){
+    var el = ev.currentTarget, x0 = ev.clientX + window.scrollX, y0 = ev.clientY + window.scrollY, last = ev, on = true, went = false;
+    try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+    var go = function(){ move(last.clientX + window.scrollX - x0, last.clientY + window.scrollY - y0); };
+    var mv = function(e){ if (e.pointerId !== ev.pointerId) return; last = e; if (!went && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 5) return; went = true; e.preventDefault(); go(); };
+    var up = function(e){ if (e.pointerId !== ev.pointerId) return; on = false; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); done(went, e.type === 'pointercancel'); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    (function edge(){   // near the top or bottom of the screen the page scrolls along
+      if (!on) return;
+      if (went && ev.edge !== false) { var y = last.clientY, H = window.innerHeight, by = y < 50 ? (y - 50) / 4 : y > H - 50 ? (y - H + 50) / 4 : 0; if (by) { window.scrollBy(0, by); go(); } }
+      (window.requestAnimationFrame || setTimeout)(edge);
+    })();
+  }
+  function startMove(id, ev){
+    var list = pack(measured(layNow())), me = list.filter(function(c){ return c.id === id; })[0], rest = list.filter(function(c){ return c !== me; });
+    var W = board.clientWidth, col = (W + GAP) / COLS, el = cardOf[id], x0 = me.x * col, y0 = me.y;
+    follow(ev, function(dx, dy){
+      if (!held) { held = { id: id, list: list }; el.classList.add('held'); }
+      var left = Math.max(0, Math.min(W + GAP - me.w * col, x0 + dx)), top = Math.max(-20, y0 + dy);
+      me.x = Math.max(0, Math.min(COLS - me.w, Math.round(left / col))); held.list = insertAt(rest, me, top);
+      el.style.left = left + 'px'; el.style.top = top + 'px'; placeBoard();
+    }, function(went, off){
+      var got = held; held = null; el.classList.remove('held'); el._moved = went; setTimeout(function(){ el._moved = false; }, 0);
+      if (went && !off && got) keep(got.list); else placeBoard();
+    });
+  }
+  function startSize(id, side, ev){
+    var list = pack(measured(layNow())), me = list.filter(function(c){ return c.id === id; })[0], W = board.clientWidth, col = (W + GAP) / COLS;
+    var s0 = list.map(function(c){ return { x: c.x, w: c.w, y: c.y, px: c.px }; }), m0 = s0[list.indexOf(me)], h0 = me.px;
+    follow(ev, function(dx, dy){
+      held = held || { id: id, list: list, size: true };
+      var d = Math.round(dx / col);
+      list.forEach(function(c, i){ c.x = s0[i].x; c.w = s0[i].w; });
+      if (side.indexOf('e') >= 0) me.w = Math.max(MIN_W, Math.min(COLS - m0.x, m0.w + d));
+      if (side === 'w') { me.x = Math.max(0, Math.min(m0.x + m0.w - MIN_W, m0.x + d)); me.w = m0.x + m0.w - me.x; }
+      // a window right beside it gives way instead of being pushed down
+      list.forEach(function(c, i){
+        var b = s0[i]; if (c === me || b.y >= m0.y + m0.px || m0.y >= b.y + b.px) return;
+        if (b.x === m0.x + m0.w && me.x + me.w > b.x && b.x + b.w - me.x - me.w >= MIN_W) { c.w = b.x + b.w - me.x - me.w; c.x = me.x + me.w; }
+        if (b.x + b.w === m0.x && me.x < m0.x && me.x - b.x >= MIN_W) c.w = me.x - b.x;
+      });
+      if (side.indexOf('s') >= 0 && !cardOf[id].classList.contains('shut')) me.h = Math.max(MIN_H, Math.min(4000, Math.round(h0 + dy)));
+      held.list = pack(measured(list)); placeBoard();
+    }, function(went, off){ held = null; if (went && !off) keep(list); else placeBoard(); });
+  }
+  function nudge(id, what, big){   // the same moves from the keyboard and the arrow buttons
+    var list = pack(measured(layNow())), me = list.filter(function(c){ return c.id === id; })[0], i = list.indexOf(me), k, st = 1;
+    if (what === 'left') me.x = Math.max(0, me.x - st); else if (what === 'right') me.x = Math.min(COLS - me.w, me.x + st);
+    else if (what === 'up') { for (k = i - 1; k >= 0 && !over(me, list[k]); k--); if (k < 0) return; list.splice(i, 1); list.splice(k, 0, me); }
+    else if (what === 'down') { for (k = i + 1; k < list.length && !over(me, list[k]); k++); if (k >= list.length) return; list.splice(i, 1); list.splice(k, 0, me); }
+    else if (what === 'narrower') me.w = Math.max(MIN_W, me.w - st); else if (what === 'wider') me.w = Math.min(COLS - me.x, me.w + st);
+    else if (what === 'shorter') me.h = Math.max(MIN_H, (me.h || me.px) - 20); else if (what === 'taller') me.h = Math.min(4000, (me.h || me.px) + 20);
+    keep(measured(list));
+  }
+  function drawLayBar(){
+    var own = Object.keys(SET.layout[layMode()]).length > 0;
+    $('layLock').textContent = layOpen ? '\u{1F513} Lock layout' : '\u{1F512} Unlock layout'; $('layLock').setAttribute('aria-pressed', String(!layOpen));
+    $('layLock').title = layOpen ? 'Lock every window in place' : 'Windows are locked in place. Unlock to move and resize them';
+    $('layReset').style.display = own || layOpen ? '' : 'none'; $('layReset').disabled = !own;
+    $('layNote').style.display = layOpen ? '' : 'none';
+    $('layNote').textContent = layMode() === 'wide'
+      ? 'Drag a window by its heading to move it. Drag its edges or its bottom right corner to resize it, and double-press the corner to fit its contents again. With the keyboard, pick a heading and use the arrow keys, with Shift to resize. Your layout is kept in this browser.'
+      : 'Use the arrows on each heading, or drag the heading, to change the order. Drag a window\'s bottom edge to change its height, and double-press the corner to fit its contents again. Your layout is kept in this browser.';
+    board.classList.toggle('open', layOpen);
+    CARD_IDS.forEach(function(id){ var h = cardOf[id].querySelector('h2'); if (layOpen) h.tabIndex = 0; else h.removeAttribute('tabindex'); });
+  }
+  [].forEach.call(document.querySelectorAll('.card[data-card]'), function(c){
+    var id = c.dataset.card, h = c.querySelector('h2'), f = document.createElement('div'), name = h.firstChild.textContent.trim();
+    cardOf[id] = c; frameOf[id] = f; f.className = 'frame grips';
+    f.innerHTML = '<i data-g="w"></i><i data-g="e"></i><i data-g="s"></i><i data-g="se"></i>'; board.appendChild(f);
+    var b = document.createElement('span'); b.className = 'layMove';
+    b.innerHTML = '<button data-m="up" aria-label="Move ' + esc(name) + ' up" title="Move up">&#9650;</button><button data-m="down" aria-label="Move ' + esc(name) + ' down" title="Move down">&#9660;</button>'; h.appendChild(b);
+    [].forEach.call(b.children, function(x){ x.onclick = function(e){ e.stopPropagation(); if (layOpen) { nudge(id, x.dataset.m); h.scrollIntoView({ block: 'nearest' }); } }; });
+    // A heading folds its window when you tap it; which ones are folded is remembered with the settings
+    h.onclick = function(e){
+      if (c._moved || (e.target && e.target.closest && e.target.closest('.layMove'))) return;
+      SET.collapsed[id] = !c.classList.contains('shut');
+      c.classList.toggle('shut', SET.collapsed[id]); saveSettings(); placeBoard(); if (!SET.collapsed[id]) { queueTrend(); queueCmp(); if (id === 'tools') drawHist(); } };
+    h.addEventListener('pointerdown', function(e){ if (layOpen && !e.button && !(e.target.closest && e.target.closest('button'))) startMove(id, e); });
+    h.addEventListener('keydown', function(e){
+      if (!layOpen || e.target !== h || e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = { ArrowLeft: ['left', 'narrower'], ArrowRight: ['right', 'wider'], ArrowUp: ['up', 'shorter'], ArrowDown: ['down', 'taller'] }[e.key];
+      if (k) { e.preventDefault(); nudge(id, k[e.shiftKey ? 1 : 0]); h.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } });
+    [].forEach.call(f.children, function(g){
+      g.addEventListener('pointerdown', function(e){ if (!e.button) { e.preventDefault(); startSize(id, g.dataset.g, e); } });
+      if (g.dataset.g === 'se') g.addEventListener('dblclick', function(){ var l = measured(layNow()); l.forEach(function(x){ if (x.id === id) x.h = 0; }); keep(measured(l)); });
+    });
+    if (window.ResizeObserver) new ResizeObserver(queuePlace).observe(c);   // contents grew or shrank: the rest moves along
   });
+  $('layLock').onclick = function(){ layOpen = !layOpen; drawLayBar(); placeBoard(); };
+  $('layReset').onclick = function(){ armed(this, 'Tap again to go back', function(){ SET.layout[layMode()] = {}; SET.layout.pop = {}; saveSettings(); drawLayBar(); placeFloat(); placeBoard(); queueTrend(); queueCmp(); }); };
+  window.addEventListener('resize', function(){ drawLayBar(); queuePlace(); });
+  // The popped out chart is moved by its bar and resized by its edges, locked or not
+  $('trendBar').addEventListener('pointerdown', function(e){
+    if (e.button || trendMode() !== 'out' || e.target.tagName === 'BUTTON') return;
+    var r = floatRect(), sx = window.scrollX, sy = window.scrollY; e.edge = false;
+    follow(e, function(dx, dy){ SET.layout.pop = { x: Math.max(0, Math.round(r.x + dx - window.scrollX + sx)), y: Math.max(0, Math.round(r.y + dy - window.scrollY + sy)), w: r.w, h: r.h }; placeFloat(); },
+      function(went){ if (went) { SET.layout.pop = floatRect(); saveSettings(); } });
+  });
+  [].forEach.call($('trendBox').querySelectorAll('.grips i'), function(g){
+    g.addEventListener('pointerdown', function(e){
+      if (e.button) return; e.preventDefault(); e.edge = false;
+      var r = floatRect(), d = g.dataset.g;
+      follow(e, function(dx, dy){
+        var p = { x: r.x, y: r.y, w: r.w, h: r.h };
+        if (d.indexOf('e') >= 0) p.w = Math.min(window.innerWidth - r.x, r.w + dx);
+        if (d.indexOf('s') >= 0) p.h = Math.min(window.innerHeight - r.y, r.h + dy);
+        if (d === 'w') { p.x = Math.max(0, Math.min(r.x + r.w - 260, r.x + dx)); p.w = r.x + r.w - p.x; }
+        p.w = Math.round(Math.max(260, p.w)); p.h = Math.round(Math.max(220, p.h)); p.x = Math.round(p.x);
+        SET.layout.pop = p; placeFloat(); queueTrend();
+      }, function(went){ if (went) { SET.layout.pop = floatRect(); saveSettings(); } });
+    });
+  });
+  drawLayBar();
 
   // Keyboard shortcuts (off in Settings > Play). Never fire while typing in a field.
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && $('settings').classList.contains('show')) { closeSettings(); return; }
+    if (e.key === 'Escape' && trendMode() === 'full') { trendTo(trend.was || 'home'); return; }
     if (!SET.keys || e.metaKey || e.ctrlKey || e.altKey || $('settings').classList.contains('show')) return;
-    var t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    var t = e.target && e.target.tagName; if ((e.target && e.target.type !== 'range' && t === 'INPUT') || t === 'TEXTAREA' || t === 'SELECT' || (e.target && e.target.isContentEditable)) return;
     var k = (e.key || '').toLowerCase(), map = { b: 'bet1', a: 'auto', t: 'turbo', r: 'reset' };
     if (map[k]) { e.preventDefault(); $(map[k]).click(); }
     else if (k === 's') { e.preventDefault(); openSettings('look'); }
@@ -3062,8 +3903,8 @@
     if (o.key && stratFromKey(o.key)) $('preset').value = o.key;
     $('stratDel').disabled = !$('preset').value;
   }
-  window.addEventListener('pagehide', saveLast);
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') saveLast(); });
+  window.addEventListener('pagehide', function(){ saveLast(); HIST.flush(true); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') { saveLast(); HIST.flush(true); } });
 
 
   // builder-mount-start
@@ -3092,7 +3933,12 @@
       cfg: l.built ? l.built.cfg : null, pair: l.seed === 'own' ? { hash: l.pair.hash, clientSeed: l.pair.clientSeed } : null }; }); },
     shared: function(){ return { hash: CMP.shared.hash, clientSeed: CMP.shared.clientSeed }; },
     pairs: function(){ return JSON.parse(JSON.stringify(cmpPairs)); },
-    history: function(){ return S ? S.history.map(function(r){ return { n: r.n, seq: r.seq, balance: r.balance }; }) : []; },
+    history: function(){ var out = [], q; for (var i = 1; live && i <= live.n; i++) { q = HIST.row(live, i); if (q) out.push(q); } return out; },
+    sessions: function(){ return HIST.runs.map(function(r){ return { id: r.id, no: r.no, n: r.n, start: r.start, last: r.last, live: r === live }; }); },
+    chart: function(){ return { x0: trendGeo && trendGeo.x0, x1: trendGeo && trendGeo.x1, zoomed: !!trend.view, mode: trendMode(),
+      series: trend.series.map(function(q){ return { no: q.run.no, live: q.run === live, pts: q.pts.map(function(p){ return { n: p.n, b: p.b, x: trendGeo.X(p.n), y: trendGeo.Y(p.v) }; }) }; }) }; },
+    historyStore: function(){ return { where: HIST.where, full: HIST.full, waiting: HIST.waiting(), memory: HIST.memBytes, squeezed: HIST.canZip }; },
+    historyIdle: function(){ return HIST.idle(); },
     settings: function(){ return JSON.parse(JSON.stringify(SET)); }, storage: function(){ return STORE.where; } });
   // ---- Launch: everything starts at 0 (no strategy, no conditions, no stops) unless Settings
   // says to bring back the last setup and this page is allowed to keep it. ----

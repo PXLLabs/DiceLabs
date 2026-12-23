@@ -2,6 +2,39 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.2.0 (web page) - 2026-12-23
+
+### Changed
+- The Strategy lab now plays every bet with real provably fair rolls from a seed pair, the same
+  way as a live session: HMAC-SHA256 of the server seed, client seed and nonce. Leave the server
+  seed blank for a new random one, or type your own. After a run the lab shows the server seed,
+  its hash, the client seed and the nonces each strategy used. The same seeds and settings give
+  the same results, and "Use these seeds next time" fills them in. Before, the lab used a fixed
+  internal random number generator, so its results did not come from seeds.
+- The lab runs in steps with a Stop button, and says how many real bets it rolled. If the
+  settings are too large for one run it says so and runs fewer sessions, instead of quietly
+  changing anything.
+- "Check with real rolls" in the Strategy builder also uses seed pairs now and shows them.
+- Conditions now use the provider's own condition editor layout and words. Each condition is a block
+  titled "Condition N" with "Bet Condition" or "Profit Condition", an On row and a Do row, and
+  Minimize and Delete. A minimized block shows one line such as
+  "On Every 1 Losses > Increase bet amount 100.00%", with move up, move down, edit and delete.
+  Profit Conditions read On [Balance, Loss or Profit] [Greater than, Greater than or equal to,
+  Lower than, Lower than or equal to] [amount]. "Add Condition Block" adds a new one.
+  Saved and imported strategies keep working.
+- Export to Provider and the AI guide use the same words as the editor.
+- The Tools card now sits above the side-by-side runs.
+- Plainer wording throughout. The note about realised and expected edge now explains in
+  everyday words why a result can land above or below the expected edge, and strategy names
+  say what they do ("Raise after losses (Martingale style)").
+
+### Added
+- Every column heading in the Strategy lab results (except Strategy, Wagered and Bets) has a
+  short description. It opens on hover, on keyboard focus or with a tap.
+- tests/provider_conditions_test.js: checks every condition menu against the provider's own options and
+  order, the minimized wording of the provider's four strategies, the editor's buttons, and that each
+  lab bet matches an independent HMAC-SHA256 roll.
+
 ## 1.1.0 (web page) - 2026-12-23
 
 ### Added

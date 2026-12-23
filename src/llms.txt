@@ -60,10 +60,10 @@ person's balance to "balance", the bet to "baseBet", and the stops as written.
 | trigger   | every condition              | text    | one of the triggers below                       |
 | count     | count triggers only          | number  | whole number 1 to 1000000                       |
 | on        | count triggers only          | text    | "bets", "wins" or "losses"                      |
-| threshold | Balance/Loss/Profit triggers | number  | -1000000000000 to 1000000000000, 8 decimals     |
+| threshold | Balance/Loss/Profit triggers | number  | 0 to 1000000000000, 8 decimals                  |
 | action    | every condition              | text    | one of the actions below                        |
 | value     | actions that take a value    | number  | see the actions table                           |
-| enabled   | optional                     | boolean | true (default) or false to keep it but skip it  |
+| enabled   | optional                     | boolean | leave it out: The provider has no off switch           |
 
 A count trigger must have "count" and "on" and must not have "threshold". A Balance, Loss or
 Profit trigger must have "threshold" and must not have "count" or "on". An action that takes a
@@ -72,56 +72,83 @@ value must have "value"; an action that takes none must not have it.
 
 ## Triggers
 
-Count triggers (need "count" and "on"):
-- `every`: fires when the total number of wins (or losses, or bets) so far is a multiple of count.
-- `everyStreak`: fires when the current streak of wins (or losses) is a multiple of count.
-- `firstStreak`: fires when the current streak reaches exactly count (once per streak).
-- `streakGreater`: fires on every bet where the current streak is greater than count.
-- `streakLower`: fires on every bet where the current streak is lower than count.
+Each trigger is one choice in the provider's Advanced Autobet condition editor. The provider has two kinds of
+condition block, picked with a radio button: "Bet Condition" and "Profit Condition". The name in
+quotes after each trigger is the word the provider and DiceLabs show for it.
 
-With "on": "wins" a count trigger can only fire right after a win; with "losses" only right
-after a loss. With "on": "bets" it can fire after any bet, and both the total and the streak
-are the number of bets placed so far in the session.
+Bet Condition triggers (need "count" and "on"). The block reads: On [trigger] [count] [on] :
+- `every`: "Every". Fires when the total number of wins (or losses, or bets) so far is a
+  multiple of count.
+- `everyStreak`: "Every streak of". Fires when the current streak of wins (or losses) is a
+  multiple of count.
+- `firstStreak`: "First streak of". Fires when the current streak reaches exactly count (once
+  per streak).
+- `streakGreater`: "Streak greater than". Fires on every bet where the current streak is
+  greater than count.
+- `streakLower`: "Streak lower than". Fires on every bet where the current streak is lower
+  than count.
 
-Balance, Loss and Profit triggers (need "threshold"). Profit is the session's net result so far
-(negative when behind). Loss is minus Profit (positive when behind). Balance is the current
-balance. They fire after every bet on which the comparison is true:
-- `balanceAbove`: balance > threshold
-- `balanceGte`: balance >= threshold
-- `balanceBelow`: balance < threshold
-- `balanceLte`: balance <= threshold
-- `lossAbove`: loss > threshold
-- `lossGte`: loss >= threshold
-- `lossBelow`: loss < threshold
-- `lossLte`: loss <= threshold
-- `profitAbove`: profit > threshold
-- `profitGte`: profit >= threshold
-- `profitBelow`: profit < threshold
-- `profitLte`: profit <= threshold
+"on" is the provider's third box: "wins" = "Wins", "losses" = "Losses", "bets" = "Bets". With "wins" a
+Bet Condition can only fire right after a win; with "losses" only right after a loss. With "bets"
+it can fire after any bet, and both the total and the streak are the number of bets placed so
+far in the session.
+
+Balance, Loss and Profit triggers are the provider's Profit Condition (need "threshold"). The block
+reads: On [Balance | Loss | Profit] [comparison] [threshold]. Profit is the session's net result
+so far (negative when behind). Loss is minus Profit (positive when behind). Balance is the
+current balance. Write the threshold as 0 or more, as the provider's amount box only takes 0 or more:
+"10 down" is Loss Greater than or equal to 10, not Profit below -10. They fire after every bet on
+which the comparison is true:
+- `balanceAbove`: Balance "Greater than" threshold (balance > threshold)
+- `balanceGte`: Balance "Greater than or equal to" threshold (balance >= threshold)
+- `balanceBelow`: Balance "Lower than" threshold (balance < threshold)
+- `balanceLte`: Balance "Lower than or equal to" threshold (balance <= threshold)
+- `lossAbove`: Loss "Greater than" threshold (loss > threshold)
+- `lossGte`: Loss "Greater than or equal to" threshold (loss >= threshold)
+- `lossBelow`: Loss "Lower than" threshold (loss < threshold)
+- `lossLte`: Loss "Lower than or equal to" threshold (loss <= threshold)
+- `profitAbove`: Profit "Greater than" threshold (profit > threshold)
+- `profitGte`: Profit "Greater than or equal to" threshold (profit >= threshold)
+- `profitBelow`: Profit "Lower than" threshold (profit < threshold)
+- `profitLte`: Profit "Lower than or equal to" threshold (profit <= threshold)
 
 
 ## Actions
 
-| Action           | value means                         | Allowed value      |
-|------------------|-------------------------------------|--------------------|
-| `increaseBet`    | percent: bet = bet x (1 + value/100) | 0 to 100000       |
-| `decreaseBet`    | percent: bet = bet x (1 - value/100) | 0 to 100          |
-| `increaseChance` | percent: chance x (1 + value/100)   | 0 to 100000        |
-| `decreaseChance` | percent: chance x (1 - value/100)   | 0 to 100           |
-| `addBet`         | amount added to the bet             | 0 to 1000000000000 |
-| `subBet`         | amount taken off the bet            | 0 to 1000000000000 |
-| `addChance`      | win chance points added             | 0 to 96            |
-| `subChance`      | win chance points taken off         | 0 to 96            |
-| `setBet`         | the new bet amount                  | 0 to 1000000000000 |
-| `setChance`      | the new win chance                  | 2 to 98            |
-| `switch`         | no value: swaps under and over      |                    |
-| `resetBet`       | no value: bet goes back to baseBet  |                    |
-| `resetChance`    | no value: chance back to winChance  |                    |
-| `stop`           | no value: stops the session         |                    |
+| Action           | the provider shows                | value means                          | Allowed value      |
+|------------------|----------------------------|--------------------------------------|--------------------|
+| `increaseBet`    | Increase bet amount        | percent: bet = bet x (1 + value/100) | 0 to 100000       |
+| `decreaseBet`    | Decrease bet amount        | percent: bet = bet x (1 - value/100) | 0 to 100          |
+| `increaseChance` | Increase win chance        | percent: chance x (1 + value/100)   | 0 to 100000        |
+| `decreaseChance` | Decrease win chance        | percent: chance x (1 - value/100)   | 0 to 100           |
+| `addBet`         | Add to bet amount          | amount added to the bet             | 0 to 1000000000000 |
+| `subBet`         | Subtract from bet amount   | amount taken off the bet            | 0 to 1000000000000 |
+| `addChance`      | Add to win chance          | win chance points added             | 0 to 96            |
+| `subChance`      | Subtract from win chance   | win chance points taken off         | 0 to 96            |
+| `setBet`         | Set bet amount             | the new bet amount                  | 0 to 1000000000000 |
+| `setChance`      | Set win chance             | the new win chance                  | 2 to 98            |
+| `switch`         | Switch over under          | no value: swaps under and over      |                    |
+| `resetBet`       | Reset bet amount           | no value: bet goes back to baseBet  |                    |
+| `resetChance`    | Reset win chance           | no value: chance back to winChance  |                    |
+| `stop`           | Stop autobet               | no value: stops the session         |                    |
 
 Percents allow up to 4 decimal places, amounts 8, chance and points 2. The bet never goes below
 0 and is rounded to 8 decimal places. The win chance always stays from 2 to 98 (a change past
 either end stops at that end) and is rounded to 2 decimal places.
+
+
+## How DiceLabs and the provider show a condition
+
+A condition block has an On row and a Do row, and the Do row is the action with its value when
+it takes one. The Do menu is the same 14 actions, in the order of the table above, for both
+kinds of block. When a block is minimized, DiceLabs and the provider show it on one line:
+  On Every 1 Losses > Increase bet amount 100.00%
+  On Streak greater than 3 Wins > Reset bet amount
+  On Every 1 Wins > Add to bet amount 0.00000001
+  On Loss Greater than or equal to 20.00000000 > Stop autobet
+Percents and win chances show with 2 decimals and a % sign; amounts show with 8 decimals.
+Conditions run from top to bottom. When you explain a strategy to the person, use these words so
+they can type it into the provider box by box. DiceLabs' Export to Provider gives the same lines.
 
 
 ## How a session runs
@@ -157,7 +184,8 @@ more than one of them, pick one, say which in your explanation and mention the o
 - "after 3 losses in a row", meaning once per losing streak: `firstStreak`, count 3, on losses.
 - "on every loss from the 3rd loss in a row on": `streakGreater`, count 2, on losses.
 - "after a win, go back to the base bet": `every`, count 1, on wins, action `resetBet`.
-- "when I'm 10 up": `profitGte`, threshold 10. "when I'm 10 down": `lossGte`, threshold 10.
+- "when I'm 10 up": `profitGte`, threshold 10 (Profit Greater than or equal to 10). "when I'm 10
+  down": `lossGte`, threshold 10 (Loss Greater than or equal to 10).
 
 ## Examples
 

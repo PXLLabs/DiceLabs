@@ -43,18 +43,27 @@ own bet amount, direction and stops:
   - Delayed Martingale: flat for the first two losses in a row, then
     double from the 3rd loss in a row on, back to the base bet after a win.
   - Paroli: double the bet after every win, back to the base bet after a
-    loss or after 3 wins in a row.
+    loss or after 4 wins in a row.
   - D'Alembert: one base unit more after a loss, one less after a win.
 
 You can build your own with conditions (checked top to bottom after each
-bet). Only the conditions that the provider's own autobet editor offers are
-available, so anything you build can be entered there by hand: the
-Export to Provider sheet lists each condition exactly as the provider's editor
-asks for it.
+bet). The condition editor has the same layout, menus and words as
+The provider's own autobet editor: each block is a Bet Condition (On Every /
+Every streak of / First streak of / Streak greater than / Streak lower
+than, a number, Wins / Losses / Bets) or a Profit Condition (On Balance /
+Loss / Profit, Greater than / Greater than or equal to / Lower than /
+Lower than or equal to, an amount), and a Do row with the provider's 14
+actions. Anything you build can be entered on the provider box by box, and the
+Export to Provider sheet lists each condition in the same words.
+
+The Strategy lab plays many sessions of each strategy with real provably
+fair rolls from a seed pair. Leave the server seed blank for a random one
+or type your own; the lab shows the seeds and nonces it used, and the
+same seeds give the same results.
 
 The Strategy builder tab suggests strategies for a goal you set (for example
-"+10% before -20%") and works out their chances exactly; "Confirm by
-simulation" checks them with real simulated sessions.
+"+10% before -20%") and works out their chances exactly; "Check with real
+rolls" plays them with seeded rolls to confirm.
 
 
 Let an AI model build a strategy
@@ -121,6 +130,7 @@ Building from source
               node tests/web_smoke_test.js
               node tests/security_test.js docs
               node tests/guide_test.js
+              node tests/provider_conditions_test.js
   Mac:      bash macos/build.sh on a Mac with Apple's Command Line Tools
             (see macos/README.md)
   Windows:  bash windows/tools/build.sh with Node.js and the .NET 8 SDK

@@ -72,21 +72,47 @@
   tbody tr:hover{background:var(--panel2)}
   .w{color:var(--win)} .l{color:var(--lose)} .mut{color:var(--faint)} .gd{color:var(--gold)}
   #histWrap,#labWrap{max-height:400px;overflow:auto}
-  #labWrap table{min-width:860px}
+  #labWrap{min-height:190px}
+  #labWrap table{min-width:960px}
+  .hdtip{position:relative;cursor:help;border-bottom:1px dotted var(--dim);outline-offset:2px}
+  .hdtipbox{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:230px;padding:7px 9px;border-radius:6px;
+    background:var(--panel2);border:1px solid var(--line2);color:var(--ink);font-weight:400;font-size:11.5px;
+    line-height:1.45;text-transform:none;letter-spacing:0;white-space:normal;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  th:nth-last-child(-n+4) .hdtipbox{left:auto;right:0}
+  .hdtip:hover .hdtipbox,.hdtip:focus .hdtipbox,.hdtip.open .hdtipbox{display:block}
+  .labseeds{font-size:11.5px;margin-bottom:8px}
+  .labseeds code{word-break:break-all}
   .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
   @media(max-width:760px){.stats{grid-template-columns:repeat(3,1fr)}}
   .stat{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
   .stat .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
   .stat .v{font-family:var(--mono);font-size:15px;margin-top:1px}
   .stats.big .v{font-size:17px}
-  .cond{display:grid;grid-template-columns:22px 132px 54px 74px minmax(130px,1fr) 60px 46px;
-    gap:4px;margin-bottom:4px;align-items:center}
-  .cond select,.cond input{padding:4px 5px;font-size:11px}
-  .cond .ord{display:flex;gap:1px}
   .mini{background:none;border:none;color:var(--faint);padding:1px 3px;cursor:pointer;font-size:12px;flex:0}
   .mini:hover{color:var(--ink)}
-  .mini.x:hover{color:var(--lose)}
-  .cond.off{opacity:.45}
+  .mini.x:hover,.mini.danger:hover{color:var(--lose)}
+  .cb{margin-bottom:9px}
+  .cb-title{font-weight:650;font-size:12.5px;margin:0 0 4px}
+  .cb-box{border:1px solid var(--line2);border-radius:9px;padding:9px 10px;background:var(--panel2)}
+  .cb-radios{display:flex;gap:16px;margin-bottom:6px;font-size:12.5px}
+  .cb-radio{display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)}
+  .cb-radio input{width:auto;margin:0}
+  .cb-lab{font-size:11px;font-weight:600;margin:4px 0 3px}
+  .cb-on{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .cb-do{display:grid;grid-template-columns:1.25fr 1fr;gap:6px}
+  .cb-on select,.cb-on input,.cb-do select,.cb-do input{padding:5px 6px;font-size:12px}
+  .cb-val{position:relative}
+  .cb-val .cb-unit{position:absolute;right:24px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:11px;pointer-events:none}
+  .cb-btns{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+  .cb-min{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel2)}
+  .cb-sum{flex:1;padding:7px 10px;font-size:12.5px;line-height:1.5}
+  .cb-hl{color:var(--accent);font-weight:600}
+  .cb-ctl{display:flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}
+  .cb-ico{display:inline-flex;align-items:center;justify-content:center;padding:5px 7px}
+  .cb.off .cb-sum,.cb.off .cb-box{opacity:.55}
+  .cb-addrow{margin-top:4px}
+  .cb-addrow button{width:100%}
+  .cb-note{font-size:11.5px;color:var(--dim);margin:6px 0 0}
   .hint{font-size:11px;color:var(--faint);margin:7px 0 0;line-height:1.5}
   code{font-family:var(--mono);font-size:10.5px;background:var(--panel2);padding:1px 4px;border-radius:4px;
     word-break:break-all;color:var(--dim)}
@@ -292,7 +318,7 @@
           <div><label>Stop on loss = % of balance (0 = off)</label><input id="slPct" type="number" step="0.1" value="0"></div>
         </div>
         <div class="inline" style="margin-bottom:4px">
-          <input type="checkbox" id="rebase"><label for="rebase">Re-base from the new balance after each profit stop</label>
+          <input type="checkbox" id="rebase"><label for="rebase">Work out the bet again from the new balance after each profit stop</label>
         </div>
         <div class="hint" id="sizeHint"></div>
       </div>
@@ -422,47 +448,10 @@
         </div>
         <div class="banner" id="stratMsg"></div>
         <div id="conds"></div>
-        <div class="btns" style="margin-top:8px">
-          <button id="addCond">Add condition</button>
-          <button id="clearCond">Clear all</button>
-        </div>
-        <p class="hint">These are exactly the provider's conditions, run top down after every bet. "Every N wins/losses" counts the running total since the session started; streak triggers count consecutive ones, and a streak of Bets is every bet so far. Loss is the session's loss (the opposite of Profit).</p>
-      </div>
-
-      <div class="card" data-card="compare">
-        <h2>Side-by-side runs <span class="h2x">two or more strategies at once</span></h2>
-        <p class="hint" style="margin:0 0 9px">Each row is its own session with its own balance. <strong>Shared seed</strong> rows all read the same seed pair, so bet #1 gets the same roll in every row and only the strategy differs. <strong>Own seed</strong> rows get their own pair. Every server seed is locked in (hash shown) before you choose a client seed, and is revealed and checked when you start new pairs.</p>
-        <div class="row">
-          <div><label>Shared client seed &mdash; editable until the first bet</label>
-            <div style="display:flex;gap:6px"><input id="cmpCS" style="flex:1"><button id="cmpCSGen" title="Make a new random client seed">New</button></div></div>
-          <div><div class="seedline" style="margin-top:2px"><div class="k">Shared server seed (hashed)</div><code id="cmpHash"></code></div></div>
-        </div>
-        <div id="lanes"></div>
-        <div class="btns left" style="margin:4px 0 10px">
-          <button id="laneAdd">Add strategy</button>
-          <button id="cmpPairs" title="Reveal every server seed, check it against its hash, and lock in fresh pairs">New seed pairs (reveal)</button>
-        </div>
-        <div class="row3">
-          <div><label>Max bets per row (0=off)</label><input id="cmpMax" type="number" value="0"></div>
-          <div><label>Turbo bets</label><input id="cmpTurboN" type="number" value="1000"></div>
-          <div style="align-self:end"><label class="mut" id="cmpSeedNote">&nbsp;</label></div>
-        </div>
-        <div class="btns">
-          <button id="cmpBet">Bet once (all)</button>
-          <button id="cmpAuto" class="primary">Start all</button>
-          <button id="cmpTurbo">Turbo (all)</button>
-          <button id="cmpReset">Reset rows</button>
-        </div>
-        <div class="banner" id="cmpMsg" style="margin-top:9px"></div>
-        <div id="cmpChart" class="chartbox" style="margin-top:10px"><svg id="cmpSvg" preserveAspectRatio="none"></svg><div id="cmpTip" class="tip"></div></div>
-        <div id="cmpWrap" style="margin-top:8px">
-          <table>
-            <thead><tr><th>Strategy</th><th>Seed</th><th>Balance</th><th>Net</th><th>Wagered</th><th>Bets (W/L)</th><th>Largest bet</th><th>Drawdown</th><th>Target hits</th><th>Status</th></tr></thead>
-            <tbody id="cmpBody"><tr><td colspan="10" class="mut" style="text-align:center;padding:14px">Add two or more strategies</td></tr></tbody>
-          </table>
-        </div>
-        <div class="sect">Revealed seed pairs</div>
-        <div id="cmpPairLog" class="hint">None yet.</div>
+        <div class="cb-addrow"><button id="addCond" type="button">Add Condition Block</button></div>
+        <p class="cb-note">Conditions will be executed in a top down order</p>
+        <div class="btns" style="margin-top:6px"><button id="clearCond">Clear all</button></div>
+        <p class="hint">"Every" counts all the wins, losses or bets since the session started. The streak options count wins or losses in a row, and a streak of Bets is every bet so far. Loss is how much the session is down, the opposite of Profit.</p>
       </div>
 
       <div class="card" data-card="tools">
@@ -487,17 +476,23 @@
         </div>
 
         <div id="tab-lab" style="display:none">
-          <p class="hint" style="margin:0 0 9px">Runs every strategy in your list plus your current conditions against the same settings. <strong>Expected edge</strong> is computed from each bet's own odds and is exact. <strong>Realised</strong> is what the dice did &mdash; it wanders when a ladder's wagering is heavy-tailed.</p>
+          <p class="hint" style="margin:0 0 9px">Runs every strategy in your list, plus your current conditions, on real dice rolls. Each bet is rolled from a seed pair the same way the provider rolls it, and every strategy starts from the same seeds and nonce, so they all face the same dice. Run again with the same seeds and settings and you get the same results.</p>
           <div class="row3">
             <div><label>Sessions each</label><input id="labN" type="number" value="2000"></div>
             <div><label>Max bets/session</label><input id="labB" type="number" value="300"></div>
             <div style="align-self:end"><button id="labRun" class="primary" style="width:100%">Run lab</button></div>
           </div>
+          <div class="row3">
+            <div><label>Server seed &mdash; blank for a new one each run</label><input id="labSS" maxlength="200" spellcheck="false" autocomplete="off" placeholder="new random seed"></div>
+            <div><label>Client seed &mdash; blank for a new one</label><input id="labCS" maxlength="100" spellcheck="false" autocomplete="off" placeholder="new random seed"></div>
+            <div><label>First nonce</label><input id="labNonce" type="number" min="0" step="1" value="0"></div>
+          </div>
           <div class="banner" id="labMsg"></div>
+          <div id="labSeeds" class="labseeds"></div>
           <div id="labWrap">
             <table>
-              <thead><tr><th>Strategy</th><th>Exp. edge</th><th>Realised</th><th>End up</th><th>Median</th><th>5th pct</th><th>95th pct</th><th>Worst</th><th>Wagered</th><th>Bets</th><th>Loss/session</th><th>Loss/bet</th></tr></thead>
-              <tbody id="lab"><tr><td colspan="12" class="mut" style="text-align:center;padding:16px">Not run yet</td></tr></tbody>
+              <thead><tr><th>Strategy</th><th><span class="hdtip" tabindex="0" role="button">Expected edge<span class="hdtipbox" role="tooltip">The share of everything you bet that the casino is expected to keep. It is calculated from the odds of each bet that was played, not from how the dice landed, and is about 1% on the provider dice whatever the strategy.</span></span></th><th><span class="hdtip" tabindex="0" role="button">Realised<span class="hdtipbox" role="tooltip">The share of everything you bet that you actually lost on these rolls. Higher than the expected edge means the dice were unlucky for this strategy, lower means lucky, and a minus sign means it came out ahead.</span></span></th><th><span class="hdtip" tabindex="0" role="button">End up<span class="hdtipbox" role="tooltip">How many sessions finished with more than they started with. Higher means more winning sessions, but it does not show how big the losing ones were.</span></span></th><th><span class="hdtip" tabindex="0" role="button">Median<span class="hdtipbox" role="tooltip">The middle session: half the sessions ended better than this and half ended worse. It is what a typical session looks like.</span></span></th><th><span class="hdtip" tabindex="0" role="button">5th pct<span class="hdtipbox" role="tooltip">A bad session: only 1 session in 20 ended worse than this. The further below zero, the more an unlucky session can cost you.</span></span></th><th><span class="hdtip" tabindex="0" role="button">95th pct<span class="hdtipbox" role="tooltip">A good session: only 1 session in 20 ended better than this. It shows what a lucky session can win.</span></span></th><th><span class="hdtip" tabindex="0" role="button">Worst<span class="hdtipbox" role="tooltip">The biggest loss of any single session in this run.</span></span></th><th>Wagered</th><th>Bets</th><th><span class="hdtip" tabindex="0" role="button">Loss/session<span class="hdtipbox" role="tooltip">What you can expect to lose in an average session: the amount wagered per session times the expected edge. A low figure often just means the sessions end sooner.</span></span></th><th><span class="hdtip" tabindex="0" role="button">Loss/bet<span class="hdtipbox" role="tooltip">What you can expect to lose per bet on average. This is the fairer way to compare strategies if you keep playing.</span></span></th><th><span class="hdtip" tabindex="0" role="button">Nonces<span class="hdtipbox" role="tooltip">The nonces this strategy used. Each bet uses the next one, carrying on from session to session as on the provider, so you can check any bet in Verify a roll.</span></span></th></tr></thead>
+              <tbody id="lab"><tr><td colspan="13" class="mut" style="text-align:center;padding:16px">Not run yet</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -537,6 +532,44 @@
           <div class="banner" id="vOut"></div>
         </div>
       </div>
+
+      <div class="card" data-card="compare">
+        <h2>Side-by-side runs <span class="h2x">two or more strategies at once</span></h2>
+        <p class="hint" style="margin:0 0 9px">Each row is its own session with its own balance. <strong>Shared seed</strong> rows all read the same seed pair, so bet #1 gets the same roll in every row and only the strategy differs. <strong>Own seed</strong> rows get their own pair. Every server seed is locked in (hash shown) before you choose a client seed, and is revealed and checked when you start new pairs.</p>
+        <div class="row">
+          <div><label>Shared client seed &mdash; editable until the first bet</label>
+            <div style="display:flex;gap:6px"><input id="cmpCS" style="flex:1"><button id="cmpCSGen" title="Make a new random client seed">New</button></div></div>
+          <div><div class="seedline" style="margin-top:2px"><div class="k">Shared server seed (hashed)</div><code id="cmpHash"></code></div></div>
+        </div>
+        <div id="lanes"></div>
+        <div class="btns left" style="margin:4px 0 10px">
+          <button id="laneAdd">Add strategy</button>
+          <button id="cmpPairs" title="Reveal every server seed, check it against its hash, and lock in fresh pairs">New seed pairs (reveal)</button>
+        </div>
+        <div class="row3">
+          <div><label>Max bets per row (0=off)</label><input id="cmpMax" type="number" value="0"></div>
+          <div><label>Turbo bets</label><input id="cmpTurboN" type="number" value="1000"></div>
+          <div style="align-self:end"><label class="mut" id="cmpSeedNote">&nbsp;</label></div>
+        </div>
+        <div class="btns">
+          <button id="cmpBet">Bet once (all)</button>
+          <button id="cmpAuto" class="primary">Start all</button>
+          <button id="cmpTurbo">Turbo (all)</button>
+          <button id="cmpReset">Reset rows</button>
+        </div>
+        <div class="banner" id="cmpMsg" style="margin-top:9px"></div>
+        <div id="cmpChart" class="chartbox" style="margin-top:10px"><svg id="cmpSvg" preserveAspectRatio="none"></svg><div id="cmpTip" class="tip"></div></div>
+        <div id="cmpWrap" style="margin-top:8px">
+          <table>
+            <thead><tr><th>Strategy</th><th>Seed</th><th>Balance</th><th>Net</th><th>Wagered</th><th>Bets (W/L)</th><th>Largest bet</th><th>Drawdown</th><th>Target hits</th><th>Status</th></tr></thead>
+            <tbody id="cmpBody"><tr><td colspan="10" class="mut" style="text-align:center;padding:14px">Add two or more strategies</td></tr></tbody>
+          </table>
+        </div>
+        <div class="sect">Revealed seed pairs</div>
+        <div id="cmpPairLog" class="hint">None yet.</div>
+      </div>
+
+
     </div>
   </div>
 </div>

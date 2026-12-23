@@ -46,7 +46,7 @@ setTimeout(() => {
   ok(w.localStorage.getItem('diceLab.strategies.v1') === null, 'a fresh browser has no saved strategies');
   // Export to Provider sheet for Martingale
   const sheet = w.DiceEngine.providerSheet({ base: 1, chance: 49.5, dir: 'under', balance: 100, conditions: w.DiceEngine.PRESETS.Martingale.conditions }, {});
-  ok(sheet.rows.length === 2 && /Increase bet amount 100\.00 %/.test(sheet.rows[0].act), 'Export to Provider writes the provider\'s entry sheet');
+  ok(sheet.rows.length === 2 && /^Increase bet amount 100\.00%$/.test(sheet.rows[0].act) && sheet.rows[0].on === "On Every 1 Losses", 'Export to Provider writes the provider\'s entry sheet');
 
   // Provably fair rolls match an independent computation.
   let same = 0;

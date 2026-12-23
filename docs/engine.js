@@ -87,6 +87,57 @@
     return { float: f, rollInt: ri, roll: ri / 100 };
   }
 
+  // ---------- Fast roller for batch runs ----------
+  // The same roll as diceRoll (HMAC-SHA256 of server seed and "client seed:nonce:0", first 4 bytes),
+  // computed with the key's inner and outer pad blocks hashed once, so each nonce costs two SHA-256
+  // blocks instead of four and nothing is allocated per roll. Tested against diceRoll and Node crypto.
+  function compress(st, buf, off, w) {
+    for (var i = 0; i < 16; i++, off += 4) w[i] = (buf[off] << 24) | (buf[off + 1] << 16) | (buf[off + 2] << 8) | buf[off + 3];
+    for (i = 16; i < 64; i++) {
+      var x = w[i - 15], y = w[i - 2];
+      var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    var a = st[0], b = st[1], c = st[2], d = st[3], e = st[4], f = st[5], g = st[6], h = st[7];
+    for (i = 0; i < 64; i++) {
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    st[0] = (st[0] + a) | 0; st[1] = (st[1] + b) | 0; st[2] = (st[2] + c) | 0; st[3] = (st[3] + d) | 0;
+    st[4] = (st[4] + e) | 0; st[5] = (st[5] + f) | 0; st[6] = (st[6] + g) | 0; st[7] = (st[7] + h) | 0;
+  }
+  var IV = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  function makeRoller(serverSeed, clientSeed) {
+    var key = utf8(serverSeed); if (key.length > 64) key = sha256(key);
+    var pad = new Uint8Array(64), w = new Int32Array(64);
+    var ist = new Int32Array(IV), ost = new Int32Array(IV);
+    for (var i = 0; i < 64; i++) pad[i] = (key[i] || 0) ^ 0x36; compress(ist, pad, 0, w);
+    for (i = 0; i < 64; i++) pad[i] = (key[i] || 0) ^ 0x5c; compress(ost, pad, 0, w);
+    var pre = utf8(String(clientSeed) + ':'), P = pre.length;
+    var buf = new Uint8Array(((P + 20 + 2 + 9 + 63) >> 6) << 6 || 64), st = new Int32Array(8);
+    var obuf = new Uint8Array(64); obuf[32] = 0x80; obuf[62] = 0x03;   // 96 bytes = 768 bits
+    buf.set(pre);
+    var digits = new Uint8Array(20);
+    return function rollInt(nonce) {
+      var n = nonce, d = 0;
+      do { digits[d++] = 48 + (n % 10); n = Math.floor(n / 10); } while (n > 0);
+      var L = P; while (d > 0) buf[L++] = digits[--d];
+      buf[L++] = 58; buf[L++] = 48;                       // ":0"
+      var blocks = ((L + 9 + 63) >> 6), end = blocks << 6;
+      buf[L] = 0x80; for (var j = L + 1; j < end; j++) buf[j] = 0;
+      var bits = (64 + L) * 8;
+      buf[end - 4] = bits >>> 24; buf[end - 3] = (bits >>> 16) & 255; buf[end - 2] = (bits >>> 8) & 255; buf[end - 1] = bits & 255;
+      st.set(ist); for (j = 0; j < blocks; j++) compress(st, buf, j << 6, w);
+      for (j = 0; j < 8; j++) { var v = st[j]; obuf[j * 4] = v >>> 24; obuf[j * 4 + 1] = (v >>> 16) & 255; obuf[j * 4 + 2] = (v >>> 8) & 255; obuf[j * 4 + 3] = v & 255; }
+      st.set(ost); compress(st, obuf, 0, w);
+      return Math.floor(((st[0] >>> 0) / 4294967296) * 10001);
+    };
+  }
+
   // ---------- Game rules ----------
   var HOUSE = 99, CHANCE_MIN = 2, CHANCE_MAX = 98;   // The provider's own limits: 2% (49.5x) to 98% (1.0102x)
   function r8(x) { return Math.round(x * 1e8) / 1e8; }
@@ -112,18 +163,18 @@
     ['firstStreak',   'First streak of',                     'count'],
     ['streakGreater', 'Streak greater than',                 'count'],
     ['streakLower',   'Streak lower than',                   'count'],
-    ['balanceAbove',  'Balance greater than',                'level'],
-    ['balanceGte',    'Balance greater than or equal to',    'level'],
-    ['balanceBelow',  'Balance lower than',                  'level'],
-    ['balanceLte',    'Balance lower than or equal to',      'level'],
-    ['lossAbove',     'Loss greater than',                   'level'],
-    ['lossGte',       'Loss greater than or equal to',       'level'],
-    ['lossBelow',     'Loss lower than',                     'level'],
-    ['lossLte',       'Loss lower than or equal to',         'level'],
-    ['profitAbove',   'Profit greater than',                 'level'],
-    ['profitGte',     'Profit greater than or equal to',     'level'],
-    ['profitBelow',   'Profit lower than',                   'level'],
-    ['profitLte',     'Profit lower than or equal to',       'level']
+    ['balanceAbove',  'Balance Greater than',                'level'],
+    ['balanceGte',    'Balance Greater than or equal to',    'level'],
+    ['balanceBelow',  'Balance Lower than',                  'level'],
+    ['balanceLte',    'Balance Lower than or equal to',      'level'],
+    ['lossAbove',     'Loss Greater than',                   'level'],
+    ['lossGte',       'Loss Greater than or equal to',       'level'],
+    ['lossBelow',     'Loss Lower than',                     'level'],
+    ['lossLte',       'Loss Lower than or equal to',         'level'],
+    ['profitAbove',   'Profit Greater than',                 'level'],
+    ['profitGte',     'Profit Greater than or equal to',     'level'],
+    ['profitBelow',   'Profit Lower than',                   'level'],
+    ['profitLte',     'Profit Lower than or equal to',       'level']
   ];
   // The provider's subject and comparison for each Profit condition, used to show and export it the way the provider does
   var LEVEL = {
@@ -151,6 +202,47 @@
     ['resetChance',    'Reset win chance',         false, ''],
     ['stop',           'Stop autobet',             false, '']
   ];
+
+  // The menus of the provider's condition editor (Advanced Bet > Condition), in the provider's order and words.
+  // A Bet Condition reads: On <betOn> <whole number> <betOf>. A Profit Condition reads:
+  // On <subject> <compare> <amount>; its trigger id is subject + compare id, e.g. 'loss' + 'Gte'.
+  // Both then read: Do <action> <value, when the action takes one>.
+  var MENUS = {
+    type:    [['bet', 'Bet Condition'], ['profit', 'Profit Condition']],
+    betOn:   [['every', 'Every'], ['everyStreak', 'Every streak of'], ['firstStreak', 'First streak of'],
+              ['streakGreater', 'Streak greater than'], ['streakLower', 'Streak lower than']],
+    betOf:   [['wins', 'Wins'], ['losses', 'Losses'], ['bets', 'Bets']],
+    subject: [['balance', 'Balance'], ['loss', 'Loss'], ['profit', 'Profit']],
+    compare: [['Above', 'Greater than'], ['Gte', 'Greater than or equal to'], ['Below', 'Lower than'], ['Lte', 'Lower than or equal to']],
+    action:  ACTIONS.map(function (a) { return [a[0], a[1]]; })
+  };
+  // A negative Profit amount is the same condition as a positive Loss amount (and the other way round).
+  // The provider's amount field takes zero or more, so conditions are shown and exported in that form.
+  var FLIP = { profitAbove: 'lossBelow', profitGte: 'lossLte', profitBelow: 'lossAbove', profitLte: 'lossGte',
+               lossAbove: 'profitBelow', lossGte: 'profitLte', lossBelow: 'profitAbove', lossLte: 'profitGte' };
+  function providerForm(c) {
+    if (LEVEL[c.trigger] && FLIP[c.trigger] && (+c.value || 0) < 0) { c.trigger = FLIP[c.trigger]; c.value = -(+c.value); }
+    return c;
+  }
+  function actionValueText(kind, v) {
+    v = +v || 0;
+    return kind === 'pct' ? v.toFixed(2) + '%' : kind === 'amount' ? v.toFixed(8)
+      : kind === 'chance' ? clampChance(v).toFixed(2) + '%' : kind === 'points' ? v.toFixed(2) + '%' : '';
+  }
+  // A condition in the provider's words, as the provider shows a minimized condition block:
+  // "On Every 1 Losses > Increase bet amount 100.00%". null for anything the provider does not have.
+  function condText(c) {
+    c = providerForm({ trigger: c.trigger, n: c.n, on: c.on, action: c.action, value: c.value, amount: c.amount });
+    var lvl = LEVEL[c.trigger], act = null, trig = null, i;
+    for (i = 0; i < ACTIONS.length; i++) if (ACTIONS[i][0] === c.action) act = ACTIONS[i];
+    for (i = 0; i < TRIGGERS.length; i++) if (TRIGGERS[i][0] === c.trigger) trig = TRIGGERS[i];
+    if (!act || !trig) return null;
+    var on, val = act[2] ? actionValueText(act[3], lvl ? c.amount : c.value) : '';
+    if (lvl) on = 'On ' + lvl[0] + ' ' + lvl[1] + ' ' + (+c.value || 0).toFixed(8);
+    else on = 'On ' + trig[1] + ' ' + Math.max(1, Math.floor(+c.n || 1)) + ' ' + (c.on === 'bets' ? 'Bets' : c.on === 'wins' ? 'Wins' : 'Losses');
+    var doTxt = act[1] + (val ? ' ' + val : '');
+    return { kind: lvl ? 'Profit Condition' : 'Bet Condition', on: on, act: doTxt, value: val, text: on + ' > ' + doTxt };
+  }
 
   // The provider's own four strategies, copied condition for condition from the provider's Advanced Bet screen.
   // Like the provider's, they change only the conditions: your bet amount, win chance, direction and
@@ -276,32 +368,75 @@
   }
 
   // fast batch run: same conditions, cheap PRNG instead of HMAC (statistics only, not verifiable rolls)
-  function simulate(cfg, sessions, maxBets, seed) {
-    var st = (seed || 12345) >>> 0;
-    function rnd(){ st ^= st<<13; st>>>=0; st ^= st>>17; st ^= st<<5; st>>>=0; return st/4294967296; }
-    var out = { sessions:sessions, wagered:0, net:0, bets:0, hitProfit:0, hitLoss:0, bust:0,
-                up:0, worst:0, bestStreak:0, unfinished:0, nets:[] };
-    for (var k = 0; k < sessions; k++) {
-      var s = newSession(cfg), guard = 0;
-      while (!s.stopped && guard++ < maxBets) {
-        if (s.bet > s.balance + 1e-9) { s.stopped = true; s.stopReason = 'Balance too low for next bet'; break; }
-        settle(s, rnd() < winOutcomes(s.chance)/10001, null);
-      }
+  // ---------- Batch runs on real seeded rolls ----------
+  // Plays sessions one after another on one seed pair, exactly as the provider does: every bet is the
+  // HMAC-SHA256 roll of the server seed and "client seed:nonce:0", and the nonce goes up by one per
+  // bet, carrying on from one session to the next. The same seeds and settings always give the same
+  // results. Works in pieces: step(ms) plays for about ms milliseconds and returns, so a page can show
+  // progress and stay responsive. Each bet also adds its own expected result (bet x (multiplier x
+  // win chance - 1)), so the expected edge is calculated from the very bets that were played.
+  // pair: { serverSeed, clientSeed, nonce }  (a fresh random pair when left out)
+  function seededJob(cfg, sessions, maxBets, pair) {
+    pair = pair || {};
+    var serverSeed = pair.serverSeed ? String(pair.serverSeed) : randomHex(32);
+    var clientSeed = pair.clientSeed !== undefined && pair.clientSeed !== '' ? String(pair.clientSeed) : randomHex(5);
+    var nonce0 = Math.max(0, Math.floor(+pair.nonce || 0)), nonce = nonce0, roll = makeRoller(serverSeed, clientSeed);
+    var cap = maxBets > 0 ? Math.floor(maxBets) : Infinity;
+    var out = { sessions:0, wagered:0, net:0, bets:0, hitProfit:0, hitLoss:0, bust:0, up:0, worst:0, bestStreak:0,
+                unfinished:0, nets:[], ev:0, serverSeed:serverSeed, serverSeedHash:sha256Hex(serverSeed),
+                clientSeed:clientSeed, firstNonce:nonce0, nextNonce:nonce0 };
+    var s = null, played = 0;
+    function endSession() {
       if (!s.stopped) out.unfinished++;   // still running after maxBets bets
-      out.wagered += s.wagered; out.net += s.net; out.bets += s.bets; out.nets.push(s.net);
+      out.sessions++; out.wagered += s.wagered; out.net += s.net; out.bets += s.bets; out.nets.push(s.net);
       if (s.stopReason === 'Stop on profit reached') out.hitProfit++;
       if (s.stopReason === 'Stop on loss reached') out.hitLoss++;
       if (s.stopReason === 'Balance too low for next bet') out.bust++;
       if (s.net > 0) out.up++;
       if (-s.net > out.worst) out.worst = -s.net;
       if (s.bestWinStreak > out.bestStreak) out.bestStreak = s.bestWinStreak;
+      s = null;
     }
-    out.nets.sort(function(a,b){ return a-b; });
-    out.median = out.nets[Math.floor(sessions/2)];
-    out.p05 = out.nets[Math.floor(sessions*0.05)];
-    out.p95 = out.nets[Math.floor(sessions*0.95)];
-    out.edge = out.wagered ? -out.net / out.wagered : 0;
-    return out;
+    function step(ms) {
+      var t0 = Date.now(), k = 0;
+      while (out.sessions < sessions) {
+        if (!s) { s = newSession(cfg); played = 0; }
+        while (!s.stopped && played < cap) {
+          if (s.bet > s.balance + 1e-9) { s.stopped = true; s.stopReason = 'Balance too low for next bet'; break; }
+          var ti = Math.round(targetFor(s.chance, s.dir) * 100), ri = roll(nonce++);
+          var p = winOutcomes(s.chance) / 10001;
+          out.ev += s.bet * (multiplierFor(s.chance) * p - 1);
+          settle(s, s.dir === 'under' ? ri < ti : ri > ti, null);
+          played++;
+          if ((++k & 1023) === 0 && Date.now() - t0 >= ms) { out.nextNonce = nonce; return status(); }
+        }
+        endSession();
+        if (Date.now() - t0 >= ms) break;
+      }
+      out.nextNonce = nonce;
+      return status();
+    }
+    function status() {
+      return { done: out.sessions >= sessions, progress: sessions ? out.sessions / sessions : 1, out: out };
+    }
+    // the summary figures; call when done (or to see the sessions that have run so far)
+    function result() {
+      var o = {}, n = out.sessions;
+      for (var key in out) if (key !== 'nets') o[key] = out[key];
+      var nets = out.nets.slice().sort(function (a, b) { return a - b; });
+      o.nets = nets;
+      o.lastNonce = out.nextNonce - 1;
+      o.median = n ? nets[Math.floor(n / 2)] : 0;
+      o.p05 = n ? nets[Math.floor(n * 0.05)] : 0;
+      o.p95 = n ? nets[Math.floor(n * 0.95)] : 0;
+      o.edge = o.wagered ? -o.net / o.wagered : 0;          // what the dice did
+      o.expEdge = o.wagered ? -o.ev / o.wagered : 0;        // calculated from each bet's odds
+      return o;
+    }
+    return { step: step, result: result, out: out };
+  }
+  function simulate(cfg, sessions, maxBets, pair) {
+    var j = seededJob(cfg, sessions, maxBets, pair); while (!j.step(Infinity).done) {} return j.result();
   }
 
   function randomHex(n) { var b = new Uint8Array(n); (root.crypto || globalThis.crypto).getRandomValues(b); return hex(b); }
@@ -316,32 +451,14 @@
     var a8 = function (x) { return (+x || 0).toFixed(8); };
     var pc = function (x) { x = +x || 0; var t = x.toFixed(2); return (+t === x ? t : String(r8(x))) + ' %'; };
     var ch = clampChance(cfg.chance), dir = cfg.dir === 'over' ? 'over' : 'under';
-    var label = {}; ACTIONS.forEach(function (x) { label[x[0]] = x; });
-    var tl = {}; TRIGGERS.forEach(function (x) { tl[x[0]] = x[1]; });
     var rows = [], cannot = [], steps = [];
-    // a negative Profit amount is the same condition as a positive Loss amount (and the other way
-    // round), so every amount on the sheet is zero or more, as the provider's fields expect
-    var FLIP = { profitAbove: 'lossBelow', profitGte: 'lossLte', profitBelow: 'lossAbove', profitLte: 'lossGte',
-                 lossAbove: 'profitBelow', lossGte: 'profitLte', lossBelow: 'profitAbove', lossLte: 'profitGte' };
     function addRow(c, why) {
-      var lvl = LEVEL[c.trigger], on, act = label[c.action], amt = lvl ? c.amount : c.value, doTxt;
-      if (!act || !(lvl || tl[c.trigger]) || NOT_ON_PROVIDER[c.trigger] || NOT_ON_PROVIDER[c.action]) {
+      var t = NOT_ON_PROVIDER[c.trigger] || NOT_ON_PROVIDER[c.action] ? null : condText(c);
+      if (!t) {
         cannot.push('A condition using "' + (c.trigger) + ' / ' + (c.action) + '" is not something the provider has, so it is left out.');
         return;
       }
-      if (lvl) {
-        var t = c.trigger, v = +c.value || 0;
-        if (v < 0 && FLIP[t]) { t = FLIP[t]; v = -v; }
-        on = { kind: 'Profit Condition', text: 'On ' + LEVEL[t][0] + ' ' + LEVEL[t][1] + ' ' + a8(v) };
-      } else {
-        var word = c.on === 'bets' ? 'Bets' : c.on === 'wins' ? 'Wins' : 'Losses';
-        on = { kind: 'Bet Condition', text: 'On ' + tl[c.trigger] + ' ' + Math.max(1, Math.floor(+c.n || 1)) + ' ' + word };
-      }
-      var k = act[3];
-      doTxt = act[1] + (k === 'pct' ? ' ' + pc(amt) : k === 'amount' ? ' ' + a8(amt)
-        : k === 'chance' ? ' ' + clampChance(+amt || 0).toFixed(4) + ' %'
-        : k === 'points' ? ' ' + (+amt || 0) : '');
-      rows.push({ kind: on.kind, on: on.text, act: doTxt, why: why || '' });
+      rows.push({ kind: t.kind, on: t.on, act: t.act, why: why || '' });
     }
     (cfg.conditions || []).forEach(function (c) { if (c.enabled !== false) addRow(c); });
     // the Lab checks these after the conditions, in this order, which is what the provider does with
@@ -536,7 +653,7 @@
         return o; }) };
   }
 
-  var api = { sha256Hex:sha256Hex, hmacSha256Hex:function(k,m){ return hex(hmacSha256(k,m)); },
+  var api = { makeRoller:makeRoller, seededJob:seededJob, MENUS:MENUS, condText:condText, providerForm:providerForm, FLIP:FLIP, sha256Hex:sha256Hex, hmacSha256Hex:function(k,m){ return hex(hmacSha256(k,m)); },
     generateFloats:generateFloats, diceRoll:diceRoll, multiplierFor:multiplierFor, targetFor:targetFor,
     isWin:isWin, winOutcomes:winOutcomes, rtp:rtp, clampChance:clampChance,
     newSession:newSession, settle:settle, playBet:playBet, simulate:simulate, randomHex:randomHex,

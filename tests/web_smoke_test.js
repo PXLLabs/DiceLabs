@@ -2,7 +2,8 @@
 // Headless smoke test of the DiceLabs page (src/index.html + src/engine.js) in jsdom.
 // Usage: NODE_PATH=<folder with jsdom installed>/node_modules node tests/web_smoke_test.js [repo root]
 // Checks: the page loads without errors, ships only the four standard strategies, rolls match an
-// independent HMAC-SHA256 computation, the stop-loss percentage field works, and bets run.
+// independent HMAC-SHA256 computation, the stop-loss percentage field works, bets run, and the
+// builder, Import button and AI guide link are present while the old Builders panel is gone.
 'use strict';
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -13,7 +14,7 @@ let pass = 0, failN = 0;
 const ok = (c, m) => { if (c) pass++; else failN++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
 
 const dom = new JSDOM(html.replace('<script src="engine.js"></script>', '<script>' + eng + '</script>'), {
-  runScripts: 'dangerously', pretendToBeVisual: true,
+  url: 'https://example.test/DiceLabs/', runScripts: 'dangerously', pretendToBeVisual: true,
   beforeParse(w) { w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
     Object.defineProperty(w, 'crypto', { value: crypto.webcrypto }); } });
 const w = dom.window, $ = id => w.document.getElementById(id);
@@ -36,6 +37,16 @@ setTimeout(() => {
   ok(opts.length === 4, 'strategy list shows 4 strategies on a fresh start');
   const text = w.document.body.textContent;
   ok(!$('edgeNote') && !/% per bet/.test(text), 'no house-edge note or return-per-bet line on the page');
+
+  ok(!$('buildLadder') && !$('parityBtn') && !/Risk-parity|proportional ladder/i.test(text), 'the old Builders panel is gone');
+  ok(!!$('builderRoot') && !!w.DiceBuilder, 'the strategy builder and optimizer are on the page');
+  ok(!!$('stratImport') && $('stratImport').parentNode === $('preset').parentNode.parentNode, 'Import button sits in the strategy list bar');
+  ok(!!w.document.querySelector('a[href="llms.txt"]'), 'the page links to the AI guide');
+  ok(!/download|releases/i.test(text), 'no download or release links on the page');
+  ok(w.localStorage.getItem('diceLab.strategies.v1') === null, 'a fresh browser has no saved strategies');
+  // Export to Provider sheet for Martingale
+  const sheet = w.DiceEngine.providerSheet({ base: 1, chance: 49.5, dir: 'under', balance: 100, conditions: w.DiceEngine.PRESETS.Martingale.conditions }, {});
+  ok(sheet.rows.length === 2 && /Increase bet amount 100\.00 %/.test(sheet.rows[0].act), 'Export to Provider writes the provider\'s entry sheet');
 
   // Provably fair rolls match an independent computation.
   let same = 0;

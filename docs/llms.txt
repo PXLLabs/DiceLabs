@@ -1,0 +1,270 @@
+# DiceLabs strategy guide for AI models
+
+DiceLabs is a play-money dice simulator that runs only in the person's own browser. It never
+connects to a betting site and never moves real money. A person can ask you to write a dice
+autobet strategy for them; they paste your answer into DiceLabs with the Import button in the
+"Strategy & conditions" card. DiceLabs reads your answer as data only: one JSON object in the
+format below. It never runs code, follows links or reads anything else in your reply.
+
+Before you write a strategy, keep these facts in front of the person:
+- Every bet has a negative expected value. The payout is 99 divided by the win chance, so for
+  every win chance the average return is a little under what was bet. No condition, order of
+  conditions or stop changes that. Never tell the person a strategy wins over time, recovers
+  losses for sure, or is "safe".
+- A strategy can only change how results are spread out: for example, many small wins and a
+  rare large loss (Martingale), or the other way round.
+- DiceLabs is for testing ideas with play money. Do not encourage real gambling. If the person
+  seems to be chasing losses or in distress, say so kindly and point them to help.
+
+
+## What to reply with
+
+Reply with exactly one JSON object inside a ```json code block. Text outside the block is
+ignored, so you can explain the strategy in plain words before or after it. Use double quotes,
+plain numbers (no quotes around numbers), no comments and no trailing commas. Do not add fields
+that are not listed below: DiceLabs refuses unknown fields instead of guessing.
+Fields that are not required can be left out; they then take their default.
+
+If the person asks for something no strategy can do, such as a guaranteed profit or a sure way
+to double their money, say plainly that it is not possible. You can still offer a strategy that
+fits the rest of their request, described honestly, with its real chance of reaching the goal
+if you know it.
+
+
+## Top-level fields
+
+| Field          | Required | Type    | Allowed values                                  | Default |
+|----------------|----------|---------|-------------------------------------------------|---------|
+| format         | yes      | text    | exactly "dicelabs-strategy"                     |         |
+| version        | yes      | number  | exactly 1                                       |         |
+| name           | yes      | text    | 1 to 60 characters, no control characters       |         |
+| winChance      | yes      | number  | 2 to 98, at most 2 decimal places               |         |
+| direction      | no       | text    | "under" or "over"                               | "under" |
+| balance        | yes      | number  | more than 0, up to 1000000000000, 8 decimals    |         |
+| baseBet        | yes      | number  | more than 0, no more than balance, 8 decimals   |         |
+| stopOnProfit   | no       | number  | 0 (off) to 1000000000000, 8 decimals            | 0       |
+| stopOnLoss     | no       | number  | 0 (off) to 1000000000000, 8 decimals            | 0       |
+| numberOfBets   | no       | number  | whole number 0 (off) to 1000000                 | 0       |
+| stopOnAnyWin   | no       | boolean | true or false                                   | false   |
+| conditions     | yes      | list    | 0 to 50 condition objects                       |         |
+
+All amounts (balance, baseBet, stops, thresholds, bet amounts) are in the same currency units.
+Write them for the balance the person gave you. When DiceLabs imports the strategy it sets the
+person's balance to "balance", the bet to "baseBet", and the stops as written.
+
+
+## Condition fields
+
+| Field     | Used with                    | Type    | Allowed values                                  |
+|-----------|------------------------------|---------|-------------------------------------------------|
+| trigger   | every condition              | text    | one of the triggers below                       |
+| count     | count triggers only          | number  | whole number 1 to 1000000                       |
+| on        | count triggers only          | text    | "bets", "wins" or "losses"                      |
+| threshold | Balance/Loss/Profit triggers | number  | -1000000000000 to 1000000000000, 8 decimals     |
+| action    | every condition              | text    | one of the actions below                        |
+| value     | actions that take a value    | number  | see the actions table                           |
+| enabled   | optional                     | boolean | true (default) or false to keep it but skip it  |
+
+A count trigger must have "count" and "on" and must not have "threshold". A Balance, Loss or
+Profit trigger must have "threshold" and must not have "count" or "on". An action that takes a
+value must have "value"; an action that takes none must not have it.
+
+
+## Triggers
+
+Count triggers (need "count" and "on"):
+- `every`: fires when the total number of wins (or losses, or bets) so far is a multiple of count.
+- `everyStreak`: fires when the current streak of wins (or losses) is a multiple of count.
+- `firstStreak`: fires when the current streak reaches exactly count (once per streak).
+- `streakGreater`: fires on every bet where the current streak is greater than count.
+- `streakLower`: fires on every bet where the current streak is lower than count.
+
+With "on": "wins" a count trigger can only fire right after a win; with "losses" only right
+after a loss. With "on": "bets" it can fire after any bet, and both the total and the streak
+are the number of bets placed so far in the session.
+
+Balance, Loss and Profit triggers (need "threshold"). Profit is the session's net result so far
+(negative when behind). Loss is minus Profit (positive when behind). Balance is the current
+balance. They fire after every bet on which the comparison is true:
+- `balanceAbove`: balance > threshold
+- `balanceGte`: balance >= threshold
+- `balanceBelow`: balance < threshold
+- `balanceLte`: balance <= threshold
+- `lossAbove`: loss > threshold
+- `lossGte`: loss >= threshold
+- `lossBelow`: loss < threshold
+- `lossLte`: loss <= threshold
+- `profitAbove`: profit > threshold
+- `profitGte`: profit >= threshold
+- `profitBelow`: profit < threshold
+- `profitLte`: profit <= threshold
+
+
+## Actions
+
+| Action           | value means                         | Allowed value      |
+|------------------|-------------------------------------|--------------------|
+| `increaseBet`    | percent: bet = bet x (1 + value/100) | 0 to 100000       |
+| `decreaseBet`    | percent: bet = bet x (1 - value/100) | 0 to 100          |
+| `increaseChance` | percent: chance x (1 + value/100)   | 0 to 100000        |
+| `decreaseChance` | percent: chance x (1 - value/100)   | 0 to 100           |
+| `addBet`         | amount added to the bet             | 0 to 1000000000000 |
+| `subBet`         | amount taken off the bet            | 0 to 1000000000000 |
+| `addChance`      | win chance points added             | 0 to 96            |
+| `subChance`      | win chance points taken off         | 0 to 96            |
+| `setBet`         | the new bet amount                  | 0 to 1000000000000 |
+| `setChance`      | the new win chance                  | 2 to 98            |
+| `switch`         | no value: swaps under and over      |                    |
+| `resetBet`       | no value: bet goes back to baseBet  |                    |
+| `resetChance`    | no value: chance back to winChance  |                    |
+| `stop`           | no value: stops the session         |                    |
+
+Percents allow up to 4 decimal places, amounts 8, chance and points 2. The bet never goes below
+0 and is rounded to 8 decimal places. The win chance always stays from 2 to 98 (a change past
+either end stops at that end) and is rounded to 2 decimal places.
+
+
+## How a session runs
+
+1. Each bet rolls a number from 0.00 to 100.00 (10,001 equally likely outcomes, provably fair
+   HMAC-SHA256). With "under" the bet wins when the roll is below the win chance; with "over"
+   it wins when the roll is above 100 minus the win chance.
+2. The payout multiplier is 99 / win chance, rounded to 4 decimal places (49.5% pays 2.0000x).
+   A win adds bet x (multiplier - 1); a loss takes off the bet.
+3. After each bet DiceLabs updates the balance, profit, totals and streaks, then checks every
+   enabled condition from top to bottom. Every condition that fires applies its action at once,
+   so a later condition works on the bet and chance as an earlier one left them. Order matters.
+4. Then the stops are checked in this order: stopOnAnyWin (after a win), stopOnProfit (profit
+   >= stopOnProfit), stopOnLoss (loss >= stopOnLoss), numberOfBets (bets placed >= it), and
+   finally the session stops if the next bet is larger than the balance.
+5. A stop of 0 is off. The same stops can also be written as conditions with the `stop` action.
+6. Stops are checked only after a bet, never before it. So the last bet can take the loss past
+   stopOnLoss (or the profit past stopOnProfit). With a strategy that raises the bet after
+   losses, the final loss can be much larger than stopOnLoss; tell the person how large.
+
+Only these conditions exist, because they are the ones the provider's Advanced Autobet offers. There
+are no conditions on the bet amount or the win chance, no bet cap and no custom code.
+
+
+## Turning a request into conditions
+
+People describe conditions in everyday words. Use these readings, and when a request could mean
+more than one of them, pick one, say which in your explanation and mention the other:
+- "after each loss" or "after every loss": `every`, count 1, on losses.
+- "every 5 losses" (losses in total, in a row or not): `every`, count 5, on losses.
+- "every 3 losses in a row": `everyStreak`, count 3, on losses (fires at 3, 6, 9 ... losses in
+  the same streak).
+- "after 3 losses in a row", meaning once per losing streak: `firstStreak`, count 3, on losses.
+- "on every loss from the 3rd loss in a row on": `streakGreater`, count 2, on losses.
+- "after a win, go back to the base bet": `every`, count 1, on wins, action `resetBet`.
+- "when I'm 10 up": `profitGte`, threshold 10. "when I'm 10 down": `lossGte`, threshold 10.
+
+## Examples
+
+Each example below imports as written.
+
+1. Martingale with stops: double after a loss, back to the base bet after a win.
+
+```json
+{
+  "format": "dicelabs-strategy",
+  "version": 1,
+  "name": "Martingale with stops",
+  "winChance": 49.5,
+  "direction": "under",
+  "balance": 100,
+  "baseBet": 0.1,
+  "stopOnProfit": 5,
+  "stopOnLoss": 25,
+  "conditions": [
+    { "trigger": "every", "count": 1, "on": "losses", "action": "increaseBet", "value": 100 },
+    { "trigger": "every", "count": 1, "on": "wins", "action": "resetBet" }
+  ]
+}
+```
+
+2. Paroli: double after a win, back to the base bet after a loss or after 3 wins in a row.
+
+```json
+{
+  "format": "dicelabs-strategy",
+  "version": 1,
+  "name": "Paroli three wins",
+  "winChance": 49.5,
+  "balance": 50,
+  "baseBet": 0.05,
+  "numberOfBets": 500,
+  "conditions": [
+    { "trigger": "every", "count": 1, "on": "wins", "action": "increaseBet", "value": 100 },
+    { "trigger": "streakGreater", "count": 2, "on": "wins", "action": "resetBet" },
+    { "trigger": "every", "count": 1, "on": "losses", "action": "resetBet" }
+  ]
+}
+```
+
+3. Low chance with a cushion: 9.9% win chance (10.0000x), raise the bet 12% after each loss,
+reset after a win, and stop when 20 behind or 10 ahead.
+
+```json
+{
+  "format": "dicelabs-strategy",
+  "version": 1,
+  "name": "Ten times hunter",
+  "winChance": 9.9,
+  "direction": "over",
+  "balance": 200,
+  "baseBet": 0.2,
+  "conditions": [
+    { "trigger": "every", "count": 1, "on": "losses", "action": "increaseBet", "value": 12 },
+    { "trigger": "every", "count": 1, "on": "wins", "action": "resetBet" },
+    { "trigger": "profitGte", "threshold": 10, "action": "stop" },
+    { "trigger": "lossGte", "threshold": 20, "action": "stop" }
+  ]
+}
+```
+
+4. Slow down when behind: flat bets, but once 5 behind the bet is set to half the base bet.
+
+```json
+{
+  "format": "dicelabs-strategy",
+  "version": 1,
+  "name": "Half bet when behind",
+  "winChance": 66,
+  "balance": 100,
+  "baseBet": 1,
+  "stopOnProfit": 10,
+  "stopOnLoss": 30,
+  "conditions": [
+    { "trigger": "lossGte", "threshold": 5, "action": "setBet", "value": 0.5 },
+    { "trigger": "lossBelow", "threshold": 5, "action": "setBet", "value": 1 }
+  ]
+}
+```
+
+5. D'Alembert style: add one unit after a loss, take one off after a win, switch sides every 10
+bets, and stop after 1000 bets.
+
+```json
+{
+  "format": "dicelabs-strategy",
+  "version": 1,
+  "name": "Step and switch",
+  "winChance": 49.5,
+  "balance": 10,
+  "baseBet": 0.01,
+  "numberOfBets": 1000,
+  "conditions": [
+    { "trigger": "every", "count": 1, "on": "losses", "action": "addBet", "value": 0.01 },
+    { "trigger": "every", "count": 1, "on": "wins", "action": "subBet", "value": 0.01 },
+    { "trigger": "every", "count": 10, "on": "bets", "action": "switch" }
+  ]
+}
+```
+
+
+## If DiceLabs refuses your strategy
+
+DiceLabs lists every problem it found, such as an unknown field, a missing field or a number
+out of range, and the person can copy that list back to you. Fix each item and send the whole
+JSON object again.

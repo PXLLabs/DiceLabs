@@ -88,7 +88,7 @@
   }
 
   // ---------- Game rules ----------
-  var HOUSE = 99, CHANCE_MIN = 0.01, CHANCE_MAX = 98;
+  var HOUSE = 99, CHANCE_MIN = 2, CHANCE_MAX = 98;   // The provider's own limits: 2% (49.5x) to 98% (1.0102x)
   function r8(x) { return Math.round(x * 1e8) / 1e8; }
   function r2(x) { return Math.round(x * 100) / 100; }
   function clampChance(c) { return Math.min(CHANCE_MAX, Math.max(CHANCE_MIN, r2(c))); }
@@ -103,75 +103,104 @@
   function rtp(chance) { return multiplierFor(chance) * winOutcomes(chance) / 10001; }
 
   // ---------- Conditions ----------
+  // Exactly the conditions the provider's dice offers (Advanced Bet > Condition), in the provider's own words.
+  // 'count' = Bet condition (On <type> <n> <Wins/Losses/Bets>); 'level' = Profit condition
+  // (On <Balance/Loss/Profit> <comparison> <amount>). Old saves using profitAbove etc. keep working.
   var TRIGGERS = [
-    ['every',         'Every',              'count'],
-    ['everyStreak',   'Every streak of',    'count'],
-    ['firstStreak',   'First streak of',    'count'],
-    ['streakGreater', 'Streak greater than','count'],
-    ['streakLower',   'Streak lower than',  'count'],
-    ['betAbove',      'Bet amount above',   'level'],
-    ['betBelow',      'Bet amount below',   'level'],
-    ['chanceAbove',   'Win chance above',   'level'],
-    ['chanceBelow',   'Win chance below',   'level'],
-    ['profitAbove',   'Profit above',       'level'],
-    ['profitBelow',   'Profit below',       'level'],
-    ['balanceAbove',  'Balance above',      'level'],
-    ['balanceBelow',  'Balance below',      'level']
+    ['every',         'Every',                               'count'],
+    ['everyStreak',   'Every streak of',                     'count'],
+    ['firstStreak',   'First streak of',                     'count'],
+    ['streakGreater', 'Streak greater than',                 'count'],
+    ['streakLower',   'Streak lower than',                   'count'],
+    ['balanceAbove',  'Balance greater than',                'level'],
+    ['balanceGte',    'Balance greater than or equal to',    'level'],
+    ['balanceBelow',  'Balance lower than',                  'level'],
+    ['balanceLte',    'Balance lower than or equal to',      'level'],
+    ['lossAbove',     'Loss greater than',                   'level'],
+    ['lossGte',       'Loss greater than or equal to',       'level'],
+    ['lossBelow',     'Loss lower than',                     'level'],
+    ['lossLte',       'Loss lower than or equal to',         'level'],
+    ['profitAbove',   'Profit greater than',                 'level'],
+    ['profitGte',     'Profit greater than or equal to',     'level'],
+    ['profitBelow',   'Profit lower than',                   'level'],
+    ['profitLte',     'Profit lower than or equal to',       'level']
   ];
+  // The provider's subject and comparison for each Profit condition, used to show and export it the way the provider does
+  var LEVEL = {
+    balanceAbove: ['Balance', 'Greater than'], balanceGte: ['Balance', 'Greater than or equal to'],
+    balanceBelow: ['Balance', 'Lower than'],   balanceLte: ['Balance', 'Lower than or equal to'],
+    lossAbove:    ['Loss', 'Greater than'],    lossGte:    ['Loss', 'Greater than or equal to'],
+    lossBelow:    ['Loss', 'Lower than'],      lossLte:    ['Loss', 'Lower than or equal to'],
+    profitAbove:  ['Profit', 'Greater than'],  profitGte:  ['Profit', 'Greater than or equal to'],
+    profitBelow:  ['Profit', 'Lower than'],    profitLte:  ['Profit', 'Lower than or equal to']
+  };
+  // [id, the provider's label, takes a value, kind of value: 'pct' | 'amount' | 'chance' | 'points']
   var ACTIONS = [
-    ['resetBet',       'Reset bet amount',      false],
-    ['increaseBet',    'Increase bet by %',     true],
-    ['decreaseBet',    'Decrease bet by %',     true],
-    ['addUnits',       'Increase bet by units', true],
-    ['subUnits',       'Decrease bet by units', true],
-    ['setBet',         'Set bet to',            true],
-    ['resetChance',    'Reset win chance',      false],
-    ['increaseChance', 'Increase chance by %',  true],
-    ['decreaseChance', 'Decrease chance by %',  true],
-    ['addChance',      'Add chance points',     true],
-    ['subChance',      'Deduct chance points',  true],
-    ['setChance',      'Set win chance to',     true],
-    ['switch',         'Switch over/under',     false],
-    ['stop',           'Stop autobet',          false]
+    ['increaseBet',    'Increase bet amount',      true,  'pct'],
+    ['decreaseBet',    'Decrease bet amount',      true,  'pct'],
+    ['increaseChance', 'Increase win chance',      true,  'pct'],
+    ['decreaseChance', 'Decrease win chance',      true,  'pct'],
+    ['addBet',         'Add to bet amount',        true,  'amount'],
+    ['subBet',         'Subtract from bet amount', true,  'amount'],
+    ['addChance',      'Add to win chance',        true,  'points'],
+    ['subChance',      'Subtract from win chance', true,  'points'],
+    ['setBet',         'Set bet amount',           true,  'amount'],
+    ['setChance',      'Set win chance',           true,  'chance'],
+    ['switch',         'Switch over under',        false, ''],
+    ['resetBet',       'Reset bet amount',         false, ''],
+    ['resetChance',    'Reset win chance',         false, ''],
+    ['stop',           'Stop autobet',             false, '']
   ];
 
-  // The provider's standard autobet strategies only. Every one runs at 49.5% (2.00x) by default and keeps
-  // your own bet amount, direction and stops, the way the provider's do. Strategies you make yourself can be
-  // saved, exported and imported in Settings > Strategies.
+  // The provider's own four strategies, copied condition for condition from the provider's Advanced Bet screen.
+  // Like the provider's, they change only the conditions: your bet amount, win chance, direction and
+  // stops stay as you set them. Strategies you make yourself can be saved, exported and imported
+  // in Settings > Strategies.
   var PRESETS = {
-    'Martingale': { chance:49.5, conditions:[
+    'Martingale': { conditions:[
       { trigger:'every', n:1, on:'losses', action:'increaseBet', value:100 },
       { trigger:'every', n:1, on:'wins', action:'resetBet' } ] },
-    // flat for the first two losses in a row, then double on the 3rd loss and every loss after
-    'Delayed Martingale': { chance:49.5, conditions:[
-      { trigger:'streakGreater', n:2, on:'losses', action:'increaseBet', value:100 },
+    'Delayed Martingale': { conditions:[
+      { trigger:'streakGreater', n:3, on:'losses', action:'increaseBet', value:100 },
+      { trigger:'firstStreak', n:3, on:'losses', action:'increaseBet', value:100 },
       { trigger:'every', n:1, on:'wins', action:'resetBet' } ] },
-    // double after each win, back to the base bet after a loss or after 3 wins in a row
-    'Paroli': { chance:49.5, conditions:[
+    'Paroli': { conditions:[
       { trigger:'every', n:1, on:'wins', action:'increaseBet', value:100 },
-      { trigger:'everyStreak', n:3, on:'wins', action:'resetBet' },
+      { trigger:'streakGreater', n:3, on:'wins', action:'resetBet' },
       { trigger:'every', n:1, on:'losses', action:'resetBet' } ] },
-    "D'Alembert": { chance:49.5, conditions:[
-      { trigger:'every', n:1, on:'losses', action:'addUnits', value:1 },
-      { trigger:'every', n:1, on:'wins', action:'subUnits', value:1 } ] }
+    "D'Alembert": { conditions:[
+      { trigger:'every', n:1, on:'wins', action:'addBet', value:0.00000001 },
+      { trigger:'every', n:1, on:'losses', action:'subBet', value:0.00000001 } ] }
   };
+  // Conditions and actions from earlier Lab versions that the provider does not have
+  var NOT_ON_PROVIDER = { betAbove:1, betBelow:1, chanceAbove:1, chanceBelow:1, addUnits:1, subUnits:1 };
 
   function fires(c, s, win) {
     switch (c.trigger) {
-      case 'betAbove':    return s.bet > c.value;
-      case 'betBelow':    return s.bet < c.value;
-      case 'chanceAbove': return s.chance > c.value;
-      case 'chanceBelow': return s.chance < c.value;
-      case 'profitAbove': return s.net > c.value;
-      case 'profitBelow': return s.net < c.value;
+      // Loss is the session's loss, the opposite of Profit (negative while in profit)
+      case 'profitAbove':  return s.net > c.value;
+      case 'profitGte':    return s.net >= c.value;
+      case 'profitBelow':  return s.net < c.value;
+      case 'profitLte':    return s.net <= c.value;
+      case 'lossAbove':    return -s.net > c.value;
+      case 'lossGte':      return -s.net >= c.value;
+      case 'lossBelow':    return -s.net < c.value;
+      case 'lossLte':      return -s.net <= c.value;
       case 'balanceAbove': return s.balance > c.value;
+      case 'balanceGte':   return s.balance >= c.value;
       case 'balanceBelow': return s.balance < c.value;
+      case 'balanceLte':   return s.balance <= c.value;
     }
-    var n = Math.max(1, Math.floor(c.n || 1));
-    if (c.on === 'bets') return s.bets % n === 0;
-    if ((c.on === 'wins') !== !!win) return false;
-    var streak = win ? s.winStreak : s.lossStreak;
-    var total  = win ? s.wins : s.losses;
+    if (NOT_ON_PROVIDER[c.trigger]) return false;
+    var n = Math.max(1, Math.floor(c.n || 1)), streak, total;
+    if (c.on === 'bets') {
+      // every bet continues a streak of bets, so a Bets streak is the number of bets so far
+      streak = total = s.bets;
+    } else {
+      if ((c.on === 'wins') !== !!win) return false;
+      streak = win ? s.winStreak : s.lossStreak;
+      total  = win ? s.wins : s.losses;
+    }
     switch (c.trigger) {
       case 'every':         return total % n === 0;
       case 'everyStreak':   return streak % n === 0;
@@ -187,11 +216,11 @@
     var v = (c.amount !== undefined && c.amount !== null) ? (+c.amount || 0) : (+c.value || 0);
     switch (c.action) {
       case 'resetBet':       s.bet = r8(cfg.base); break;
-      case 'increaseBet':    s.bet = r8(s.bet * (1 + v/100)); break;
-      case 'decreaseBet':    s.bet = r8(s.bet * (1 - v/100)); break;
-      case 'addUnits':       s.bet = r8(s.bet + v * cfg.base); break;
-      case 'subUnits':       s.bet = r8(Math.max(cfg.base, s.bet - v * cfg.base)); break;
-      case 'setBet':         s.bet = r8(v); break;
+      case 'increaseBet':    s.bet = r8(Math.max(0, s.bet * (1 + v/100))); break;
+      case 'decreaseBet':    s.bet = r8(Math.max(0, s.bet * (1 - v/100))); break;
+      case 'addBet':         s.bet = r8(Math.max(0, s.bet + v)); break;
+      case 'subBet':         s.bet = r8(Math.max(0, s.bet - v)); break;
+      case 'setBet':         s.bet = r8(Math.max(0, v)); break;
       case 'resetChance':    s.chance = clampChance(cfg.chance); break;
       case 'increaseChance': s.chance = clampChance(s.chance * (1 + v/100)); break;
       case 'decreaseChance': s.chance = clampChance(s.chance * (1 - v/100)); break;
@@ -251,13 +280,14 @@
     var st = (seed || 12345) >>> 0;
     function rnd(){ st ^= st<<13; st>>>=0; st ^= st>>17; st ^= st<<5; st>>>=0; return st/4294967296; }
     var out = { sessions:sessions, wagered:0, net:0, bets:0, hitProfit:0, hitLoss:0, bust:0,
-                up:0, worst:0, bestStreak:0, nets:[] };
+                up:0, worst:0, bestStreak:0, unfinished:0, nets:[] };
     for (var k = 0; k < sessions; k++) {
       var s = newSession(cfg), guard = 0;
       while (!s.stopped && guard++ < maxBets) {
         if (s.bet > s.balance + 1e-9) { s.stopped = true; s.stopReason = 'Balance too low for next bet'; break; }
         settle(s, rnd() < winOutcomes(s.chance)/10001, null);
       }
+      if (!s.stopped) out.unfinished++;   // still running after maxBets bets
       out.wagered += s.wagered; out.net += s.net; out.bets += s.bets; out.nets.push(s.net);
       if (s.stopReason === 'Stop on profit reached') out.hitProfit++;
       if (s.stopReason === 'Stop on loss reached') out.hitLoss++;
@@ -276,11 +306,241 @@
 
   function randomHex(n) { var b = new Uint8Array(n); (root.crypto || globalThis.crypto).getRandomValues(b); return hex(b); }
 
+  // ---------- Export to Provider ----------
+  // Turns a Lab setup into the provider's own Advanced Bet entries: game settings, every condition in
+  // The provider's wording and order, the Lab's stops written as the provider profit conditions, and anything
+  // the player has to do by hand (or that the provider cannot do at all).
+  // extras: { name, startBalance, sizing:{mode:'fixed'|'div'|'pct', val}, rebase, rotate:{mode,n} }
+  function providerSheet(cfg, extras) {
+    extras = extras || {};
+    var a8 = function (x) { return (+x || 0).toFixed(8); };
+    var pc = function (x) { x = +x || 0; var t = x.toFixed(2); return (+t === x ? t : String(r8(x))) + ' %'; };
+    var ch = clampChance(cfg.chance), dir = cfg.dir === 'over' ? 'over' : 'under';
+    var label = {}; ACTIONS.forEach(function (x) { label[x[0]] = x; });
+    var tl = {}; TRIGGERS.forEach(function (x) { tl[x[0]] = x[1]; });
+    var rows = [], cannot = [], steps = [];
+    // a negative Profit amount is the same condition as a positive Loss amount (and the other way
+    // round), so every amount on the sheet is zero or more, as the provider's fields expect
+    var FLIP = { profitAbove: 'lossBelow', profitGte: 'lossLte', profitBelow: 'lossAbove', profitLte: 'lossGte',
+                 lossAbove: 'profitBelow', lossGte: 'profitLte', lossBelow: 'profitAbove', lossLte: 'profitGte' };
+    function addRow(c, why) {
+      var lvl = LEVEL[c.trigger], on, act = label[c.action], amt = lvl ? c.amount : c.value, doTxt;
+      if (!act || !(lvl || tl[c.trigger]) || NOT_ON_PROVIDER[c.trigger] || NOT_ON_PROVIDER[c.action]) {
+        cannot.push('A condition using "' + (c.trigger) + ' / ' + (c.action) + '" is not something the provider has, so it is left out.');
+        return;
+      }
+      if (lvl) {
+        var t = c.trigger, v = +c.value || 0;
+        if (v < 0 && FLIP[t]) { t = FLIP[t]; v = -v; }
+        on = { kind: 'Profit Condition', text: 'On ' + LEVEL[t][0] + ' ' + LEVEL[t][1] + ' ' + a8(v) };
+      } else {
+        var word = c.on === 'bets' ? 'Bets' : c.on === 'wins' ? 'Wins' : 'Losses';
+        on = { kind: 'Bet Condition', text: 'On ' + tl[c.trigger] + ' ' + Math.max(1, Math.floor(+c.n || 1)) + ' ' + word };
+      }
+      var k = act[3];
+      doTxt = act[1] + (k === 'pct' ? ' ' + pc(amt) : k === 'amount' ? ' ' + a8(amt)
+        : k === 'chance' ? ' ' + clampChance(+amt || 0).toFixed(4) + ' %'
+        : k === 'points' ? ' ' + (+amt || 0) : '');
+      rows.push({ kind: on.kind, on: on.text, act: doTxt, why: why || '' });
+    }
+    (cfg.conditions || []).forEach(function (c) { if (c.enabled !== false) addRow(c); });
+    // the Lab checks these after the conditions, in this order, which is what the provider does with
+    // condition blocks placed at the bottom of the list
+    if (cfg.maxBetCap > 0) cannot.push('The provider has no bet limit, so the Lab\u2019s cap of ' + a8(cfg.maxBetCap) +
+      ' cannot be copied. On the provider the bet can grow past it, so set the cap to 0 in the Lab to see what the provider will really do.');
+    if (cfg.stopOnAnyWin) addRow({ trigger: 'every', n: 1, on: 'wins', action: 'stop' }, 'the Lab\u2019s Stop on any win');
+    if (cfg.stopProfit > 0) addRow({ trigger: 'profitGte', value: cfg.stopProfit, action: 'stop' }, 'the Lab\u2019s stop on profit');
+    if (cfg.stopLoss > 0) addRow({ trigger: 'lossGte', value: cfg.stopLoss, action: 'stop' }, 'the Lab\u2019s stop on loss');
+
+    var sz = extras.sizing || { mode: 'fixed' }, bal = +extras.startBalance || +cfg.balance || 0;
+    steps.push('Before you start: on the provider\u2019s Dice, open Auto, choose Create Strategy, give it a name, add the conditions above in the same order, and save it.');
+    steps.push('Each time: choose the strategy under Select Strategy, set the Bet Amount, Number of Bets, ' +
+      (dir === 'under' ? 'Roll Under' : 'Roll Over') + ' and Win Chance shown above, then press Start Autobet.');
+    var usesBal = (cfg.conditions || []).some(function (c) { return c.enabled !== false && LEVEL[c.trigger] && LEVEL[c.trigger][0] === 'Balance'; });
+    if (usesBal) steps.push('Balance conditions read your real the provider balance. The amounts here are for a balance of ' + a8(bal) +
+      '. If yours is different when you start, change those amounts by the same difference first.');
+    if (sz.mode === 'div' || sz.mode === 'pct') steps.push('The bet amount is ' + (sz.mode === 'div' ? 'your balance divided by ' + sz.val : sz.val + '% of your balance') +
+      ', which is ' + a8(cfg.base) + ' for a balance of ' + a8(bal) + '. The provider uses a fixed amount, so work it out from your balance before each start, and scale any amounts in the conditions the same way.');
+    if (extras.rebase) steps.push('Re-basing is on: whenever the autobet stops at the profit stop, work out the bet amount and the stop amounts again from your new balance, update the strategy, and start again.');
+    if (extras.rotate && extras.rotate.mode && extras.rotate.mode !== 'off') {
+      var rm = extras.rotate.mode, rn = extras.rotate.n;
+      steps.push('Optional seed change (it does not change your odds): ' + (rm === 'bets' ? 'every ' + rn + ' bets' : rm === 'profit' ? 'each time you are up by ' + a8(rn) : 'each time you are down by ' + a8(rn)) +
+        ', stop the autobet, open Fairness and change the seed pair, then start again. Stopping and starting resets the provider\u2019s streak and profit counts, so the strategy then starts over.');
+    }
+    if (!(cfg.stopProfit > 0) && !(cfg.stopLoss > 0) && !(cfg.maxBets > 0) &&
+        !rows.some(function (r) { return /Stop autobet/.test(r.act); }))
+      steps.push('Nothing in this strategy stops it, so it runs until you press Stop Autobet or your balance cannot cover the next bet.');
+    steps.push('When the autobet stops, the session is over. The provider counts Profit and Loss from when you pressed Start Autobet.');
+
+    var L = [];
+    L.push('DICELABS \u2192 PROVIDER DICE: ' + (extras.name || 'Your strategy'));
+    L.push('');
+    L.push('GAME SETTINGS');
+    L.push('  Bet Amount       ' + a8(cfg.base));
+    L.push('  Number of Bets   ' + (cfg.maxBets > 0 ? cfg.maxBets : '0 (no limit)'));
+    L.push('  Multiplier       ' + multiplierFor(ch).toFixed(4) + '\u00d7');
+    L.push('  ' + (dir === 'under' ? 'Roll Under' : 'Roll Over ') + '       ' + targetFor(ch, dir).toFixed(2));
+    L.push('  Win Chance       ' + ch.toFixed(4) + ' %');
+    L.push('');
+    L.push('CONDITIONS (The provider runs them top down)');
+    if (!rows.length) L.push('  None. Every bet is the same.');
+    rows.forEach(function (r, i) {
+      L.push('  Condition ' + (i + 1) + ' \u2013 ' + r.kind + (r.why ? '   (' + r.why + ')' : ''));
+      L.push('    ' + r.on);
+      L.push('    Do ' + r.act);
+    });
+    if (cannot.length) { L.push(''); L.push('CANNOT BE COPIED TO PROVIDER'); cannot.forEach(function (t) { L.push('  \u2022 ' + t); }); }
+    L.push('');
+    L.push('YOUR STEPS');
+    steps.forEach(function (t, i) { L.push('  ' + (i + 1) + '. ' + t); });
+    return { text: L.join('\n'), rows: rows, steps: steps, cannot: cannot,
+             game: { bet: r8(cfg.base), bets: cfg.maxBets || 0, multiplier: multiplierFor(ch), dir: dir, target: targetFor(ch, dir), chance: ch } };
+  }
+
+
+  // ---- Strategy import (the format an AI model writes from the guide in llms.txt) ----
+  // Data only, never code: the text is parsed as JSON, every key is checked against a fixed list,
+  // every number against a fixed range, and anything unknown is refused with a message a person
+  // can paste back to the model. Nothing here runs or evaluates what it reads.
+  var IMPORT = {
+    format: 'dicelabs-strategy', version: 1,
+    maxChars: 65536, maxConditions: 50, nameMax: 60,
+    maxAmount: 1e12, maxCount: 1000000, maxBets: 1000000,
+    pctUp: [0, 100000], pctDown: [0, 100], points: [0, 96],
+    topKeys: ['format', 'version', 'name', 'winChance', 'direction', 'balance', 'baseBet',
+              'stopOnProfit', 'stopOnLoss', 'numberOfBets', 'stopOnAnyWin', 'conditions'],
+    required: ['format', 'version', 'name', 'winChance', 'balance', 'baseBet', 'conditions'],
+    condKeys: ['trigger', 'count', 'on', 'threshold', 'action', 'value', 'enabled'],
+    on: ['bets', 'wins', 'losses'], directions: ['under', 'over']
+  };
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function decimals(x) {   // decimal places in the shortest way of writing x (as JSON wrote it)
+    if (!isFinite(x)) return 99;
+    var m = String(Math.abs(x)).match(/^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/);
+    if (!m) return 99;
+    var d = (m[2] || '').length - (m[3] ? +m[3] : 0);
+    return Math.max(0, d);
+  }
+  // Pulls the JSON object out of what a model replied: the first ``` fenced block if there is one,
+  // otherwise everything from the first { to the last }.
+  function extractJson(text) {
+    var t = String(text);
+    var f = t.indexOf('```');
+    if (f >= 0) {
+      var nl = t.indexOf('\n', f), end = t.indexOf('```', f + 3);
+      if (nl >= 0 && end > nl) t = t.slice(nl + 1, end);
+      else if (end > f) t = t.slice(f + 3, end);
+    }
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    return a >= 0 && b > a ? t.slice(a, b + 1) : t.trim();
+  }
+  function parseImport(text) {
+    var errs = [], I = IMPORT;
+    var fail = function (m) { errs.push(m); };
+    if (typeof text !== 'string' || !text.trim()) return { ok: false, errors: ['The text is empty. Paste the strategy JSON your model wrote.'] };
+    if (text.length > I.maxChars) return { ok: false, errors: ['The text is ' + text.length + ' characters long; the limit is ' + I.maxChars + '. A strategy is a short JSON object.'] };
+    var o;
+    try { o = JSON.parse(extractJson(text)); }
+    catch (e) { return { ok: false, errors: ['This is not valid JSON (' + String(e && e.message || e).slice(0, 120) + '). Send only the JSON object, with double quotes and no comments.'] }; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, errors: ['The JSON must be one object { ... } describing one strategy, not a list or a single value.'] };
+    Object.keys(o).forEach(function (k) { if (I.topKeys.indexOf(k) < 0) fail('Unknown field "' + String(k).slice(0, 40) + '". Allowed fields: ' + I.topKeys.join(', ') + '.'); });
+    I.required.forEach(function (k) { if (!own(o, k)) fail('Missing required field "' + k + '".'); });
+    if (errs.length) return { ok: false, errors: errs };
+    if (o.format !== I.format) fail('"format" must be "' + I.format + '".');
+    if (o.version !== I.version) fail('"version" must be the number ' + I.version + '.');
+    // numbers: type, range and decimal places
+    function num(v, label, lo, hi, dp, intOnly) {
+      if (typeof v !== 'number' || !isFinite(v)) { fail('"' + label + '" must be a number (no quotes).'); return null; }
+      if (v < lo || v > hi) { fail('"' + label + '" is ' + v + '; it must be from ' + lo + ' to ' + hi + '.'); return null; }
+      if (intOnly && Math.floor(v) !== v) { fail('"' + label + '" must be a whole number.'); return null; }
+      if (dp !== null && decimals(v) > dp) { fail('"' + label + '" has more than ' + dp + ' decimal places.'); return null; }
+      return v;
+    }
+    var name = '';
+    if (typeof o.name !== 'string') fail('"name" must be text.');
+    else {
+      name = o.name.trim();
+      if (!name) fail('"name" is empty.');
+      else if (name.length > I.nameMax) fail('"name" is ' + name.length + ' characters; the limit is ' + I.nameMax + '.');
+      else if (/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(name)) fail('"name" contains control or invisible characters. Use plain letters, numbers and punctuation.');
+    }
+    var chance = num(o.winChance, 'winChance', CHANCE_MIN, CHANCE_MAX, 2);
+    var dir = own(o, 'direction') ? o.direction : 'under';
+    if (I.directions.indexOf(dir) < 0) { fail('"direction" must be "under" or "over".'); dir = 'under'; }
+    var bal = num(o.balance, 'balance', 0, I.maxAmount, 8);
+    if (bal === 0) { fail('"balance" must be more than 0.'); bal = null; }
+    var base = num(o.baseBet, 'baseBet', 0, I.maxAmount, 8);
+    if (base === 0) { fail('"baseBet" must be more than 0.'); base = null; }
+    if (bal !== null && base !== null && base > bal) fail('"baseBet" (' + base + ') is larger than "balance" (' + bal + ').');
+    var sp = own(o, 'stopOnProfit') ? num(o.stopOnProfit, 'stopOnProfit', 0, I.maxAmount, 8) : 0;
+    var sl = own(o, 'stopOnLoss') ? num(o.stopOnLoss, 'stopOnLoss', 0, I.maxAmount, 8) : 0;
+    var nb = own(o, 'numberOfBets') ? num(o.numberOfBets, 'numberOfBets', 0, I.maxBets, 0, true) : 0;
+    var anyWin = false;
+    if (own(o, 'stopOnAnyWin')) { if (typeof o.stopOnAnyWin !== 'boolean') fail('"stopOnAnyWin" must be true or false.'); else anyWin = o.stopOnAnyWin; }
+    var conds = [];
+    if (!Array.isArray(o.conditions)) fail('"conditions" must be a list [ ... ] (it can be empty).');
+    else if (o.conditions.length > I.maxConditions) fail('"conditions" has ' + o.conditions.length + ' entries; the limit is ' + I.maxConditions + '.');
+    else o.conditions.forEach(function (c, i) {
+      var at = 'conditions[' + i + ']', before = errs.length;
+      if (!c || typeof c !== 'object' || Array.isArray(c)) { fail(at + ' must be an object { ... }.'); return; }
+      Object.keys(c).forEach(function (k) { if (I.condKeys.indexOf(k) < 0) fail(at + ' has an unknown field "' + String(k).slice(0, 40) + '". Allowed: ' + I.condKeys.join(', ') + '.'); });
+      var trig = TRIGGERS.filter(function (t) { return t[0] === c.trigger; })[0];
+      var act = ACTIONS.filter(function (a) { return a[0] === c.action; })[0];
+      if (!trig) fail(at + '.trigger "' + String(c.trigger).slice(0, 40) + '" is not one of: ' + TRIGGERS.map(function (t) { return t[0]; }).join(', ') + '.');
+      if (!act) fail(at + '.action "' + String(c.action).slice(0, 40) + '" is not one of: ' + ACTIONS.map(function (a) { return a[0]; }).join(', ') + '.');
+      if (own(c, 'enabled') && typeof c.enabled !== 'boolean') fail(at + '.enabled must be true or false.');
+      if (!trig || !act) return;
+      var x = { trigger: trig[0], n: 1, on: 'bets', action: act[0], value: 0, enabled: c.enabled !== false };
+      if (trig[2] === 'count') {
+        if (!own(c, 'count')) fail(at + ' needs "count" (a whole number from 1 to ' + I.maxCount + ') for trigger "' + trig[0] + '".');
+        else { var n = num(c.count, at + '.count', 1, I.maxCount, 0, true); if (n !== null) x.n = n; }
+        if (I.on.indexOf(c.on) < 0) fail(at + '.on must be "bets", "wins" or "losses" for trigger "' + trig[0] + '".');
+        else x.on = c.on;
+        if (own(c, 'threshold')) fail(at + ' has "threshold", which only Balance, Loss and Profit triggers use.');
+      } else {
+        if (!own(c, 'threshold')) fail(at + ' needs "threshold" (an amount) for trigger "' + trig[0] + '".');
+        else { var th = num(c.threshold, at + '.threshold', -I.maxAmount, I.maxAmount, 8); if (th !== null) x.value = th; }
+        if (own(c, 'count')) fail(at + ' has "count", which only the streak and Every triggers use.');
+        if (own(c, 'on')) fail(at + ' has "on", which only the streak and Every triggers use.');
+      }
+      var v = 0;
+      if (act[2]) {
+        if (!own(c, 'value')) fail(at + ' needs "value" for action "' + act[0] + '".');
+        else {
+          var k = act[3], r;
+          if (k === 'pct') r = (act[0] === 'decreaseBet' || act[0] === 'decreaseChance') ? I.pctDown : I.pctUp, v = num(c.value, at + '.value', r[0], r[1], 4);
+          else if (k === 'amount') v = num(c.value, at + '.value', 0, I.maxAmount, 8);
+          else if (k === 'points') v = num(c.value, at + '.value', I.points[0], I.points[1], 2);
+          else if (k === 'chance') v = num(c.value, at + '.value', CHANCE_MIN, CHANCE_MAX, 2);
+        }
+      } else if (own(c, 'value')) fail(at + ' has "value", but action "' + act[0] + '" takes none.');
+      if (errs.length > before) return;
+      if (trig[2] === 'count') x.value = v; else x.amount = v;
+      conds.push(x);
+    });
+    if (errs.length) return { ok: false, errors: errs.slice(0, 20).concat(errs.length > 20 ? ['...and ' + (errs.length - 20) + ' more.'] : []) };
+    return { ok: true, errors: [], strategy: { name: name, chance: chance, dir: dir, balance: bal, base: base,
+      stopProfit: sp, stopLoss: sl, maxBets: nb, stopOnAnyWin: anyWin, conditions: conds } };
+  }
+  // The engine form written back out in the import format (used for the guide's checks and Copy out)
+  function toImportFormat(st) {
+    return { format: IMPORT.format, version: IMPORT.version, name: st.name, winChance: st.chance, direction: st.dir,
+      balance: st.balance, baseBet: st.base, stopOnProfit: st.stopProfit || 0, stopOnLoss: st.stopLoss || 0,
+      numberOfBets: st.maxBets || 0, stopOnAnyWin: !!st.stopOnAnyWin,
+      conditions: st.conditions.map(function (c) {
+        var lvl = !!LEVEL[c.trigger], act = ACTIONS.filter(function (a) { return a[0] === c.action; })[0], o = { trigger: c.trigger };
+        if (lvl) o.threshold = c.value; else { o.count = c.n; o.on = c.on; }
+        o.action = c.action;
+        if (act && act[2]) o.value = lvl ? c.amount : c.value;
+        if (c.enabled === false) o.enabled = false;
+        return o; }) };
+  }
+
   var api = { sha256Hex:sha256Hex, hmacSha256Hex:function(k,m){ return hex(hmacSha256(k,m)); },
     generateFloats:generateFloats, diceRoll:diceRoll, multiplierFor:multiplierFor, targetFor:targetFor,
     isWin:isWin, winOutcomes:winOutcomes, rtp:rtp, clampChance:clampChance,
     newSession:newSession, settle:settle, playBet:playBet, simulate:simulate, randomHex:randomHex,
-    TRIGGERS:TRIGGERS, ACTIONS:ACTIONS, PRESETS:PRESETS, r8:r8,
+    providerSheet:providerSheet, parseImport:parseImport, toImportFormat:toImportFormat, IMPORT:IMPORT, TRIGGERS:TRIGGERS, ACTIONS:ACTIONS, PRESETS:PRESETS, LEVEL:LEVEL, NOT_ON_PROVIDER:NOT_ON_PROVIDER, CHANCE_MIN:CHANCE_MIN, CHANCE_MAX:CHANCE_MAX, r8:r8,
     CHANCE_MIN:CHANCE_MIN, CHANCE_MAX:CHANCE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DiceEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

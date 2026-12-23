@@ -133,10 +133,20 @@
   .lastroll{position:absolute;top:-34px;transform:translateX(-50%);background:var(--panel2);
     border:1px solid var(--line2);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px;
     white-space:nowrap}
-  .stratbar{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:end;margin-bottom:8px}
+  .stratbar{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:end;margin-bottom:8px}
   .stratbar button{padding:6px 10px}
   .saveas{display:none;grid-template-columns:1fr auto auto;gap:6px;margin-bottom:9px}
   .saveas.show{display:grid}
+  .imppanel{display:none;margin-bottom:9px;padding:9px;border:1px solid var(--line);border-radius:8px}
+  .imppanel.show{display:block}
+  .imppanel textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .imppanel .pv{margin-top:8px}
+  .imppanel .pv dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 6px}
+  .imppanel .pv dt{opacity:.75}
+  .imppanel .pv dd{margin:0}
+  .imppanel .pv ol{margin:4px 0 8px;padding-left:22px}
+  .imppanel .errs{margin:4px 0 6px;padding-left:20px}
+  .aiguide{margin:0 0 8px}
   /* side-by-side runs */
   .lane{display:grid;grid-template-columns:12px minmax(150px,1.6fr) repeat(4,minmax(70px,1fr)) 92px 24px;gap:5px;align-items:end;margin-bottom:6px}
   .lane label{font-size:9.5px}
@@ -171,6 +181,43 @@
   body.compact .card{padding:9px}
   body.compact .row,body.compact .row3,body.compact .f{margin-bottom:6px}
   body.compact .stats{gap:5px}
+  /* builder-css-start */
+  .bld{display:block}
+  .bld .bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:9px}
+  .bld .bgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+  @media(max-width:760px){.bld .bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .bld .bnote{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--dim);margin:0 0 10px}
+  .bld .bnote b{color:var(--ink)}
+  .bld .bh{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:650;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
+  .bld .bh:first-child{border-top:0;padding-top:0;margin-top:0}
+  .bld .rule{display:grid;grid-template-columns:22px 1.6fr .6fr .8fr 18px 1.6fr .8fr .8fr auto;gap:5px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px}
+  .bld .rule.off{opacity:.55}
+  .bld .rule .num{font-family:var(--mono);color:var(--faint);font-size:11px;text-align:center}
+  .bld .rule .arrow{color:var(--faint);text-align:center}
+  .bld .rule .acts{display:flex;gap:3px}
+  .bld .rule .acts button{padding:4px 7px;font-size:12px}
+  .bld .rule input,.bld .rule select{padding:5px 6px;font-size:12px}
+  @media(max-width:760px){.bld .rule{grid-template-columns:22px 1fr 1fr;}.bld .rule .arrow{display:none}}
+  .bld .knob{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:5px;align-items:center;margin-bottom:5px}
+  .bld .bstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0}
+  @media(max-width:760px){.bld .bstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .bld .bstat{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+  .bld .bstat .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  .bld .bstat .v{font-family:var(--mono);font-size:15px;margin-top:1px}
+  .bld .bstat .s{font-size:11px;color:var(--faint)}
+  .bld .bstatus{font-size:12px;color:var(--dim);margin:4px 0}
+  .bld .bbar{height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+  .bld .bbar i{display:block;height:100%;width:0;background:var(--accent)}
+  .bld .bwrap{max-height:420px;overflow:auto}
+  .bld .bwrap td.desc{white-space:normal;text-align:left;font-family:inherit;min-width:220px}
+  .bld .bwrap td .btns{flex-wrap:nowrap}
+  .bld .bwrap td button{padding:3px 8px;font-size:11.5px;flex:0 0 auto;min-width:0}
+  .bld .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);margin:0 0 6px}
+  .bld .fams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-bottom:8px}
+  .bld .bchart{width:100%;height:auto;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:7px}
+  .bld .err{color:var(--lose);font-size:12px;white-space:pre-line;margin:4px 0}
+  .bld .good{color:var(--win)}
+  /* builder-css-end */
 </style>
 </head>
 <body>
@@ -207,8 +254,8 @@
         </div>
         <div class="f">
           <label>Win chance % <span id="chLab" class="mut"></span></label>
-          <input id="chance" type="number" step="0.01" min="0.01" max="98" value="33">
-          <input id="chSlider" type="range" min="1" max="9800" value="3300" style="margin-top:5px">
+          <input id="chance" type="number" step="0.01" min="2" max="98" value="33">
+          <input id="chSlider" type="range" min="200" max="9800" value="3300" style="margin-top:5px">
         </div>
         <div class="f"><label>Start direction</label>
           <select id="dir"><option value="under">Roll Under</option><option value="over">Roll Over</option></select>
@@ -245,20 +292,6 @@
         </div>
         <div class="inline" style="margin-bottom:4px">
           <input type="checkbox" id="rebase"><label for="rebase">Re-base from the new balance after each profit stop</label>
-        </div>
-        <div class="sect">Builders</div>
-        <div class="row">
-          <div><label>Ladder step ratio</label><input id="ladRatio" type="number" step="0.05" value="1.25"></div>
-          <div><label>Steps up / down</label><input id="ladSteps" value="8/6"></div>
-        </div>
-        <div class="row">
-          <div><label>Press &alpha; (1 = proportional)</label><input id="ladAlpha" type="number" step="0.1" value="1"></div>
-          <div><label>Press applies</label><select id="ladAsym"><option value="0">Both directions</option><option value="1">Only above start</option></select></div>
-        </div>
-        <div class="btns" style="margin-bottom:9px"><button id="buildLadder">Build proportional ladder</button></div>
-        <div class="row">
-          <div><label>Risk anchor: divisor at 2.0000&times;</label><input id="parityAnchor" type="number" value="312"></div>
-          <div style="align-self:end"><button id="parityBtn" style="width:100%">Risk-parity divisor</button></div>
         </div>
         <div class="hint" id="sizeHint"></div>
       </div>
@@ -362,9 +395,11 @@
 
       <div class="card" data-card="conds">
         <h2>Strategy &amp; conditions <span class="h2x">checked top to bottom after each bet</span></h2>
+        <p class="hint aiguide">Want an AI model to build a strategy? Give it <a href="llms.txt">this site's llms.txt guide</a>, tell it your goal, then paste its reply into Import.</p>
         <div class="stratbar">
           <div><label>Strategy</label><select id="preset"></select></div>
           <button id="stratSave" title="Save the current setup as a strategy">Save as&hellip;</button>
+          <button id="stratImport" title="Add a strategy written in the DiceLabs import format, for example by an AI model">Import&hellip;</button>
           <button id="stratDel" class="danger" title="Remove the chosen strategy from the list">Delete</button>
         </div>
         <div class="saveas" id="saveAs">
@@ -372,14 +407,25 @@
           <button id="saveGo" class="primary">Save</button>
           <button id="saveCancel">Cancel</button>
         </div>
+        <div class="imppanel" id="aiPanel">
+          <p class="hint" style="margin:0 0 6px">Paste a strategy in the DiceLabs import format, or open a file. To have an AI model write one, give it the guide at <a href="llms.txt">llms.txt</a> on this site and describe what you want. Only data is read, never code, and nothing is saved until you press Add.</p>
+          <textarea id="aiText" rows="7" maxlength="65536" spellcheck="false" autocomplete="off" placeholder='{"format": "dicelabs-strategy", "version": 1, ...}'></textarea>
+          <div class="btns left" style="margin-top:6px">
+            <button id="aiCheck" class="primary">Check</button>
+            <button id="aiFileBtn">Open a file&hellip;</button>
+            <input type="file" id="aiFile" accept=".json,.txt,application/json,text/plain" hidden>
+            <button id="aiCancel">Cancel</button>
+          </div>
+          <div class="banner" id="aiMsg" style="margin-top:6px"></div>
+          <div class="pv" id="aiPreview"></div>
+        </div>
         <div class="banner" id="stratMsg"></div>
         <div id="conds"></div>
         <div class="btns" style="margin-top:8px">
           <button id="addCond">Add condition</button>
           <button id="clearCond">Clear all</button>
-          <button id="capRule">Add safety cap rule</button>
         </div>
-        <p class="hint">"Every N wins/losses" counts the running total since the session started; streak triggers count consecutive ones. A "Bet amount above X &rarr; Reset bet" rule at the bottom of the list acts as a safety net.</p>
+        <p class="hint">These are exactly the provider's conditions, run top down after every bet. "Every N wins/losses" counts the running total since the session started; streak triggers count consecutive ones, and a streak of Bets is every bet so far. Loss is the session's loss (the opposite of Profit).</p>
       </div>
 
       <div class="card" data-card="compare">
@@ -426,6 +472,7 @@
           <button data-tab="verify">Verify a roll</button>
           <button data-tab="real">Check against a real bet</button>
           <button data-tab="export">Export strategy</button>
+          <button data-tab="build">Strategy builder</button>
         </div>
 
         <div id="tab-hist">
@@ -465,9 +512,9 @@
           <div id="rWrap" style="max-height:260px;overflow:auto;margin-top:8px"></div>
         </div>
         <div id="tab-export" style="display:none">
-          <p class="hint" style="margin:0 0 9px">Entry sheet for the provider's native <strong>Create Strategy</strong> editor, in its own wording and order. Enter it once and it stays in your Select Strategy dropdown.</p>
+          <p class="hint" style="margin:0 0 9px"><strong>Export to Provider</strong> lists everything to enter in the provider's own <strong>Create Strategy</strong> editor, in the provider's wording and order: bet amount, multiplier, roll target and win chance, every condition with its values (the Lab's stops become the provider profit conditions), and any steps you have to do yourself and when.</p>
           <div class="btns" style="margin-bottom:9px">
-            <button id="expSteps" class="primary">Entry sheet</button>
+            <button id="expSteps" class="primary">Export to Provider</button>
             <button id="expJson">JSON</button>
             <button id="expCopy">Copy</button>
             <button id="expImport">Import JSON</button>
@@ -475,7 +522,10 @@
           <div class="banner" id="impMsg"></div>
           <textarea id="expOut" rows="18" style="font-size:11.5px;line-height:1.55;padding:9px"></textarea>
         </div>
-        <div id="tab-verify" style="display:none">
+
+        <div id="tab-build" style="display:none">
+          <div id="builderRoot"></div>
+        </div><!-- tab-build -->        <div id="tab-verify" style="display:none">
           <p class="hint" style="margin:0 0 9px">Recompute any roll: roll = floor(float &times; 10001) / 100, where float = sum of 4 bytes / 256^i from HMAC-SHA256(server seed, "client seed:nonce:0").</p>
           <div class="f"><label>Server seed</label><input id="vSS" placeholder="revealed server seed"></div>
           <div class="row">
@@ -510,7 +560,1150 @@
 
 <script src="engine.js"></script>
 <script>
+/* builder-code-start */
+// DiceLabs strategy builder core: exact evaluator, strategy families, optimizer, spec checker.
+// Every number it reports comes from the Lab engine's own rules (settle, multiplierFor, winOutcomes).
+// Browser: window.DiceBuilder (needs window.DiceEngine first). Node: require('./builder-core.js')(engine).
+//
+// Exact evaluation: a session is a Markov chain over engine states. Starting from newSession(cfg),
+// each live state is split into its win branch and its loss branch with the engine's exact
+// probability winOutcomes(chance)/10001, and each branch is advanced with the engine's own settle().
+// States that behave identically from here on are merged. Probability mass is followed until a
+// stop fires for all but a negligible remainder (default 1e-12), which is reported, never hidden.
+(function (root) {
+  'use strict';
+
+  function create(E) {
+    if (!E || typeof E.settle !== 'function') throw new Error('DiceBuilder needs the DiceEngine');
+
+    var TRIG = Object.create(null), ACT = Object.create(null);   // no inherited names such as "constructor"
+    E.TRIGGERS.forEach(function (t) { TRIG[t[0]] = { label: t[1], kind: t[2] }; });
+    E.ACTIONS.forEach(function (a) { ACT[a[0]] = { label: a[1], takesValue: a[2] }; });
+
+    function pWin(chance) { return E.winOutcomes(chance) / 10001; }
+    // Highest 2dp win chance whose multiplier is at least m (so one win pays at least m x the wager).
+    function chanceFor(m) {
+      if (!(m > 0)) return E.CHANCE_MAX;
+      var lo = Math.round(E.CHANCE_MIN * 100), hi = Math.round(E.CHANCE_MAX * 100);
+      var c = Math.min(hi, Math.max(lo, Math.floor(9900 / m + 1e-9)));
+      while (c < hi && E.multiplierFor((c + 1) / 100) >= m - 1e-12) c++;
+      while (c > lo && E.multiplierFor(c / 100) < m - 1e-12) c--;   // at the provider's 2% floor a win pays at most 49.5x
+      return c / 100;
+    }
+    function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+    function lcm(a, b) { return a / gcd(a, b) * b; }
+
+    // Which parts of the session state can change what happens next. Everything else is dropped
+    // from the merge key. Streak and count values are folded to a smaller value that makes every
+    // trigger fire exactly as the real value would.
+    function analyse(cfg) {
+      var a = { streakCap: 0, streakPer: 1, needStreak: false, totPer: 1, needTot: false,
+                betsPer: 1, betsCap: 0, needBets: false, exactBets: cfg.maxBets > 0 };
+      (cfg.conditions || []).forEach(function (c) {
+        if (c.enabled === false || !TRIG[c.trigger] || TRIG[c.trigger].kind !== 'count') return;
+        var n = Math.max(1, Math.floor(c.n || 1));
+        // a streak of Bets is the number of bets so far (every bet extends it)
+        if (c.on === 'bets') {
+          a.needBets = true;
+          if (c.trigger === 'every' || c.trigger === 'everyStreak') a.betsPer = lcm(a.betsPer, n);
+          else a.betsCap = Math.max(a.betsCap, n);
+          return;
+        }
+        if (c.trigger === 'every') { a.needTot = true; a.totPer = lcm(a.totPer, n); }
+        else if (c.trigger === 'everyStreak') { a.needStreak = true; a.streakPer = lcm(a.streakPer, n); }
+        else { a.needStreak = true; a.streakCap = Math.max(a.streakCap, n); }
+      });
+      if (a.betsPer > 1e6) a.exactBets = true;
+      if (a.totPer > 1e6) a.totPer = 0;      // 0 = keep the exact count
+      if (a.streakPer > 1e6) a.streakPer = 0;
+      return a;
+    }
+    function foldStreak(s, a) {
+      var C = a.streakCap + 1;
+      if (s <= C) return s;
+      return a.streakPer ? C + ((s - C) % a.streakPer) : s;
+    }
+    function canon(s, a) {
+      if (a.needStreak) { s.winStreak = foldStreak(s.winStreak, a); s.lossStreak = foldStreak(s.lossStreak, a); }
+      else { s.winStreak = s.winStreak ? 1 : 0; s.lossStreak = s.lossStreak ? 1 : 0; }
+      if (a.needTot && a.totPer) { s.wins %= a.totPer; s.losses %= a.totPer; }
+      else if (!a.needTot) { s.wins = 0; s.losses = 0; }
+      if (!a.exactBets) {
+        if (!a.needBets) s.bets = 0;
+        else { var C = a.betsCap + 1; if (s.bets > C) s.bets = C + ((s.bets - C) % a.betsPer); }
+      }
+    }
+    // Direction is left out on purpose: under and over win on the same number of outcomes,
+    // and only "Switch over/under" reads it, so it never changes a probability.
+    function keyOf(s, a) {
+      var k = s.net + '|' + s.bet + '|' + s.chance + '|' + s.winStreak + '|' + s.lossStreak;
+      if (a.needTot) k += '|' + s.wins + '|' + s.losses;
+      if (a.needBets || a.exactBets) k += '|' + s.bets;
+      return k;
+    }
+    function clone(s) {
+      return { cfg: s.cfg, bet: s.bet, dir: s.dir, chance: s.chance, balance: s.balance, net: s.net,
+        wagered: 0, bets: s.bets, wins: s.wins, losses: s.losses, winStreak: s.winStreak,
+        lossStreak: s.lossStreak, peak: 0, drawdown: 0, maxBet: 0, bestWinStreak: 0, worstLossStreak: 0,
+        stopped: false, stopReason: '', history: null, rotations: 0 };
+    }
+
+    // exact(cfg, opt): opt.target (net counted as reaching the goal), opt.tol, opt.maxSteps,
+    // opt.maxStates, opt.timeMs. Returns probabilities, expected values and the outcome spread.
+    function exact(cfg, opt) {
+      opt = opt || {};
+      var t0 = Date.now(), tol = opt.tol || 1e-12, a = analyse(cfg);
+      // noFold keeps every counter exact (slower); the tests use it to prove the folding changes nothing
+      if (opt.noFold) a = { streakCap: Infinity, streakPer: 0, needStreak: true, totPer: 0, needTot: true, betsPer: 1, betsCap: 0, needBets: true, exactBets: true };
+      var maxSteps = cfg.maxBets > 0 ? cfg.maxBets : (opt.maxSteps || 200000);
+      var maxStates = opt.maxStates || 250000, timeMs = opt.timeMs || 20000, maxWork = opt.maxWork || Infinity, work = 0;
+      var eps = 1e-8 * Math.max(1, cfg.balance || 1);
+      var hasTarget = opt.target !== undefined && opt.target !== null;
+      var target = hasTarget ? +opt.target : (cfg.stopProfit > 0 ? cfg.stopProfit : Infinity);
+      var r = { status: 'exact', pTarget: 0, byReason: {}, ev: 0, wagered: 0, avgBets: 0,
+        worstLoss: 0, bestNet: -Infinity, maxBet: 0, unresolved: 0, steps: 0, peakStates: 0, dist: null, ms: 0 };
+      var dist = {};
+      function end(s, p) {
+        var why = s.stopReason || 'Stopped';
+        r.byReason[why] = (r.byReason[why] || 0) + p;
+        r.ev += p * s.net;
+        if (s.net >= target - eps) r.pTarget += p;
+        if (-s.net > r.worstLoss) r.worstLoss = -s.net;
+        if (s.net > r.bestNet) r.bestNet = s.net;
+        var k = String(s.net); dist[k] = (dist[k] || 0) + p;
+      }
+      var s0 = E.newSession(cfg); s0.history = null; canon(s0, a);
+      var cur = new Map(); cur.set(keyOf(s0, a), { s: s0, p: 1 });
+      var alive = 1, step = 0;
+      while (cur.size) {
+        if (step >= maxSteps) { r.status = cfg.maxBets > 0 ? 'exact' : 'partial'; break; }
+        if (alive < tol) { r.status = 'exact'; break; }
+        if (cur.size > maxStates) { r.status = 'too-complex'; break; }
+        // maxWork (states expanded) is a budget that does not depend on how fast the device is,
+        // so the optimizer gives the same answer every run; timeMs is only a safety net
+        if (work > maxWork) { r.status = 'too-slow'; break; }
+        if (((step & 15) === 0 || cur.size > 64) && Date.now() - t0 > timeMs) { r.status = 'too-slow'; break; }
+        work += cur.size;
+        // optimizer shortcut: even if every live session still reached the target, this candidate
+        // could not beat the best one found so far, so stop working on it
+        if (opt.cutoff > 0 && r.pTarget + alive < opt.cutoff - 1e-12) { r.status = 'dominated'; break; }
+        var next = new Map(); alive = 0;
+        cur.forEach(function (o) {
+          var s = o.s, p = o.p;
+          if (s.bet > s.balance + 1e-9) { s.stopped = true; s.stopReason = 'Balance too low for next bet'; end(s, p); return; }
+          r.wagered += p * s.bet; r.avgBets += p;
+          if (s.bet > r.maxBet) r.maxBet = s.bet;
+          var q = pWin(s.chance);
+          for (var w = 0; w < 2; w++) {
+            var pp = p * (w ? q : 1 - q);
+            if (pp === 0) continue;
+            var t = clone(s);
+            E.settle(t, !!w, null);
+            if (t.stopped) { end(t, pp); continue; }
+            canon(t, a);
+            var k = keyOf(t, a), had = next.get(k);
+            if (had) had.p += pp; else next.set(k, { s: t, p: pp });
+            alive += pp;
+          }
+        });
+        cur = next; step++;
+        if (cur.size > r.peakStates) r.peakStates = cur.size;
+      }
+      // a run cut off by "Number of bets" lands here only when maxBets is hit inside settle,
+      // so anything still alive was cut off by a limit of this calculation, not by the strategy
+      cur.forEach(function (o) { r.unresolved += o.p; });
+      if (r.unresolved > 0) {
+        var unres = 0;
+        cur.forEach(function (o) { unres += o.p * o.s.net; if (-o.s.net > r.worstLoss) r.worstLoss = -o.s.net; });
+        r.evUnresolved = unres;
+      }
+      if (r.unresolved <= tol && r.status !== 'exact' && r.status !== 'too-complex' && r.status !== 'too-slow') r.status = 'exact';
+      r.steps = step;
+      r.edge = r.wagered > 0 ? -(r.ev + (r.evUnresolved || 0)) / r.wagered : 0;
+      r.pFail = 1 - r.pTarget - r.unresolved;
+      r.dist = Object.keys(dist).map(function (k) { return { net: +k, p: dist[k] }; })
+        .sort(function (x, y) { return x.net - y.net; });
+      if (r.bestNet === -Infinity) r.bestNet = 0;
+      r.ms = Date.now() - t0;
+      return r;
+    }
+
+    // ---------- the goal ----------
+    // goal = { balance, targetPct, stopPct, maxBets, allowOvershoot, maxBetPct, minAvgBets }
+    function goalAmounts(g) {
+      var bal = +g.balance > 0 ? +g.balance : 1000;
+      return { bal: bal, G: bal * (+g.targetPct || 0) / 100, L: bal * (+g.stopPct || 0) / 100,
+               maxBets: Math.max(0, Math.floor(+g.maxBets || 0)) };
+    }
+    function fairCeiling(g) { var a = goalAmounts(g); return a.L / (a.L + a.G); }
+    function checkGoal(g) {
+      var e = [], a = goalAmounts(g || {});
+      if (!(+g.balance > 0)) e.push('Starting balance must be above 0.');
+      if (!(+g.targetPct > 0)) e.push('Target must be above 0%.');
+      if (!(+g.stopPct > 0) || +g.stopPct > 100) e.push('Stop loss must be between 0% and 100%.');
+      if (+g.maxBetPct < 0) e.push('Largest bet limit cannot be negative.');
+      if (+g.minAvgBets < 0) e.push('Average bets cannot be negative.');
+      return { ok: !e.length, errors: e, amounts: a };
+    }
+
+    // ---------- strategy families the optimizer can search ----------
+    var CH = [2, 3, 5, 8, 10, 12.5, 15, 20, 25, 30, 33, 40, 45, 49.5, 55, 60, 66, 70, 75, 80, 85, 90, 95, 98];
+    function r8(x) { return Math.round(x * 1e8) / 1e8; }
+    function base(a, b, extra) {
+      var c = { base: r8(b), chance: 49.5, dir: 'under', balance: a.bal, conditions: [], stopProfit: r8(a.G),
+                stopLoss: 0, maxBets: a.maxBets, maxBetCap: 0, stopOnAnyWin: false };
+      for (var k in extra) c[k] = extra[k];
+      return c;
+    }
+    // Stop loss that keeps the worst case at or under L when no bet can exceed bmax:
+    // the session stops as soon as one more full loss could pass L.
+    function guardStop(L, bmax) { return r8(Math.max(1e-8, L - bmax + Math.max(1e-8, L * 1e-9))); }
+
+    var FAMILIES = [
+      { id: 'single', name: 'One bet',
+        about: 'A single bet of your whole stop-loss at the win chance that pays your target. Proven to be the most reliable way to reach a target before a stop.',
+        params: [],
+        build: function (a) {
+          return base(a, a.L, { chance: chanceFor((a.L + a.G) / a.L), stopProfit: 0, maxBets: 1 });
+        },
+        describe: function (p, cfg) { return 'One bet of ' + fmtAmt(cfg.base) + ' at ' + cfg.chance + '%'; } },
+      { id: 'flat', name: 'Flat bet',
+        about: 'The same bet at the same win chance until the target or the stop.',
+        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: CH },
+                 { key: 'k', label: 'Stop-loss split into', min: 1, max: 200, step: 1, int: true, grid: [1, 2, 3, 4, 5, 6, 8, 10, 15, 20] }],
+        build: function (a, p) {
+          var b = a.L / Math.round(p.k);
+          return base(a, b, { chance: E.clampChance(p.chance), stopLoss: guardStop(a.L, b) });
+        },
+        describe: function (p) { return 'Bet 1/' + Math.round(p.k) + ' of the stop at ' + E.clampChance(p.chance) + '%'; } },
+      { id: 'martingale', name: 'Loss ladder (Martingale style)',
+        about: 'Raise the bet after each loss, back to the base bet after a win or after the ladder runs out. The base bet is sized so a full ladder costs exactly your stop.',
+        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [10, 20, 25, 33, 40, 49.5, 60, 66, 75, 90] },
+                 { key: 'x', label: 'Raise after a loss %', min: 0, max: 400, step: 10, minStep: 1, grid: [25, 50, 100, 150, 200] },
+                 { key: 'm', label: 'Ladder length (bets)', min: 1, max: 20, step: 1, int: true, grid: [2, 3, 4, 5, 6, 8, 10] }],
+        build: function (a, p) {
+          var g = 1 + p.x / 100, m = Math.round(p.m), sum = 0;
+          for (var i = 0; i < m; i++) sum += Math.pow(g, i);
+          var b = a.L / sum, bmax = b * Math.pow(g, m - 1) * (1 + 1e-9);
+          return base(a, b, { chance: E.clampChance(p.chance), stopLoss: guardStop(a.L, bmax),
+            conditions: [{ trigger: 'every', n: 1, on: 'losses', action: 'increaseBet', value: +(+p.x).toFixed(4) },
+                         { trigger: 'every', n: 1, on: 'wins', action: 'resetBet' },
+                         { trigger: 'everyStreak', n: m, on: 'losses', action: 'resetBet' }] });
+        },
+        describe: function (p) { return 'Raise ' + (+p.x).toFixed(0) + '% per loss, ' + Math.round(p.m) + '-bet ladder, ' + E.clampChance(p.chance) + '%'; } },
+      { id: 'paroli', name: 'Win ladder (Paroli style)',
+        about: 'Raise the bet after each win, back to the base bet after a loss or after a set number of wins in a row.',
+        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [10, 25, 33, 49.5, 66, 80] },
+                 { key: 'x', label: 'Raise after a win %', min: 0, max: 400, step: 10, minStep: 1, grid: [50, 100, 200] },
+                 { key: 'r', label: 'Wins in a row before reset', min: 1, max: 10, step: 1, int: true, grid: [2, 3, 4] },
+                 { key: 'k', label: 'Stop-loss split into', min: 1, max: 200, step: 1, int: true, grid: [5, 10, 20, 50] }],
+        build: function (a, p) {
+          var g = 1 + p.x / 100, r = Math.round(p.r), b = a.L / Math.round(p.k), bmax = b * Math.pow(g, r - 1) * (1 + 1e-9);
+          if (bmax > a.L) return null;
+          return base(a, b, { chance: E.clampChance(p.chance), stopLoss: guardStop(a.L, bmax),
+            conditions: [{ trigger: 'every', n: 1, on: 'wins', action: 'increaseBet', value: +(+p.x).toFixed(4) },
+                         { trigger: 'everyStreak', n: r, on: 'wins', action: 'resetBet' },
+                         { trigger: 'every', n: 1, on: 'losses', action: 'resetBet' }] });
+        },
+        describe: function (p) { return 'Raise ' + (+p.x).toFixed(0) + '% per win, reset after ' + Math.round(p.r) + ' wins, bet 1/' + Math.round(p.k) + ' of the stop, ' + E.clampChance(p.chance) + '%'; } },
+      { id: 'dalembert', name: 'Step ladder (add after a loss)',
+        about: 'Add a fixed step to the bet after each loss and go back to the base bet after a win (The provider\u2019s Add to bet amount and Reset bet amount).',
+        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [25, 33, 49.5, 66] },
+                 { key: 'u', label: 'Step size (base bets)', min: 1, max: 5, step: 1, int: true, grid: [1, 2] },
+                 { key: 'k', label: 'Stop-loss split into', min: 2, max: 200, step: 1, int: true, grid: [10, 20, 40, 80] }],
+        guard: true,
+        build: function (a, p) {
+          var b = a.L / Math.round(p.k);
+          return base(a, b, { chance: E.clampChance(p.chance), stopLoss: a.L,
+            conditions: [{ trigger: 'every', n: 1, on: 'losses', action: 'addBet', value: r8(b * Math.round(p.u)) },
+                         { trigger: 'every', n: 1, on: 'wins', action: 'resetBet' }] });
+        },
+        describe: function (p) { return '+' + Math.round(p.u) + ' base bet' + (Math.round(p.u) === 1 ? '' : 's') + ' per loss, back to base on a win, bet 1/' + Math.round(p.k) + ' of the stop, ' + E.clampChance(p.chance) + '%'; } }
+    ];
+    function family(id) { for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].id === id) return FAMILIES[i]; return null; }
+    function fmtAmt(x) { return (+x).toFixed(8).replace(/\.?0+$/, ''); }
+
+    // ---------- the strategy spec (the builder's own format, also what a future local model would write) ----------
+    // spec = { name, chance, dir, base, conditions:[{trigger,n,on,action,value,amount,enabled}],
+    //          stopOnAnyWin, knobs:[{path,min,max,step,int}] }
+    // Only the provider's own conditions and limits are allowed, so every spec can be entered on the provider as it is.
+    // Amounts (base, bet and profit thresholds, Set bet values) are plain currency at the goal's balance.
+    var KNOB_PATH = /^(chance|base|conditions\.(\d+)\.(n|value|amount))$/;
+    function num(x) { return typeof x === 'number' ? x : (typeof x === 'string' && x.trim() !== '' ? +x : NaN); }
+    function checkSpec(spec) {
+      var e = [];
+      if (!spec || typeof spec !== 'object') return { ok: false, errors: ['Strategy must be an object.'] };
+      var ch = num(spec.chance);
+      if (!(ch >= E.CHANCE_MIN && ch <= E.CHANCE_MAX)) e.push('Win chance must be between 2 and 98, as on the provider.');
+      if (spec.dir !== undefined && spec.dir !== 'under' && spec.dir !== 'over') e.push('Direction must be "under" or "over".');
+      if (!(num(spec.base) > 0)) e.push('Base bet must be above 0.');
+      if (num(spec.maxBetCap) > 0) e.push('The provider has no largest-bet limit, so a strategy cannot use one.');
+      var conds = spec.conditions === undefined ? [] : spec.conditions;
+      if (!Array.isArray(conds)) e.push('"conditions" must be a list.');
+      else {
+        if (conds.length > 60) e.push('At most 60 conditions.');
+        conds.forEach(function (c, i) {
+          var at = 'Condition ' + (i + 1) + ': ';
+          if (!c || typeof c !== 'object') { e.push(at + 'must be an object.'); return; }
+          var T = TRIG[c.trigger], A = ACT[c.action];
+          if (!T) e.push(at + (E.NOT_ON_PROVIDER[c.trigger] ? '"' + c.trigger + '" is not one of the provider\u2019s conditions.' : 'unknown trigger "' + c.trigger + '".'));
+          if (!A) e.push(at + (E.NOT_ON_PROVIDER[c.action] ? '"' + c.action + '" is not one of the provider\u2019s actions.' : 'unknown action "' + c.action + '".'));
+          if (T && T.kind === 'count') {
+            var n = num(c.n);
+            if (!(n >= 1 && n <= 100000 && Math.floor(n) === n)) e.push(at + 'count must be a whole number from 1.');
+            if (['bets', 'wins', 'losses'].indexOf(c.on) < 0) e.push(at + '"on" must be bets, wins or losses.');
+          }
+          if (T && T.kind === 'level' && !isFinite(num(c.value))) e.push(at + 'needs a threshold number in "value".');
+          if (A && A.takesValue) {
+            var v = T && T.kind === 'level' ? num(c.amount) : num(c.value);
+            if (!isFinite(v)) e.push(at + 'needs a number for the action' + (T && T.kind === 'level' ? ' in "amount".' : ' in "value".'));
+            else if (c.action === 'setBet' && !(v > 0)) e.push(at + 'Set bet amount needs an amount above 0.');
+            else if (c.action === 'setChance' && !(v >= E.CHANCE_MIN && v <= E.CHANCE_MAX)) e.push(at + 'Set win chance must be between 2 and 98.');
+          }
+        });
+      }
+      (spec.knobs || []).forEach(function (k, i) {
+        var at = 'Tunable ' + (i + 1) + ': ', m = KNOB_PATH.exec(k && k.path || '');
+        if (!m) { e.push(at + 'unknown setting "' + (k && k.path) + '".'); return; }
+        if (m[2] !== undefined && (!Array.isArray(conds) || +m[2] >= conds.length)) e.push(at + 'points at a condition that does not exist.');
+        if (!(num(k.min) <= num(k.max))) e.push(at + 'minimum must not be above maximum.');
+        if (!(num(k.step) > 0)) e.push(at + 'step must be above 0.');
+      });
+      return { ok: !e.length, errors: e };
+    }
+    function specToCfg(spec, goal) {
+      var a = goalAmounts(goal || {});
+      var conds = (spec.conditions || []).map(function (c) {
+        var o = { trigger: c.trigger, action: c.action, enabled: c.enabled !== false };
+        if (TRIG[c.trigger] && TRIG[c.trigger].kind === 'count') { o.n = Math.max(1, Math.floor(num(c.n) || 1)); o.on = c.on; }
+        if (c.value !== undefined) o.value = num(c.value) || 0;
+        if (c.amount !== undefined && c.amount !== null) o.amount = num(c.amount) || 0;
+        return o;
+      });
+      return { base: r8(num(spec.base)), chance: E.clampChance(num(spec.chance)), dir: spec.dir === 'over' ? 'over' : 'under',
+        balance: a.bal, conditions: conds, stopProfit: r8(a.G), stopLoss: r8(a.L), maxBets: a.maxBets,
+        maxBetCap: 0, stopOnAnyWin: !!spec.stopOnAnyWin };
+    }
+    function setPath(spec, path, v) {
+      var m = KNOB_PATH.exec(path);
+      if (m[2] === undefined) spec[m[1]] = v; else spec.conditions[+m[2]][m[3]] = v;
+    }
+    function getPath(spec, path) {
+      var m = KNOB_PATH.exec(path);
+      return m[2] === undefined ? num(spec[m[1]]) : num(spec.conditions[+m[2]][m[3]]);
+    }
+    // The user's own strategy as a family whose parameters are the settings they marked tunable.
+    function customFamily(spec, goal) {
+      var knobs = (spec.knobs || []).map(function (k, i) {
+        var lo = num(k.min), hi = num(k.max), st = num(k.step), isInt = !!k.int || /\.n$/.test(k.path), grid = [];
+        var n = Math.min(12, Math.max(2, Math.floor((hi - lo) / st) + 1));
+        for (var j = 0; j < n; j++) { var v = lo + (hi - lo) * j / (n - 1); grid.push(isInt ? Math.round(v) : +v.toFixed(8)); }
+        return { key: 'k' + i, path: k.path, label: k.label || k.path, min: lo, max: hi, step: st,
+                 minStep: isInt ? 1 : Math.max(st / 64, 1e-8), int: isInt, grid: grid };
+      });
+      return { id: 'custom', name: spec.name ? 'Your strategy: ' + spec.name : 'Your strategy', about: 'The strategy in the editor, with the settings you marked as tunable.',
+        params: knobs,
+        build: function (a, p) {
+          var s = JSON.parse(JSON.stringify(spec));
+          knobs.forEach(function (k) { setPath(s, k.path, p[k.key]); });
+          if (!checkSpec(s).ok) return null;
+          return specToCfg(s, goal);
+        },
+        guard: true,
+        describe: function (p) {
+          if (!knobs.length) return 'As written';
+          return knobs.map(function (k) { return k.label + ' ' + (k.int ? Math.round(p[k.key]) : +(+p[k.key]).toFixed(4)); }).join(', ');
+        } };
+    }
+
+    // ---------- scoring one candidate ----------
+    // When overshoot is not allowed, a strategy whose worst case passes the stop gets its stop loss
+    // tightened by its own largest bet, which provably keeps every outcome at or under the stop.
+    function evaluate(fam, goal, params, opt) {
+      var a = goalAmounts(goal), cfg = fam.build(a, params || {});
+      if (!cfg) return null;
+      var xo = { target: a.G, timeMs: opt && opt.timeMs, maxWork: opt && opt.maxWork, maxStates: opt && opt.maxStates, cutoff: opt && opt.cutoff };
+      var ev = exact(cfg, xo);
+      var guarded = false, over = function (r) { return r.worstLoss > a.L * (1 + 1e-9) + 1e-9; };
+      if (fam.guard && !goal.allowOvershoot && over(ev) && ev.maxBet > 0) {
+        // Stopping once one more bet could pass the stop is always safe when that bet is no larger than
+        // the largest bet seen so far. Start from the untightened run's largest bet (safe), then loosen
+        // step by step while the exact worst case stays within the stop.
+        cfg.stopLoss = guardStop(a.L, ev.maxBet * (1 + 1e-9));
+        ev = exact(cfg, xo); guarded = true;
+        for (var it = 0; it < 4 && ev.status === 'exact'; it++) {
+          var tryStop = guardStop(a.L, ev.maxBet * (1 + 1e-9));
+          if (tryStop <= cfg.stopLoss + 1e-12) break;
+          var c2 = JSON.parse(JSON.stringify(cfg)); c2.stopLoss = tryStop;
+          var ev2 = exact(c2, xo);
+          if (ev2.status !== 'exact' || over(ev2)) break;
+          cfg = c2; ev = ev2;
+        }
+      }
+      var why = [];
+      if (ev.status === 'dominated') why.push('cannot beat the best result found so far');
+      else if (ev.status !== 'exact' || ev.unresolved > 1e-9) why.push('could not be worked out exactly (' + ev.status + ')');
+      if (!goal.allowOvershoot && ev.worstLoss > a.L * (1 + 1e-9) + 1e-9) why.push('can lose more than the stop');
+      if (+goal.maxBetPct > 0 && ev.maxBet > a.bal * goal.maxBetPct / 100 * (1 + 1e-9)) why.push('bets more than the largest bet limit');
+      if (+goal.minAvgBets > 0 && ev.avgBets < +goal.minAvgBets) why.push('sessions are shorter than the average you asked for');
+      return { family: fam.id, familyName: fam.name, params: params || {}, describe: fam.describe(params || {}, cfg),
+               cfg: cfg, r: ev, ok: !why.length, why: why, guarded: guarded };
+    }
+    function better(x, y) {           // is x better than y
+      if (!y) return true; if (!x) return false;
+      if (x.ok !== y.ok) return x.ok;
+      var d = x.r.pTarget - y.r.pTarget;
+      if (Math.abs(d) > 1e-12) return d > 0;
+      return x.r.ev > y.r.ev;         // tie: the one that loses less on average
+    }
+
+    // ---------- optimizer ----------
+    // Grid (or a seeded sample of it) first, then coordinate search from the best few points.
+    // job.step(ms) does work for about ms milliseconds and returns progress; call until done.
+    function optimizer(goal, fams, opt) {
+      opt = opt || {};
+      var perFamily = opt.perFamily || 120, keep = opt.keep || 14, perKind = opt.perKind || 2, seed = (opt.seed || 20261223) >>> 0;
+      function rnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
+      var queue = [], board = [], seen = {}, done = 0, total = 0, evals = 0;
+      fams.forEach(function (fam) {
+        var pts = [];
+        if (!fam.params.length) pts.push({});
+        else {
+          var size = fam.params.reduce(function (m, p) { return m * p.grid.length; }, 1);
+          if (size <= perFamily) {
+            (function walk(i, cur) {
+              if (i === fam.params.length) { pts.push(JSON.parse(JSON.stringify(cur))); return; }
+              fam.params[i].grid.forEach(function (v) { cur[fam.params[i].key] = v; walk(i + 1, cur); });
+            })(0, {});
+          } else {
+            for (var j = 0; j < perFamily; j++) {
+              var p = {};
+              fam.params.forEach(function (q) { p[q.key] = q.grid[Math.floor(rnd() * q.grid.length)]; });
+              pts.push(p);
+            }
+          }
+        }
+        var climbs = fam.params.length ? Math.max(30, Math.floor(perFamily / 2)) : 0;
+        total += pts.length + climbs;
+        queue.push({ fam: fam, pts: pts, phase: 'grid', top: [], climbBudget: climbs, climbs: [] });
+      });
+      function tryPoint(job, p) {
+        var key = job.fam.id + JSON.stringify(p);
+        if (seen[key]) return seen[key] === true ? null : seen[key];
+        var best = board.length && board[0].ok ? board[0].r.pTarget : 0;
+        var res = evaluate(job.fam, goal, p, { timeMs: opt.timeMs || 3000, maxWork: opt.maxWork || 20000, maxStates: opt.maxStates || 40000,
+          cutoff: job.top.length >= 3 ? Math.min(best, job.top[job.top.length - 1].r.pTarget) : 0 }); evals++;
+        seen[key] = res || true;
+        if (!res) return null;
+        res.ok && insert(res);
+        job.top.push(res); job.top.sort(function (x, y) { return better(x, y) ? -1 : better(y, x) ? 1 : 0; });
+        if (job.top.length > 3) job.top.length = 3;
+        return res;
+      }
+      // the board keeps the best two of each family, so the list shows different kinds of strategy
+      function insert(res) {
+        var same = [];
+        for (var i = 0; i < board.length; i++) if (board[i].family === res.family) {
+          if (Math.abs(board[i].r.pTarget - res.r.pTarget) < 1e-12 && Math.abs(board[i].r.ev - res.r.ev) < 1e-12) return;
+          same.push(board[i]);
+        }
+        if (same.length >= perKind) {
+          var worst = same[same.length - 1];
+          if (!better(res, worst)) return;
+          board.splice(board.indexOf(worst), 1);
+        }
+        board.push(res);
+        board.sort(function (x, y) { return better(x, y) ? -1 : better(y, x) ? 1 : 0; });
+        if (board.length > keep) board.length = keep;
+      }
+      function clampP(q, v) { v = Math.min(q.max, Math.max(q.min, v)); return q.int ? Math.round(v) : +v.toFixed(8); }
+      function climbStep(job) {
+        if (!job.climbs.length) {
+          job.climbs = job.top.map(function (t) { var st = {}; job.fam.params.forEach(function (q) { st[q.key] = q.int ? Math.max(1, Math.round(q.step)) : q.step; }); return { at: t, step: st, idx: 0 }; });
+          if (!job.climbs.length) { job.climbBudget = 0; return; }
+        }
+        var c = job.climbs[0], q = job.fam.params[c.idx], improved = false;
+        for (var dir = -1; dir <= 1; dir += 2) {
+          var p = JSON.parse(JSON.stringify(c.at.params)); p[q.key] = clampP(q, p[q.key] + dir * c.step[q.key]);
+          var res = tryPoint(job, p); job.climbBudget--; done++;
+          if (res && better(res, c.at)) { c.at = res; improved = true; break; }
+          if (job.climbBudget <= 0) return;
+        }
+        if (!improved) {
+          var minS = q.int ? 1 : (q.minStep || q.step / 64);
+          if (c.step[q.key] > minS + 1e-12) c.step[q.key] = q.int ? Math.max(1, Math.floor(c.step[q.key] / 2)) : Math.max(minS, c.step[q.key] / 2);
+          else {
+            c.idx++;
+            if (c.idx >= job.fam.params.length) {
+              c.idx = 0;
+              var stuck = job.fam.params.every(function (qq) { return c.step[qq.key] <= (qq.int ? 1 : (qq.minStep || qq.step / 64)) + 1e-12; });
+              if (stuck) { c.passes = (c.passes || 0) + 1; if (c.passes > 1) job.climbs.shift(); }
+            }
+          }
+        }
+        if (!job.climbs.length) job.climbBudget = 0;
+      }
+      var api = {
+        total: function () { return total; },
+        step: function (ms) {
+          var t0 = Date.now();
+          while (queue.length && Date.now() - t0 < (ms || 30)) {
+            var job = queue[0];
+            if (job.phase === 'grid') {
+              if (job.pts.length) { tryPoint(job, job.pts.shift()); done++; }
+              else job.phase = 'climb';
+            } else if (job.climbBudget > 0) climbStep(job);
+            else { done += 0; queue.shift(); }
+          }
+          return { done: !queue.length, progress: total ? Math.min(1, done / total) : 1, evals: evals,
+                   board: board.slice(), family: queue.length ? queue[0].fam.name : '' };
+        },
+        board: function () { return board.slice(); }
+      };
+      return api;
+    }
+    function runAll(goal, fams, opt) { var j = optimizer(goal, fams, opt), s; do { s = j.step(1e9); } while (!s.done); return s; }
+
+    // ---------- confirmation by simulation (the engine's own batch runner, two seeds) ----------
+    // Runs in small pieces so the page stays responsive: step(ms) works for about ms milliseconds and
+    // returns. A session with no bet limit ends after sessionCap bets and counts as not reaching the
+    // target; the whole job stops after betBudget bets (so a strategy that never ends cannot freeze it).
+    function confirmJob(cfg, goalOrTarget, sessions, seeds, opt) {
+      opt = opt || {};
+      var G = typeof goalOrTarget === 'number' ? goalOrTarget : goalAmounts(goalOrTarget).G;
+      var eps = 1e-8 * Math.max(1, cfg.balance || 1);
+      var cap = cfg.maxBets > 0 ? cfg.maxBets : (opt.sessionCap || 100000), budget = opt.betBudget || 4e7;
+      var st = (seeds || [101, 202]).map(function (sd) { return { seed: sd, done: 0, hit: 0, net: 0, bets: 0, unfinished: 0, piece: 0 }; });
+      var idx = 0, spent = 0, outOfBudget = false;
+      function result() {
+        return st.map(function (x) {
+          var n = x.done || 1, p = x.hit / n;
+          return { seed: x.seed, sessions: x.done, pTarget: p, se: Math.sqrt(p * (1 - p) / n), meanNet: x.net / n,
+                   avgBets: x.bets / n, unfinished: x.unfinished, sessionCap: cfg.maxBets > 0 ? 0 : cap };
+        });
+      }
+      function step(ms) {
+        var t0 = Date.now();
+        while (idx < st.length && !outOfBudget) {
+          var x = st[idx], avg = x.done ? Math.max(1, x.bets / x.done) : cap;
+          var n = Math.max(1, Math.min(sessions - x.done, Math.floor(2e5 / avg)));
+          var o = E.simulate(cfg, n, cap, (x.seed * 7919 + x.piece++ * 104729) >>> 0);
+          for (var i = 0; i < o.nets.length; i++) if (o.nets[i] >= G - eps) x.hit++;
+          x.done += n; x.net += o.net; x.bets += o.bets; x.unfinished += o.unfinished || 0; spent += o.bets;
+          if (x.done >= sessions) idx++;
+          if (spent >= budget && idx < st.length) outOfBudget = true;
+          if (Date.now() - t0 >= ms) break;
+        }
+        var total = sessions * st.length, done = st.reduce(function (t, y) { return t + y.done; }, 0);
+        return { done: idx >= st.length || outOfBudget, outOfBudget: outOfBudget, progress: done / total, results: result() };
+      }
+      return { step: step };
+    }
+    function confirm(cfg, goalOrTarget, sessions, seeds, opt) { return confirmJob(cfg, goalOrTarget, sessions, seeds, opt).step(Infinity).results; }
+
+    // ---------- Lab interchange ----------
+    // The Lab's "Export strategy" JSON, so a result loads with the Lab's own Import button.
+    function toLabExport(cfg, name) {
+      return { preset: name || 'Builder result', winChance: cfg.chance, direction: cfg.dir,
+        multiplier: E.multiplierFor(cfg.chance), target: E.targetFor(cfg.chance, cfg.dir),
+        sizing: { mode: 'fixed', value: 0, baseBet: cfg.base, stopProfitMultiple: 0, stopLossPercentOfBalance: 0, rebase: false },
+        stopProfit: cfg.stopProfit, stopLoss: cfg.stopLoss, numberOfGames: cfg.maxBets, maxBetCap: 0,
+        stopOnAnyWin: !!cfg.stopOnAnyWin, startingBalance: cfg.balance,
+        conditions: (cfg.conditions || []).filter(function (c) { return c.enabled !== false; }) };
+    }
+    function toProvider(cfg, name) { return E.providerSheet(cfg, { name: name || 'Builder result' }); }
+    function cfgToSpec(cfg, name) {
+      return { name: name || '', chance: cfg.chance, dir: cfg.dir, base: cfg.base,
+        stopOnAnyWin: !!cfg.stopOnAnyWin, conditions: JSON.parse(JSON.stringify(cfg.conditions || [])), knobs: [] };
+    }
+
+    // Plain description of the format, for people and for a future local model that writes specs.
+    var SPEC_GUIDE = {
+      format: 'DiceLabs strategy spec v1',
+      provider: 'The provider Dice (Advanced Bet). Only the provider\u2019s own conditions and limits; the goal\u2019s target and stop become "Profit greater than or equal to" and "Loss greater than or equal to" conditions that stop the autobet.',
+      fields: { name: 'text', chance: 'win chance 2 to 98 (The provider\u2019s range)', dir: '"under" or "over"', base: 'bet amount, above 0',
+        stopOnAnyWin: 'true to stop at the first win (The provider: On Every 1 Wins, Stop autobet)',
+        conditions: 'list, checked in order after every bet', knobs: 'optional settings the optimizer may change: {path, min, max, step}' },
+      triggers: E.TRIGGERS.map(function (t) { return { id: t[0], label: t[1], kind: t[2] }; }),
+      actions: E.ACTIONS.map(function (x) { return { id: x[0], label: x[1], takesValue: x[2], valueKind: x[3] }; }),
+      rules: ['Bet conditions (kind count) need n (whole number from 1) and on (bets, wins or losses). A streak of Bets is the number of bets so far.',
+              'Profit conditions (kind level) compare Balance, Loss or Profit with value; their action amount goes in amount. Loss is the session loss (minus Profit).',
+              'Other actions that take a number read it from value: pct = percent, amount = currency, chance = win chance 2 to 98, points = win chance points.',
+              'Conditions run top down after every bet. Bets can not go below 0; win chance stays between 2 and 98.',
+              'Knob paths: chance, base, conditions.<index>.n, conditions.<index>.value, conditions.<index>.amount.']
+    };
+
+    return { exact: exact, evaluate: evaluate, optimizer: optimizer, runAll: runAll, confirm: confirm, confirmJob: confirmJob,
+      FAMILIES: FAMILIES, family: family, customFamily: customFamily, fairCeiling: fairCeiling, goalAmounts: goalAmounts,
+      checkGoal: checkGoal, checkSpec: checkSpec, specToCfg: specToCfg, cfgToSpec: cfgToSpec, toLabExport: toLabExport, toProvider: toProvider,
+      getPath: getPath, chanceFor: chanceFor, pWin: pWin, SPEC_GUIDE: SPEC_GUIDE, analyse: analyse };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = create;
+  else root.DiceBuilder = create(root.DiceEngine);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+// DiceLabs strategy builder: the screen. Needs DiceEngine and DiceBuilder.
+// DiceBuilderUI.mount(element, host) where host may give:
+//   getLab() -> { balance, cfg, name }   the Lab's current strategy, for "Start from: the Lab"
+//   loadIntoLab(exportJson, goal)        load a result into the Lab's own controls
+// No network, no storage, no eval: plain DOM and the engine.
+(function (root) {
+  'use strict';
+  var E = root.DiceEngine, B = root.DiceBuilder;
+
+  var CSS = [
+    '.bld{display:block}',
+    '.bld .bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:9px}',
+    '.bld .bgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}',
+    '@media(max-width:760px){.bld .bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '.bld .bnote{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--dim);margin:0 0 10px}',
+    '.bld .bnote b{color:var(--ink)}',
+    '.bld .bh{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:650;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--line)}',
+    '.bld .bh:first-child{border-top:0;padding-top:0;margin-top:0}',
+    '.bld .rule{display:grid;grid-template-columns:22px 1.6fr .6fr .8fr 18px 1.6fr .8fr .8fr auto;gap:5px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px}',
+    '.bld .rule.off{opacity:.55}',
+    '.bld .rule .num{font-family:var(--mono);color:var(--faint);font-size:11px;text-align:center}',
+    '.bld .rule .arrow{color:var(--faint);text-align:center}',
+    '.bld .rule .acts{display:flex;gap:3px}',
+    '.bld .rule .acts button{padding:4px 7px;font-size:12px}',
+    '.bld .rule input,.bld .rule select{padding:5px 6px;font-size:12px}',
+    '@media(max-width:760px){.bld .rule{grid-template-columns:22px 1fr 1fr;}.bld .rule .arrow{display:none}}',
+    '.bld .knob{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:5px;align-items:center;margin-bottom:5px}',
+    '.bld .bstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0}',
+    '@media(max-width:760px){.bld .bstats{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '.bld .bstat{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}',
+    '.bld .bstat .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}',
+    '.bld .bstat .v{font-family:var(--mono);font-size:15px;margin-top:1px}',
+    '.bld .bstat .s{font-size:11px;color:var(--faint)}',
+    '.bld .bstatus{font-size:12px;color:var(--dim);margin:4px 0}',
+    '.bld .bbar{height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:6px 0}',
+    '.bld .bbar i{display:block;height:100%;width:0;background:var(--accent)}',
+    '.bld .bwrap{max-height:420px;overflow:auto}',
+    '.bld .bwrap td.desc{white-space:normal;text-align:left;font-family:inherit;min-width:220px}',
+    '.bld .bwrap td .btns{flex-wrap:nowrap}',
+    '.bld .bwrap td button{padding:3px 8px;font-size:11.5px;flex:0 0 auto;min-width:0}',
+    '.bld .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);margin:0 0 6px}',
+    '.bld .fams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-bottom:8px}',
+    '.bld .bchart{width:100%;height:auto;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:7px}',
+    '.bld .err{color:var(--lose);font-size:12px;white-space:pre-line;margin:4px 0}',
+    '.bld .good{color:var(--win)}'
+  ].join('\n');
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'cls') e.className = attrs[k];
+      else if (k === 'on') { for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); }
+      else if (attrs[k] !== undefined && attrs[k] !== null && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c !== null && c !== undefined) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function field(label, input) { return el('div', null, [el('label', { text: label }), input]); }
+  function pct(x, d) { return (100 * x).toFixed(d === undefined ? 2 : d) + '%'; }
+  function amt(x) { var a = Math.abs(x), d = a >= 100 ? 2 : a >= 1 ? 4 : 8; return (+x).toFixed(d).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1'); }
+  function signed(x) { return (x >= 0 ? '+' : '') + amt(x); }
+  function n(v, d) { v = +v; return isFinite(v) ? v : d; }
+
+  function mount(rootEl, host) {
+    host = host || {};
+    var TR = {}, AC = {};
+    E.TRIGGERS.forEach(function (t) { TR[t[0]] = { label: t[1], kind: t[2] }; });
+    E.ACTIONS.forEach(function (a) { AC[a[0]] = { label: a[1], takes: a[2] }; });
+
+    var goal = { balance: 1000, targetPct: 5, stopPct: 20, maxBets: 0, maxBetPct: 0, minAvgBets: 0, allowOvershoot: false };
+    var lab0 = host.getLab && host.getLab();
+    if (lab0 && lab0.balance > 0) goal.balance = lab0.balance;
+    var spec = presetSpec('Martingale');
+    var knobs = [];           // { ref: 'chance'|'base'|condition object, field: 'n'|'value'|'amount', min, max, step }
+    var job = null, lastCheck = null;
+
+    rootEl.innerHTML = '';
+    rootEl.classList.add('bld');
+
+    // ---------- goal ----------
+    var goalInputs = [];
+    function numInput(get, set, step, min) {
+      var i = el('input', { type: 'number', step: step || 'any', min: min === undefined ? null : min });
+      i.value = get(); goalInputs.push({ i: i, get: get });
+      i.addEventListener('input', function () { set(i.value); goalChanged(); });
+      return i;
+    }
+    var ceilingLine = el('div', { cls: 'bnote' });
+    var goalErr = el('div', { cls: 'err' });
+    rootEl.appendChild(el('div', { cls: 'bh', text: 'Your goal for one session' }));
+    rootEl.appendChild(el('div', { cls: 'bgrid' }, [
+      field('Starting balance', numInput(function () { return goal.balance; }, function (v) { goal.balance = n(v, 0); }, 'any', 0)),
+      field('Target profit (% of balance)', numInput(function () { return goal.targetPct; }, function (v) { goal.targetPct = n(v, 0); }, 'any', 0)),
+      field('Stop loss (% of balance)', numInput(function () { return goal.stopPct; }, function (v) { goal.stopPct = n(v, 0); }, 'any', 0)),
+      field('Most bets per session (0 = no limit)', numInput(function () { return goal.maxBets; }, function (v) { goal.maxBets = Math.max(0, Math.floor(n(v, 0))); }, 1, 0))
+    ]));
+    var overshoot = el('input', { type: 'checkbox' });
+    overshoot.addEventListener('change', function () { goal.allowOvershoot = overshoot.checked; goalChanged(); });
+    rootEl.appendChild(el('div', { cls: 'bgrid3' }, [
+      field('Largest single bet (% of balance, 0 = no limit)', numInput(function () { return goal.maxBetPct; }, function (v) { goal.maxBetPct = Math.max(0, n(v, 0)); }, 'any', 0)),
+      field('Sessions should average at least (bets, 0 = any)', numInput(function () { return goal.minAvgBets; }, function (v) { goal.minAvgBets = Math.max(0, n(v, 0)); }, 'any', 0)),
+      el('div', null, [el('label', { text: 'Stop loss rule' }), el('label', { cls: 'chk' }, [overshoot, 'Allow a last bet to go past my stop'])])
+    ]));
+    rootEl.appendChild(goalErr);
+    rootEl.appendChild(ceilingLine);
+
+    function goalChanged() {
+      var g = B.checkGoal(goal);
+      goalErr.textContent = g.ok ? '' : g.errors.join('\n');
+      if (!g.ok) { ceilingLine.textContent = ''; return; }
+      var a = g.amounts, one = B.evaluate(B.family('single'), goal, {});
+      ceilingLine.innerHTML = '';
+      ceilingLine.appendChild(document.createTextNode('Reaching +' + amt(a.G) + ' before losing ' + amt(a.L) + ': with no house edge the best possible chance is '));
+      ceilingLine.appendChild(el('b', { text: pct(B.fairCeiling(goal)) }));
+      ceilingLine.appendChild(document.createTextNode('. With the 1% edge, a single bet of ' + amt(a.L) + ' gets '));
+      ceilingLine.appendChild(el('b', { text: pct(one.r.pTarget) }));
+      ceilingLine.appendChild(document.createTextNode('. Every strategy loses about 1% of what it wagers, so no setting can make one that wins over time. The builder finds the most reliable way to reach your target before your stop and shows what that costs.'));
+    }
+
+    // ---------- strategy editor ----------
+    rootEl.appendChild(el('div', { cls: 'bh', text: 'Strategy editor' }));
+    var startSel = el('select');
+    [['', 'Start from…'], ['lab', 'The strategy in the Lab now'], ['blank', 'Blank (flat bet)']].concat(
+      Object.keys(E.PRESETS).map(function (k) { return ['p:' + k, k]; }),
+      [['f:martingale', 'Loss ladder sized to this goal']]
+    ).forEach(function (o) { startSel.appendChild(el('option', { value: o[0], text: o[1] })); });
+    startSel.addEventListener('change', function () { startFrom(startSel.value); startSel.value = ''; });
+    var nameI = el('input', { type: 'text', maxlength: 60, placeholder: 'Name (optional)' });
+    var chanceI = el('input', { type: 'number', step: 0.01, min: 2, max: 98 });
+    var dirS = el('select', null, [el('option', { value: 'under', text: 'Under' }), el('option', { value: 'over', text: 'Over' })]);
+    var baseI = el('input', { type: 'number', step: 'any', min: 0 });
+    var anyWinC = el('input', { type: 'checkbox' });
+    var basePctL = el('div', { cls: 'mut', style: 'font-size:11px;margin-top:2px' });
+    nameI.addEventListener('input', function () { spec.name = nameI.value; });
+    chanceI.addEventListener('input', function () { spec.chance = n(chanceI.value, spec.chance); specChanged(); });
+    dirS.addEventListener('change', function () { spec.dir = dirS.value; });
+    baseI.addEventListener('input', function () { spec.base = n(baseI.value, 0); specChanged(); });
+    anyWinC.addEventListener('change', function () { spec.stopOnAnyWin = anyWinC.checked; specChanged(); });
+    rootEl.appendChild(el('div', { cls: 'bgrid' }, [field('Start from', startSel), field('Name', nameI),
+      field('Win chance %', chanceI), field('Direction', dirS)]));
+    rootEl.appendChild(el('div', { cls: 'bgrid' }, [el('div', null, [el('label', { text: 'Base bet' }), baseI, basePctL]),
+      el('div', null, [el('label', { text: 'Stop' }), el('label', { cls: 'chk' }, [anyWinC, 'Stop at the first win'])]),
+      el('div', { cls: 'mut', style: 'font-size:11px;align-self:end' , text: 'Target and stop loss come from your goal above and become the provider Profit and Loss conditions. Only the provider\u2019s own conditions are offered, with win chance 2% to 98%.' })]));
+    var rulesBox = el('div');
+    rootEl.appendChild(el('label', { text: 'Rules, checked in order after every bet' }));
+    rootEl.appendChild(rulesBox);
+    rootEl.appendChild(el('div', { cls: 'btns left', style: 'margin-bottom:8px' }, [
+      el('button', { type: 'button', text: 'Add rule', on: { click: function () {
+        spec.conditions.push({ trigger: 'every', n: 1, on: 'losses', action: 'increaseBet', value: 100 }); drawRules(); specChanged(); } } })
+    ]));
+
+    // tunable settings
+    var knobBox = el('div');
+    rootEl.appendChild(el('label', { text: 'Tunable settings (the optimizer may change these within your range)' }));
+    rootEl.appendChild(knobBox);
+    rootEl.appendChild(el('div', { cls: 'btns left', style: 'margin-bottom:8px' }, [
+      el('button', { type: 'button', text: 'Add tunable setting', on: { click: function () {
+        var opts = knobOptions(); if (!opts.length) return;
+        var o = opts[0], v = currentValue(o.ref, o.field);
+        knobs.push(defaultRange(o.ref, o.field, v)); drawKnobs(); } } })
+    ]));
+
+    var specErr = el('div', { cls: 'err' });
+    rootEl.appendChild(specErr);
+    var checkBtn = el('button', { type: 'button', cls: 'primary', text: 'Check exactly' });
+    var labBtn = el('button', { type: 'button', text: 'Load into the Lab' });
+    var jsonBtn = el('button', { type: 'button', text: 'Show as text' });
+    rootEl.appendChild(el('div', { cls: 'btns left' }, [checkBtn, labBtn, jsonBtn]));
+    var jsonBox = el('div', { style: 'display:none;margin-top:8px' });
+    var jsonTa = el('textarea', { rows: 10, spellcheck: 'false' });
+    var jsonMsg = el('div', { cls: 'err' });
+    jsonBox.appendChild(el('label', { text: 'Strategy as text. Edit it and press Apply, or paste one in.' }));
+    jsonBox.appendChild(jsonTa);
+    jsonBox.appendChild(el('div', { cls: 'btns left', style: 'margin-top:6px' }, [el('button', { type: 'button', text: 'Apply', on: { click: applyJson } })]));
+    jsonBox.appendChild(jsonMsg);
+    rootEl.appendChild(jsonBox);
+    var checkOut = el('div');
+    rootEl.appendChild(checkOut);
+
+    checkBtn.addEventListener('click', function () { runCheck(); });
+    labBtn.addEventListener('click', function () {
+      var cfg = lastCheck && lastCheck.specKey === specKey() ? lastCheck.res.cfg : null;
+      if (!cfg) { var res = checkNow(); if (!res) return; cfg = res.cfg; }
+      sendToLab(cfg, spec.name || 'Builder strategy');
+    });
+    jsonBtn.addEventListener('click', function () {
+      var on = jsonBox.style.display === 'none';
+      jsonBox.style.display = on ? '' : 'none';
+      jsonBtn.textContent = on ? 'Hide text' : 'Show as text';
+      if (on) { jsonTa.value = JSON.stringify(fullSpec(), null, 2); jsonMsg.textContent = ''; }
+    });
+
+    // ---------- optimizer ----------
+    rootEl.appendChild(el('div', { cls: 'bh', text: 'Optimizer' }));
+    rootEl.appendChild(el('div', { cls: 'bnote', text: 'Searches the strategy types you tick for the highest chance of reaching your target before your stop, within your limits above. Every result is worked out exactly from the game\u2019s odds, not guessed, and you can confirm any of them by simulation.' }));
+    var famBox = el('div', { cls: 'fams' }), famChecks = {};
+    B.FAMILIES.forEach(function (f) {
+      var c = el('input', { type: 'checkbox', checked: true }); famChecks[f.id] = c;
+      famBox.appendChild(el('label', { cls: 'chk', title: f.about }, [c, f.name]));
+    });
+    var customC = el('input', { type: 'checkbox' }); famChecks.custom = customC;
+    famBox.appendChild(el('label', { cls: 'chk', title: 'The strategy in the editor, changing only its tunable settings' }, [customC, 'Your strategy (tunable settings)']));
+    rootEl.appendChild(famBox);
+    var depthS = el('select', null, [el('option', { value: '60', text: 'Quick search' }), el('option', { value: '120', text: 'Normal search', selected: true }), el('option', { value: '240', text: 'Thorough search' })]);
+    var runBtn = el('button', { type: 'button', cls: 'primary', text: 'Find the best settings' });
+    var stopBtn = el('button', { type: 'button', text: 'Stop', disabled: true });
+    rootEl.appendChild(el('div', { cls: 'bgrid' }, [field('Search depth', depthS), el('div', { style: 'align-self:end' }, [el('div', { cls: 'btns' }, [runBtn, stopBtn])])]));
+    var bar = el('i'), barBox = el('div', { cls: 'bbar' }, [bar]), optStatus = el('div', { cls: 'bstatus' });
+    rootEl.appendChild(barBox); rootEl.appendChild(optStatus);
+    var optOut = el('div');
+    rootEl.appendChild(optOut);
+    runBtn.addEventListener('click', startOptimizer);
+    stopBtn.addEventListener('click', function () { if (job) { job.cancel = true; } });
+
+    // ---------- behaviour ----------
+    function presetSpec(name) {
+      var p = E.PRESETS[name], bal = goal.balance || 1000;
+      return { name: name, chance: p.chance || 49.5, dir: 'under', base: +(bal * 0.005).toFixed(8), stopOnAnyWin: false,
+               conditions: JSON.parse(JSON.stringify(p.conditions)) };
+    }
+    function startFrom(v) {
+      if (!v) return;
+      if (v === 'lab') {
+        var lab = host.getLab && host.getLab();
+        if (!lab || !lab.cfg) { specErr.textContent = 'The Lab has no strategy to copy yet.'; return; }
+        if (lab.balance > 0) { goal.balance = lab.balance; }
+        spec = B.cfgToSpec(lab.cfg, lab.name || 'From the Lab');
+      } else if (v === 'blank') spec = { name: '', chance: 49.5, dir: 'under', base: +((goal.balance || 1000) * 0.01).toFixed(8), stopOnAnyWin: false, conditions: [] };
+      else if (v.indexOf('p:') === 0) spec = presetSpec(v.slice(2));
+      else if (v.indexOf('f:') === 0) {
+        var f = B.family(v.slice(2)), a = B.goalAmounts(goal);
+        var cfg = f.build(a, { chance: 49.5, x: 100, m: 5 });
+        spec = B.cfgToSpec(cfg, f.name);
+      }
+      knobs = [];
+      redrawAll();
+    }
+    function redrawAll() { drawGoalInputs(); drawHeader(); drawRules(); drawKnobs(); specChanged(); goalChanged(); }
+    function drawGoalInputs() { goalInputs.forEach(function (g) { if (document.activeElement !== g.i) g.i.value = g.get(); }); overshoot.checked = !!goal.allowOvershoot; }
+    function drawHeader() {
+      nameI.value = spec.name || ''; chanceI.value = spec.chance; dirS.value = spec.dir === 'over' ? 'over' : 'under';
+      baseI.value = spec.base; anyWinC.checked = !!spec.stopOnAnyWin;
+    }
+    function opts(sel, list, val) {
+      list.forEach(function (o) { sel.appendChild(el('option', { value: o[0], text: o[1] })); });
+      sel.value = val;
+      return sel;
+    }
+    function drawRules() {
+      rulesBox.innerHTML = '';
+      if (!spec.conditions.length) rulesBox.appendChild(el('div', { cls: 'mut', style: 'font-size:12px;margin:0 0 6px', text: 'No rules: every bet is the base bet at the starting win chance.' }));
+      spec.conditions.forEach(function (c, i) {
+        var T = TR[c.trigger] || { kind: 'count' }, A = AC[c.action] || { takes: false };
+        var trig = opts(el('select', { title: 'When' }), E.TRIGGERS.map(function (t) { return [t[0], t[1]]; }), c.trigger);
+        var nI = el('input', { type: 'number', step: T.kind === 'count' ? 1 : 'any', title: T.kind === 'count' ? 'How many' : 'Threshold' });
+        nI.value = T.kind === 'count' ? (c.n || 1) : (c.value || 0);
+        var onS = opts(el('select', { title: 'Of' }), [['bets', 'bets'], ['wins', 'wins'], ['losses', 'losses']], c.on || 'bets');
+        if (T.kind !== 'count') onS.style.visibility = 'hidden';
+        var act = opts(el('select', { title: 'Then' }), E.ACTIONS.map(function (a) { return [a[0], a[1]]; }), c.action);
+        var vI = el('input', { type: 'number', step: 'any', title: 'Amount' });
+        vI.value = T.kind === 'level' ? (c.amount === undefined ? 0 : c.amount) : (c.value === undefined ? 0 : c.value);
+        if (!A.takes) vI.style.visibility = 'hidden';
+        var onC = el('input', { type: 'checkbox', checked: c.enabled !== false, title: 'Rule on' });
+        var row = el('div', { cls: 'rule' + (c.enabled === false ? ' off' : '') }, [
+          el('div', { cls: 'num', text: String(i + 1) }), trig, nI, onS, el('div', { cls: 'arrow', text: '\u2192' }), act, vI,
+          el('label', { cls: 'chk', style: 'margin:0;font-size:11px' }, [onC, 'On']),
+          el('div', { cls: 'acts' }, [
+            el('button', { type: 'button', text: '\u2191', title: 'Move up', disabled: i === 0, on: { click: function () { move(i, -1); } } }),
+            el('button', { type: 'button', text: '\u2193', title: 'Move down', disabled: i === spec.conditions.length - 1, on: { click: function () { move(i, 1); } } }),
+            el('button', { type: 'button', cls: 'danger', text: '\u2715', title: 'Remove rule', on: { click: function () {
+              spec.conditions.splice(i, 1); knobs = knobs.filter(function (k) { return k.ref !== c; }); drawRules(); drawKnobs(); specChanged(); } } })
+          ])
+        ]);
+        trig.addEventListener('change', function () {
+          var was = (TR[c.trigger] || {}).kind, now = (TR[trig.value] || {}).kind;
+          c.trigger = trig.value;
+          if (was !== now) {
+            if (now === 'count') { c.n = 1; c.on = c.on || 'losses'; if (AC[c.action].takes) c.value = c.amount !== undefined ? c.amount : 0; delete c.amount; }
+            else { delete c.n; delete c.on; if (AC[c.action].takes) c.amount = c.value || 0; c.value = 0; }
+            knobs = knobs.filter(function (k) { return k.ref !== c; });
+          }
+          drawRules(); drawKnobs(); specChanged();
+        });
+        nI.addEventListener('input', function () { if ((TR[c.trigger] || {}).kind === 'count') c.n = Math.max(1, Math.floor(n(nI.value, 1))); else c.value = n(nI.value, 0); specChanged(); });
+        onS.addEventListener('change', function () { c.on = onS.value; specChanged(); });
+        act.addEventListener('change', function () {
+          c.action = act.value;
+          var lvl = (TR[c.trigger] || {}).kind === 'level';
+          if (!AC[c.action].takes) { if (lvl) delete c.amount; else delete c.value; }
+          else if (lvl) { if (c.amount === undefined) c.amount = 0; } else if (c.value === undefined) c.value = 0;
+          knobs = knobs.filter(function (k) { return !(k.ref === c && k.field !== 'n' && !(lvl && k.field === 'value')); });
+          drawRules(); drawKnobs(); specChanged();
+        });
+        vI.addEventListener('input', function () { if ((TR[c.trigger] || {}).kind === 'level') c.amount = n(vI.value, 0); else c.value = n(vI.value, 0); specChanged(); });
+        onC.addEventListener('change', function () { c.enabled = onC.checked; row.className = 'rule' + (onC.checked ? '' : ' off'); specChanged(); });
+        rulesBox.appendChild(row);
+      });
+    }
+    function move(i, d) { var c = spec.conditions.splice(i, 1)[0]; spec.conditions.splice(i + d, 0, c); drawRules(); drawKnobs(); specChanged(); }
+
+    function knobOptions() {
+      var list = [{ ref: 'chance', field: '', label: 'Win chance %' }, { ref: 'base', field: '', label: 'Base bet' }];
+      spec.conditions.forEach(function (c, i) {
+        var T = TR[c.trigger] || {}, A = AC[c.action] || {};
+        if (T.kind === 'count') list.push({ ref: c, field: 'n', label: 'Rule ' + (i + 1) + ': how many' });
+        if (T.kind === 'level') list.push({ ref: c, field: 'value', label: 'Rule ' + (i + 1) + ': threshold' });
+        if (A.takes) list.push({ ref: c, field: T.kind === 'level' ? 'amount' : 'value', label: 'Rule ' + (i + 1) + ': ' + A.label.toLowerCase() });
+      });
+      return list;
+    }
+    function currentValue(ref, f) { return typeof ref === 'string' ? n(spec[ref], 0) : n(ref[f], 0); }
+    function defaultRange(ref, f, v) {
+      if (ref === 'chance') return { ref: ref, field: '', min: 1, max: 98, step: 1 };
+      if (f === 'n') return { ref: ref, field: f, min: 1, max: Math.max(4, v * 3), step: 1 };
+      var lo = v > 0 ? v / 2 : 0, hi = v > 0 ? v * 2 : 100;
+      return { ref: ref, field: f, min: +lo.toFixed(8), max: +hi.toFixed(8), step: +((hi - lo) / 10).toFixed(8) || 1 };
+    }
+    function drawKnobs() {
+      knobBox.innerHTML = '';
+      if (!knobs.length) knobBox.appendChild(el('div', { cls: 'mut', style: 'font-size:12px;margin:0 0 6px', text: 'None yet. Mark a setting as tunable to let the optimizer search it for your strategy.' }));
+      var list = knobOptions();
+      knobs.forEach(function (k, ki) {
+        var sel = el('select');
+        list.forEach(function (o, oi) { var op = el('option', { value: String(oi), text: o.label }); if (o.ref === k.ref && o.field === k.field) op.selected = true; sel.appendChild(op); });
+        sel.addEventListener('change', function () { var o = list[+sel.value]; knobs[ki] = defaultRange(o.ref, o.field, currentValue(o.ref, o.field)); drawKnobs(); });
+        function box(key, title) {
+          var i = el('input', { type: 'number', step: 'any', title: title }); i.value = k[key];
+          i.addEventListener('input', function () { k[key] = n(i.value, k[key]); });
+          return i;
+        }
+        knobBox.appendChild(el('div', { cls: 'knob' }, [sel, box('min', 'Lowest'), box('max', 'Highest'), box('step', 'Step'),
+          el('button', { type: 'button', cls: 'danger', text: '\u2715', title: 'Remove', on: { click: function () { knobs.splice(ki, 1); drawKnobs(); } } })]));
+      });
+      if (knobs.length) knobBox.insertBefore(el('div', { cls: 'knob mut', style: 'font-size:10px;text-transform:uppercase;letter-spacing:.05em' }, [el('span', { text: 'Setting' }), el('span', { text: 'Lowest' }), el('span', { text: 'Highest' }), el('span', { text: 'Step' }), el('span')]), knobBox.firstChild);
+      customC.checked = customC.checked || false;
+    }
+    function fullSpec() {
+      var s = JSON.parse(JSON.stringify(spec));
+      s.knobs = knobs.map(function (k) {
+        var path = typeof k.ref === 'string' ? k.ref : 'conditions.' + spec.conditions.indexOf(k.ref) + '.' + k.field;
+        return { path: path, min: k.min, max: k.max, step: k.step };
+      }).filter(function (k) { return k.path.indexOf('conditions.-1') < 0; });
+      return s;
+    }
+    function specKey() { return JSON.stringify([fullSpec(), goal]); }
+    function specChanged() {
+      var a = B.goalAmounts(goal);
+      basePctL.textContent = spec.base > 0 && a.bal > 0 ? (100 * spec.base / a.bal).toFixed(3).replace(/\.?0+$/, '') + '% of balance' : '';
+      var c = B.checkSpec(fullSpec());
+      specErr.textContent = c.ok ? '' : c.errors.join('\n');
+    }
+    function applyJson() {
+      var o;
+      try { o = JSON.parse(jsonTa.value); } catch (e) { jsonMsg.className = 'err'; jsonMsg.textContent = 'That text is not valid: ' + e.message; return; }
+      var c = B.checkSpec(o);
+      if (!c.ok) { jsonMsg.className = 'err'; jsonMsg.textContent = c.errors.join('\n'); return; }
+      spec = { name: String(o.name || '').slice(0, 60), chance: +o.chance, dir: o.dir === 'over' ? 'over' : 'under', base: +o.base,
+               stopOnAnyWin: !!o.stopOnAnyWin, conditions: B.specToCfg(o, goal).conditions };
+      knobs = (o.knobs || []).map(function (k) {
+        var m = /^conditions\.(\d+)\.(n|value|amount)$/.exec(k.path);
+        return { ref: m ? spec.conditions[+m[1]] : k.path, field: m ? m[2] : '', min: +k.min, max: +k.max, step: +k.step };
+      });
+      redrawAll();
+      jsonMsg.className = 'good'; jsonMsg.textContent = 'Applied.';
+    }
+
+    function checkNow() {
+      var g = B.checkGoal(goal), c = B.checkSpec(fullSpec());
+      if (!g.ok || !c.ok) { specErr.textContent = (g.errors.concat(c.errors)).join('\n'); return null; }
+      var fam = B.customFamily(fullSpec(), goal);
+      var p = {}; fam.params.forEach(function (q) { p[q.key] = B.getPath(fullSpec(), q.path); });
+      return B.evaluate(fam, goal, p, { timeMs: 4000, maxStates: 200000 });
+    }
+    function runCheck() {
+      checkOut.innerHTML = '';
+      checkOut.appendChild(el('div', { cls: 'bstatus', text: 'Working it out\u2026' }));
+      setTimeout(function () {
+        var res = checkNow();
+        checkOut.innerHTML = '';
+        if (!res) return;
+        lastCheck = { specKey: specKey(), res: res };
+        showResult(checkOut, res, 'Your strategy');
+      }, 20);
+    }
+    function sendToLab(cfg, name) {
+      if (!host.loadIntoLab) return;
+      var ok = host.loadIntoLab(B.toLabExport(cfg, name), goal);
+      if (ok !== false) flash('Loaded into the Lab. Open the Lab controls to run it.');
+    }
+    var flashEl = el('div', { cls: 'bstatus good' });
+    rootEl.insertBefore(flashEl, rootEl.firstChild);
+    function flash(t) { flashEl.textContent = t; setTimeout(function () { if (flashEl.textContent === t) flashEl.textContent = ''; }, 5000); }
+
+    function stat(k, v, s, cls) { return el('div', { cls: 'bstat' }, [el('div', { cls: 'k', text: k }), el('div', { cls: 'v' + (cls ? ' ' + cls : ''), text: v }), s ? el('div', { cls: 's', text: s }) : null]); }
+    function showResult(box, res, title) {
+      var r = res.r, a = B.goalAmounts(goal), fair = B.fairCeiling(goal);
+      box.appendChild(el('div', { cls: 'bh', text: title + ': result' }));
+      var exactOk = r.status === 'exact' && r.unresolved <= 1e-9;
+      var line = exactOk ? 'Worked out exactly from the odds' + (r.unresolved > 0 ? ' (all but ' + r.unresolved.toExponential(0) + ' of the probability).' : '.')
+        : r.status === 'too-complex' || r.status === 'too-slow' ? 'Too many possible paths to work out exactly in time, so these figures cover only part of the outcomes. Use Confirm by simulation for an estimate.'
+        : 'Not fully worked out (' + r.status + ').';
+      if (res.guarded) line += ' Your stop loss was tightened to ' + amt(res.cfg.stopLoss) + ' so that no session can lose more than ' + amt(a.L) + '.';
+      box.appendChild(el('div', { cls: 'bstatus', text: line }));
+      if (res.why && res.why.length && !(res.why.length === 1 && /exactly/.test(res.why[0]) && !exactOk)) box.appendChild(el('div', { cls: 'err', text: 'Outside your limits: ' + res.why.join('; ') + '.' }));
+      box.appendChild(el('div', { cls: 'bstats' }, [
+        stat('Reaches target', pct(r.pTarget), 'fair ceiling ' + pct(fair), 'w'),
+        stat('Ends short', pct(Math.max(0, r.pFail)), r.byReason['Stop on loss reached'] ? pct(r.byReason['Stop on loss reached']) + ' at the stop loss' : ''),
+        stat('Worst possible loss', amt(r.worstLoss), pct(r.worstLoss / a.bal) + ' of balance', 'l'),
+        exactOk ? stat('Average result', signed(r.ev), pct(r.ev / a.bal, 3) + ' of balance per session', r.ev >= 0 ? 'w' : 'l')
+          : stat('Average result', 'not worked out', 'needs every outcome; use Confirm by simulation'),
+        stat('Average bets', r.avgBets.toFixed(2), 'per session'),
+        stat('Average wagered', amt(r.wagered), 'per session'),
+        stat('Largest bet', amt(r.maxBet), pct(r.maxBet / a.bal) + ' of balance'),
+        stat('House edge paid', pct(r.edge, 3), 'of everything wagered')
+      ]));
+      if (r.dist && r.dist.length) box.appendChild(distChart(r.dist, a));
+      var simOut = el('div');
+      var simBtn = el('button', { type: 'button', text: 'Confirm by simulation' });
+      var simJob = null;
+      simBtn.addEventListener('click', function () {
+        if (simJob) { simJob.stopped = true; return; }   // the button reads Stop while it runs
+        var job = simJob = B.confirmJob(res.cfg, goal, 50000, [101, 202]), last = null;
+        simBtn.textContent = 'Stop'; simOut.textContent = 'Simulating 2 \u00d7 50,000 sessions\u2026';
+        function show(s, stopped) {
+          simOut.innerHTML = '';
+          s.results.forEach(function (x) {
+            if (!x.sessions) return;
+            var z = (x.pTarget - r.pTarget) / (x.se || 1e-12);
+            simOut.appendChild(el('div', { cls: 'bstatus', text: 'Seed ' + x.seed + ': reached the target in ' + pct(x.pTarget) + ' \u00b1 ' + pct(1.96 * x.se) +
+              ' of ' + x.sessions.toLocaleString('en-US') + ' sessions, average ' + x.avgBets.toFixed(2) + ' bets, average result ' + signed(x.meanNet) +
+              (exactOk && x.sessions >= 1000 ? (Math.abs(z) <= 3 ? '. Agrees with the exact figure.' : '. Differs from the exact figure by ' + z.toFixed(1) + ' standard errors.') : '.') +
+              (x.unfinished ? ' ' + x.unfinished.toLocaleString('en-US') + ' of them had not ended after ' + x.sessionCap.toLocaleString('en-US') + ' bets and count as not reaching the target.' : '') }));
+          });
+          if (s.outOfBudget || stopped) simOut.appendChild(el('div', { cls: 'bstatus', text: stopped ? 'Stopped before all 2 \u00d7 50,000 sessions ran.' :
+            'Stopped early because these sessions run very long; the figures cover the sessions that ran.' }));
+        }
+        (function tick() {
+          if (job.stopped) { if (last) show(last, true); else simOut.textContent = 'Stopped.'; simJob = null; simBtn.textContent = 'Confirm by simulation'; return; }
+          var s = last = job.step(120);
+          if (!s.done) { simOut.textContent = 'Simulating\u2026 ' + Math.floor(s.progress * 100) + '% (press Stop to end early)'; setTimeout(tick, 0); return; }
+          show(s, false); simJob = null; simBtn.textContent = 'Confirm by simulation';
+        })();
+      });
+      var resName = res.familyName === 'Your strategy' ? (spec.name || 'Builder strategy') : res.describe;
+      var lab = el('button', { type: 'button', text: 'Load into the Lab', on: { click: function () { sendToLab(res.cfg, resName); } } });
+      var provOut = el('div');
+      var prov = el('button', { type: 'button', text: 'Export to Provider', on: { click: function () {
+        provOut.innerHTML = '';
+        var sheet = B.toProvider(res.cfg, resName);
+        var ta = el('textarea', { rows: 16, spellcheck: 'false', readonly: 'readonly' });
+        ta.value = sheet.text;
+        provOut.appendChild(el('label', { text: 'The provider settings and conditions to enter, and the steps you take yourself' }));
+        provOut.appendChild(ta);
+        var cp = el('button', { type: 'button', text: 'Copy', on: { click: function () {
+          ta.focus(); ta.select();
+          var done = function (ok) { cp.textContent = ok ? 'Copied' : 'Selected, press Cmd+C or Ctrl+C'; setTimeout(function () { cp.textContent = 'Copy'; }, 2500); };
+          try { navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+        } } });
+        provOut.appendChild(el('div', { cls: 'btns left', style: 'margin-top:6px' }, [cp]));
+      } } });
+      box.appendChild(el('div', { cls: 'btns left', style: 'margin-top:8px' }, [simBtn, lab, prov]));
+      box.appendChild(provOut);
+      box.appendChild(simOut);
+    }
+    function distChart(dist, a) {
+      var W = 640, H = 170, pad = 26, lo = dist[0].net, hi = dist[dist.length - 1].net, bins = [];
+      if (dist.length <= 40) bins = dist.map(function (d) { return { lo: d.net, hi: d.net, p: d.p }; });
+      else {
+        var nb = 40, w = (hi - lo) / nb || 1;
+        for (var i = 0; i < nb; i++) bins.push({ lo: lo + i * w, hi: lo + (i + 1) * w, p: 0 });
+        dist.forEach(function (d) { var i = Math.min(nb - 1, Math.floor((d.net - lo) / w)); bins[i].p += d.p; });
+        bins = bins.filter(function (b) { return b.p > 0; });
+      }
+      var maxP = Math.max.apply(null, bins.map(function (b) { return b.p; })), bw = (W - 2 * pad) / bins.length;
+      function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="bchart" role="img" aria-label="How sessions end">';
+      bins.forEach(function (b, i) {
+        var h = Math.max(1, (H - 2 * pad) * b.p / maxP), x = pad + i * bw, y = H - pad - h, mid = (b.lo + b.hi) / 2;
+        var tip = (b.lo === b.hi ? 'Ends at ' + signed(b.lo) : 'Ends between ' + signed(b.lo) + ' and ' + signed(b.hi)) + ': ' + pct(b.p, 3) + ' of sessions';
+        out += '<rect x="' + (x + 1).toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + Math.max(1, bw - 2).toFixed(2) + '" height="' + h.toFixed(2) +
+          '" rx="2" fill="' + (mid >= a.G - 1e-9 ? 'var(--win)' : mid >= 0 ? 'var(--gold)' : 'var(--lose)') + '"><title>' + esc(tip) + '</title></rect>';
+      });
+      out += '<text x="' + pad + '" y="' + (H - 8) + '" fill="var(--faint)" font-size="11">' + esc(signed(lo)) + '</text>';
+      out += '<text x="' + (W - pad) + '" y="' + (H - 8) + '" fill="var(--faint)" font-size="11" text-anchor="end">' + esc(signed(hi)) + '</text>';
+      out += '<text x="' + pad + '" y="15" fill="var(--dim)" font-size="11">How sessions end (hover a bar for its share)</text></svg>';
+      var box = el('div'); box.innerHTML = out;
+      return box;
+    }
+
+    function startOptimizer() {
+      if (job) return;
+      var g = B.checkGoal(goal);
+      if (!g.ok) { optStatus.textContent = g.errors.join(' '); return; }
+      var fams = B.FAMILIES.filter(function (f) { return famChecks[f.id].checked; });
+      if (customC.checked) {
+        var c = B.checkSpec(fullSpec());
+        if (!c.ok) { optStatus.textContent = 'Your strategy has problems: ' + c.errors.join(' '); return; }
+        fams.push(B.customFamily(fullSpec(), JSON.parse(JSON.stringify(goal))));
+      }
+      if (!fams.length) { optStatus.textContent = 'Tick at least one strategy type.'; return; }
+      var goalCopy = JSON.parse(JSON.stringify(goal));
+      job = { j: B.optimizer(goalCopy, fams, { perFamily: +depthS.value }), cancel: false, t0: Date.now(), goal: goalCopy };
+      runBtn.disabled = true; stopBtn.disabled = false; optOut.innerHTML = '';
+      (function tick() {
+        var s = job.j.step(40);
+        bar.style.width = (100 * s.progress).toFixed(1) + '%';
+        optStatus.textContent = (s.done ? 'Finished' : job.cancel ? 'Stopped' : 'Searching ' + s.family) + ': ' + s.evals + ' settings checked in ' + ((Date.now() - job.t0) / 1000).toFixed(1) + ' s.';
+        drawBoard(s.board, job.goal);
+        if (s.done || job.cancel) { runBtn.disabled = false; stopBtn.disabled = true; job = null; return; }
+        setTimeout(tick, 0);
+      })();
+    }
+    function drawBoard(board, g) {
+      optOut.innerHTML = '';
+      if (!board.length) { optOut.appendChild(el('div', { cls: 'bstatus', text: 'No strategy within your limits yet.' })); return; }
+      var fair = B.fairCeiling(g), best = board[0].r.pTarget, a = B.goalAmounts(g);
+      optOut.appendChild(el('div', { cls: 'bnote', text: 'Best found: ' + pct(best) + ' chance of reaching +' + amt(a.G) + ' before losing ' + amt(a.L) +
+        '. Without the house edge the ceiling would be ' + pct(fair) + '; the ' + (100 * (fair - best)).toFixed(2) + ' point gap is the edge, and no setting can close it. Every result here still loses money on average (see Average result).' }));
+      var tb = el('tbody');
+      board.forEach(function (x, i) {
+        tb.appendChild(el('tr', null, [
+          el('td', { text: String(i + 1) }),
+          el('td', { cls: 'desc' }, [el('div', { text: x.familyName }), el('div', { cls: 'mut', text: x.describe })]),
+          el('td', { cls: 'w', text: pct(x.r.pTarget) }),
+          el('td', { cls: x.r.status === 'exact' ? (x.r.ev >= 0 ? 'w' : 'l') : '', text: x.r.status === 'exact' ? signed(x.r.ev) : '\u2014' }),
+          el('td', { text: amt(x.r.worstLoss) }),
+          el('td', { text: x.r.avgBets.toFixed(1) }),
+          el('td', { text: amt(x.r.maxBet) }),
+          el('td', null, [el('div', { cls: 'btns' }, [
+            el('button', { type: 'button', text: 'Details', on: { click: function () { var d = el('div'); optDetail.innerHTML = ''; optDetail.appendChild(d); showResult(d, x, x.familyName); optDetail.scrollIntoView && optDetail.scrollIntoView({ block: 'nearest' }); } } }),
+            el('button', { type: 'button', text: 'Edit', on: { click: function () { spec = B.cfgToSpec(x.cfg, x.familyName); knobs = []; redrawAll(); flash('Copied into the editor.'); } } }),
+            el('button', { type: 'button', text: 'Lab', on: { click: function () { sendToLab(x.cfg, x.familyName + ': ' + x.describe); } } })
+          ])])
+        ]));
+      });
+      optOut.appendChild(el('div', { cls: 'bwrap' }, [el('table', null, [
+        el('thead', null, [el('tr', null, ['#', 'Strategy', 'Reaches target', 'Avg result', 'Worst loss', 'Avg bets', 'Largest bet', ''].map(function (h) { return el('th', { text: h }); }))]),
+        tb])]));
+      var optDetail = el('div');
+      optOut.appendChild(optDetail);
+    }
+
+    redrawAll();
+    return { getSpec: fullSpec, getGoal: function () { return JSON.parse(JSON.stringify(goal)); },
+             setGoal: function (g) { for (var k in g) goal[k] = g[k]; overshoot.checked = !!goal.allowOvershoot; redrawAll(); },
+             setSpec: function (s) { jsonTa.value = JSON.stringify(s); applyJson(); },
+             check: function () { var r = checkNow(); if (r) { lastCheck = { specKey: specKey(), res: r }; checkOut.innerHTML = ''; showResult(checkOut, r, 'Your strategy'); } return r; },
+             optimize: startOptimizer, busy: function () { return !!job; } };
+  }
+
+  root.DiceBuilderUI = { mount: mount, CSS: CSS };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* builder-code-end */
 (function(){
+  // Refuse to run inside another site's frame, so no other page can lay itself over the buttons
+  if (window.top !== window.self) {
+    document.body.textContent = 'DiceLabs only runs in its own tab. Open this page directly.';
+    return;
+  }
   var E = window.DiceEngine, $ = function(i){ return document.getElementById(i); };
   var newClientSeed = function(){ return E.randomHex(5); };   // 10 characters, like the provider's
   var seeds = { serverSeed: E.randomHex(32), clientSeed: newClientSeed(), nonce: 0 };
@@ -561,8 +1754,40 @@
     }
     return out;
   }
-  var SET = merge(DEFAULTS, STORE.get('diceLab.settings.v1'));
-  function saveSettings(){ STORE.set('diceLab.settings.v1', SET); }
+  // Every stored or restored setting is checked against the choices and ranges the Settings sheet
+  // offers, so a hand-edited backup cannot pick an inherited name like "__proto__" or a value that
+  // throws or hangs (for example 1e9 bets per tick).
+  var SET_RULES = {
+    theme: ['slate', 'classic', 'light', 'contrast'], decimals: ['auto', '2', '4', '6', '8'],
+    launch: ['zero', 'last'], launchDir: ['under', 'over'],
+    fontSize: [11, 18], launchChance: [2, 98], speed: [0, 5000], burst: [1, 1000], turboN: [10, 1000000], histRows: [20, 5000],
+    'chart.yValue': ['balance', 'profit'], 'chart.yMode': ['auto', 'zero', 'centre'], 'chart.window': [[0, 100, 500, 2000]],
+    'chart.lineStyle': ['straight', 'step'], 'chart.startDash': ['dashed', 'dotted', 'solid'], 'chart.dots': ['auto', 'always', 'never'],
+    'chart.height': [100, 600], 'chart.gridN': [1, 12], 'chart.lineW': [0.5, 8], 'chart.areaOp': [2, 100], 'chart.dotMax': [10, 5000],
+    'chart.dotR': [0.5, 10], 'chart.pastN': [0, 20], 'chart.pastOp': [5, 100], 'chart.pastW': [0.5, 6]
+  };
+  var SET_COLORS = ['accent', 'chart.bg', 'chart.gridColor', 'chart.line', 'chart.startColor', 'chart.winColor', 'chart.lossColor', 'chart.pastColor'];
+  function cleanSettings(s){
+    Object.keys(SET_RULES).forEach(function(path){
+      var r = SET_RULES[path], ks = path.split('.'), o = s, d = DEFAULTS;
+      for (var i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; d = d[ks[i]]; }
+      var k = ks[ks.length - 1], v = o[k];
+      if (typeof r[0] === 'string') { if (r.indexOf(v) < 0) o[k] = d[k]; }
+      else if (Array.isArray(r[0])) { if (r[0].indexOf(+v) < 0) o[k] = d[k]; else o[k] = +v; }
+      else if (typeof v !== 'number' || !isFinite(v)) o[k] = d[k];
+      else o[k] = Math.max(r[0], Math.min(r[1], v));
+    });
+    SET_COLORS.forEach(function(path){
+      var ks = path.split('.'), o = ks.length > 1 ? s[ks[0]] : s, k = ks[ks.length - 1];
+      if (o[k] !== '' && !/^#[0-9a-fA-F]{6}$/.test(o[k])) o[k] = '';
+    });
+    s.chart.lanes = s.chart.lanes.slice(0, 8).map(function(c){ return /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#888888'; });
+    if (!s.chart.lanes.length) s.chart.lanes = DEFAULTS.chart.lanes.slice();
+    return s;
+  }
+  function loadSettings(o){ return cleanSettings(merge(DEFAULTS, o)); }
+  var SET = loadSettings(STORE.get('diceLab.settings.v1'));
+  function saveSettings(){ cleanSettings(SET); STORE.set('diceLab.settings.v1', SET); }
 
   var dec = function(x){
     if (SET.decimals !== 'auto') return +SET.decimals;
@@ -579,6 +1804,8 @@
   var ACT  = E.ACTIONS.map(function(a){ return [a[0],a[1]]; });
   var kindOf = function(t){ var f = E.TRIGGERS.filter(function(x){return x[0]===t;})[0]; return f ? f[2] : 'count'; };
   var needsVal = function(a){ var f = E.ACTIONS.filter(function(x){return x[0]===a;})[0]; return f ? f[2] : false; };
+  var valKind = function(a){ var f = E.ACTIONS.filter(function(x){return x[0]===a;})[0]; return f ? f[3] : ''; };
+  var valStep = function(a){ return valKind(a) === 'amount' ? '0.00000001' : '0.01'; };
 
   function drawConds(){
     $('conds').innerHTML = conds.map(function(c,i){
@@ -591,8 +1818,8 @@
         (lvl ? '<span class="mut" style="font-size:10px;text-align:center">&mdash;</span>'
              : '<select class="o">'+opts([['bets','bets'],['wins','wins'],['losses','losses']],c.on)+'</select>')+
         '<select class="a">'+opts(ACT,c.action)+'</select>'+
-        (needsVal(c.action) && !lvl ? '<input class="v" type="number" step="0.01" value="'+(c.value!==undefined?c.value:0)+'">'
-         : needsVal(c.action) ? '<input class="v2" type="number" step="0.01" value="'+(c.amount!==undefined?c.amount:0)+'">'
+        (needsVal(c.action) && !lvl ? '<input class="v" type="number" step="'+valStep(c.action)+'" value="'+(c.value!==undefined?c.value:0)+'">'
+         : needsVal(c.action) ? '<input class="v2" type="number" step="'+valStep(c.action)+'" value="'+(c.amount!==undefined?c.amount:0)+'">'
          : '<span class="mut" style="font-size:10px;text-align:center">&mdash;</span>')+
         '<span class="ord"><button class="mini up" title="Up">&#9650;</button>'+
         '<button class="mini dn" title="Down">&#9660;</button>'+
@@ -606,7 +1833,7 @@
       if (q('.o')) q('.o').onchange = function(){ conds[i].on = this.value; };
       if (q('.n')) q('.n').oninput = function(){ conds[i].n = Math.max(1, +this.value||1); };
       if (q('.th')) q('.th').oninput = function(){ conds[i].value = +this.value||0; markCondScale(); };
-      if (q('.v')) q('.v').oninput = function(){ conds[i].value = +this.value||0; refresh(); };
+      if (q('.v')) q('.v').oninput = function(){ conds[i].value = +this.value||0; if (valKind(conds[i].action) === 'amount') markCondScale(); refresh(); };
       if (q('.v2')) q('.v2').oninput = function(){ conds[i].amount = +this.value||0; markCondScale(); };
       q('.up').onclick = function(){ if(i>0){ var t=conds[i-1]; conds[i-1]=conds[i]; conds[i]=t; drawConds(); } };
       q('.dn').onclick = function(){ if(i<conds.length-1){ var t=conds[i+1]; conds[i+1]=conds[i]; conds[i]=t; drawConds(); } };
@@ -625,10 +1852,8 @@
   var condBal = null, condBase = null, spRel = null, slRel = null;
   function snapKind(c){
     var k = {};
-    if (c.trigger === 'profitAbove' || c.trigger === 'profitBelow' ||
-        c.trigger === 'balanceAbove' || c.trigger === 'balanceBelow') k.value = 'bal';
-    else if (c.trigger === 'betAbove' || c.trigger === 'betBelow') k.value = 'base';
-    if (c.action === 'setBet') { if (c.amount !== undefined && c.amount !== null) k.amount = 'base';
+    if (E.LEVEL[c.trigger]) k.value = 'bal';   // Balance, Loss and Profit amounts follow the balance
+    if (c.action === 'setBet' || c.action === 'addBet' || c.action === 'subBet') { if (c.amount !== undefined && c.amount !== null) k.amount = 'base';
       else if (!k.value) k.value = 'base'; }
     return k;
   }
@@ -710,7 +1935,6 @@
     conds.forEach(function(c){
       if (c.enabled === false) return;
       if (c.action === 'increaseBet') m *= (1 + (+c.value||0)/100);
-      if (c.action === 'addUnits') m += (+c.value||0);
     });
     var big = base * Math.pow(m, 1) ;
     // assume a ladder can stack up to 4 steps before a reset in most presets
@@ -868,7 +2092,7 @@
     var F = chartFrame(svg, rg[0], rg[1], x0, x1), g = F.g, step = C.lineStyle === 'step';
     var lineCol = col(C.line, '--accent');
     if (C.startLine) g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + F.Y(val(start)).toFixed(1) + '" y2="' + F.Y(val(start)).toFixed(1) +
-      '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>');
+      '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (Object.prototype.hasOwnProperty.call(DASH, C.startDash) && DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>');
     past.forEach(function(p){
       g.push('<path d="' + seriesPath(F, thin(p, F.pw * 2), step) + '" fill="none" stroke="' + col(C.pastColor, '--line2') +
         '" stroke-width="' + (+C.pastW || 1.5) + '" stroke-linejoin="round" opacity="' + Math.max(0.05, Math.min(1, (+C.pastOp || 75) / 100)) + '"/>');
@@ -1032,11 +2256,11 @@
     if (S.stopped) newSession();
     $('auto').textContent = 'Stop autoplay'; $('auto').classList.remove('primary');
     timer = setInterval(function(){
-      var n = Math.max(1, +$('burst').value||1);
+      var n = Math.max(1, Math.min(1000, +$('burst').value||1));
       for (var i=0;i<n;i++) if (!one()) return;
     }, Math.max(0, +$('speed').value||0));
   };
-  $('turbo').onclick = function(){ stop(); for (var i=0;i<1000;i++) if (!one()) break; };
+  $('turbo').onclick = function(){ stop(); for (var i=0, n=Math.max(10, Math.min(1000000, SET.turboN|0)); i<n; i++) if (!one()) break; };
   $('reset').onclick = function(){
     if ($('restoreOnReset').checked && +$('startBal').value) { doRestore(); return; }
     stop(); RUN = {hits:0,wagered:0,bets:0,net:0,start:null}; applySizing(); newSession();
@@ -1054,21 +2278,47 @@
   };
   $('addCond').onclick = function(){ conds.push({trigger:'every',n:1,on:'losses',action:'increaseBet',value:50,enabled:true}); markCondScale(); drawConds(); refresh(); };
   $('clearCond').onclick = function(){ conds = []; drawConds(); refresh(); };
-  $('capRule').onclick = function(){ conds.push({trigger:'betAbove',value:+(biggestBet()*2).toFixed(8),action:'resetBet',enabled:true}); markCondScale(); drawConds(); refresh(); };
 
   // ---- Strategies: the built-in presets plus any you save. Deleting hides a built-in (you can
   // restore it in Settings > Strategies) or removes a saved one for good. ----
+  // A strategy that uses anything the provider does not have is removed, not trimmed: a condition or
+  // action the provider lacks, a win chance (or Set win chance) outside 2% to 98%, or a largest-bet cap.
+  function notOnProvider(o){
+    var why = [];
+    if (!o || typeof o !== 'object') return why;
+    var trigOk = E.TRIGGERS.map(function(t){return t[0];}), actOk = E.ACTIONS.map(function(a){return a[0];});
+    var badC = 0, badSet = 0;
+    (Array.isArray(o.conditions) ? o.conditions : []).forEach(function(c){
+      if (!c || trigOk.indexOf(c.trigger) < 0 || actOk.indexOf(c.action) < 0) { badC++; return; }
+      if (c.action === 'setChance') { var lv = E.LEVEL[c.trigger] ? c.amount : c.value;
+        if (!(+lv >= E.CHANCE_MIN && +lv <= E.CHANCE_MAX)) badSet++; }
+    });
+    if (badC) why.push(badC === 1 ? 'a condition the provider does not have' : badC + ' conditions the provider does not have');
+    if (badSet) why.push('a Set win chance outside 2% to 98%');
+    var ch = +(o.chance != null ? o.chance : o.winChance);
+    if (isFinite(ch) && ch > 0 && (ch < E.CHANCE_MIN || ch > E.CHANCE_MAX)) why.push('a ' + ch + '% win chance (The provider allows 2% to 98%)');
+    if (+o.cap > 0 || +o.maxBetCap > 0) why.push('a largest-bet cap (The provider has none)');
+    if (Array.isArray(o.conditions) && o.conditions.length > E.IMPORT.maxConditions) why.push('more than ' + E.IMPORT.maxConditions + ' conditions');
+    return why;
+  }
+  var REMOVED_ON_LOAD = [];
   var STRATS = (function(){
     var o = STORE.get('diceLab.strategies.v1') || {};
-    return { user: Array.isArray(o.user) ? o.user.map(normStrategy).filter(Boolean) : [],
+    var user = (Array.isArray(o.user) ? o.user : []).filter(function(u){
+      if (notOnProvider(u).length) { REMOVED_ON_LOAD.push(String(u && u.name || 'Saved strategy').slice(0, 60)); return false; }
+      return true; });
+    return { user: user.map(normStrategy).filter(Boolean).slice(0, 500),
              hidden: Array.isArray(o.hidden) ? o.hidden.filter(function(n){ return typeof n === 'string' && E.PRESETS[n]; }) : [] };
   })();
   function saveStrats(){ STORE.set('diceLab.strategies.v1', STRATS); }
-  function cleanConds(list){
+  if (REMOVED_ON_LOAD.length) saveStrats();
+  // Keeps only conditions the provider has; info.dropped counts the ones left out (older Lab versions
+  // had bet amount and win chance conditions and base-unit steps that the provider does not offer)
+  function cleanConds(list, info){
     var trigOk = E.TRIGGERS.map(function(t){return t[0];}), actOk = E.ACTIONS.map(function(a){return a[0];});
     var out = [];
     (list || []).forEach(function(c){
-      if (!c || trigOk.indexOf(c.trigger) < 0 || actOk.indexOf(c.action) < 0) return;
+      if (!c || trigOk.indexOf(c.trigger) < 0 || actOk.indexOf(c.action) < 0) { if (info) info.dropped++; return; }
       var x = { trigger:c.trigger, n:Math.max(1, Math.floor(+c.n||1)),
         on:['bets','wins','losses'].indexOf(c.on)>=0 ? c.on : 'bets', action:c.action, value:+c.value||0,
         enabled:c.enabled !== false };
@@ -1079,6 +2329,11 @@
   }
   function normStrategy(o){   // checks a saved/imported strategy and fills safe defaults
     if (!o || typeof o !== 'object' || !Array.isArray(o.conditions)) return null;
+    var r = normStrategy0(o);
+    if (!r) return r;
+    return r;
+  }
+  function normStrategy0(o){
     var sz = o.sizing || {}, mode = ['fixed','div','pct'].indexOf(sz.mode) >= 0 ? sz.mode : 'fixed';
     var num = function(v){ v = +v; return isFinite(v) ? v : 0; };
     if (o.preset) {   // an imported preset (like the exported custom strategies): it loads exactly
@@ -1105,8 +2360,11 @@
   }
   function builtinStrategy(name){
     var p = E.PRESETS[name]; if (!p) return null;
+    // amounts in a built-in (D'Alembert's 0.00000001) are the provider's literal amounts, so they are
+    // written for the balance and bet on screen now and follow them from then on
     return { key: name, name: name, builtin: true, chance: p.chance, dir: p.dir || null,
-             conditions: p.conditions, sizing: p.sizing || null, refBal: 1, refBase: 1 };
+             conditions: p.conditions, sizing: p.sizing || null,
+             refBal: (+$('bal').value||0) || 1, refBase: (+$('base').value||0) || 1 };
   }
   function currentStrategy(name){   // the setup on screen, in the saved-strategy format
     var bal = +$('bal').value||0, base = +$('base').value||0;
@@ -1119,7 +2377,7 @@
   }
   function visibleBuiltins(){ return Object.keys(E.PRESETS).filter(function(n){ return STRATS.hidden.indexOf(n) < 0; }); }
   function stratFromKey(key){
-    if (!key) return null;
+    if (!key || typeof key !== 'string') return null;
     if (key === 'current') return currentStrategy();
     if (key.indexOf('user:') === 0) {
       var u = STRATS.user.filter(function(x){ return 'user:' + x.id === key; })[0];
@@ -1149,7 +2407,7 @@
   function loadStrategy(st){
     conds = JSON.parse(JSON.stringify(st.conditions));
     if (st.builtin) conds.forEach(function(c){ if (c.trigger==='betAbove' && c.value===0) c.value = +(+$('base').value*8).toFixed(8); });
-    $('chance').value = st.chance; $('chSlider').value = Math.round(st.chance*100);
+    if (st.chance) { $('chance').value = E.clampChance(st.chance); $('chSlider').value = Math.round(E.clampChance(st.chance)*100); }
     if (st.dir) $('dir').value = st.dir;
     var p = st.sizing;
     if (p) {
@@ -1220,6 +2478,8 @@
     if ($('sizeMode').value !== 'fixed' && !((+$('bal').value||0) > 0)) { msg('bad', 'Set a balance first, so the saved values know what they were sized for.'); return; }
     var same = STRATS.user.filter(function(u){ return u.name.toLowerCase() === name.toLowerCase(); })[0];
     if (same && this._replace !== same.id) { this._replace = same.id; this.textContent = 'Replace'; msg('info', 'You already have a strategy called "' + same.name + '". Tap Replace to overwrite it.'); return; }
+    var why = notOnProvider(currentStrategy(name));
+    if (why.length) { msg('bad', 'Not saved: this setup uses ' + why.join(' and ') + '. Strategies here only use what the provider has.'); return; }
     var st = normStrategy(currentStrategy(name));
     if (same) { st.id = same.id; STRATS.user = STRATS.user.map(function(u){ return u.id === same.id ? st : u; }); }
     else STRATS.user.push(st);
@@ -1229,6 +2489,113 @@
     msg('good', (same ? 'Replaced' : 'Saved') + ' "' + name + '" with ' + st.conditions.length + ' condition' + (st.conditions.length === 1 ? '' : 's') + '.' +
       (STORE.ok ? '' : ' This page cannot keep it after you close it, so use Settings > Backup to copy it out.'));
   };
+
+  // ---- Import a strategy (the format in llms.txt). The engine checks every field against a fixed
+  // list; this part only shows the result as plain text and saves after the person presses Add. ----
+  var aiPending = null;
+  function aiShow(on){
+    $('aiPanel').classList.toggle('show', on);
+    if (!on) { aiPending = null; $('aiPreview').textContent = ''; $('aiMsg').className = 'banner'; $('aiMsg').textContent = ''; }
+    else $('aiText').focus();
+  }
+  function aiNode(tag, text, cls){ var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+  function aiErrors(list){
+    var m = $('aiMsg'); m.className = 'banner show bad'; m.textContent = '';
+    m.appendChild(aiNode('div', 'Not imported. Fix these, or paste them back to your model:'));
+    var ul = aiNode('ul', null, 'errs'); list.forEach(function(e){ ul.appendChild(aiNode('li', e)); }); m.appendChild(ul);
+    var b = aiNode('button', 'Copy these for my model'); b.type = 'button';
+    b.onclick = function(){
+      var t = 'DiceLabs could not import the strategy:\n- ' + list.join('\n- ') + '\nPlease fix these and send the whole JSON object again.';
+      var done = function(ok){ b.textContent = ok ? 'Copied' : 'Copy failed, select the text above'; setTimeout(function(){ b.textContent = 'Copy these for my model'; }, 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ done(true); }, function(){ done(false); });
+      else done(false);
+    };
+    m.appendChild(b); $('aiPreview').textContent = ''; aiPending = null;
+  }
+  function aiUniqueName(name){
+    var taken = function(n){ return STRATS.user.some(function(u){ return u.name.toLowerCase() === n.toLowerCase(); }); };
+    if (!taken(name)) return name;
+    for (var i = 2; i < 1000; i++) { var suf = ' (' + i + ')', n = name.slice(0, 60 - suf.length) + suf; if (!taken(n)) return n; }
+    return null;
+  }
+  function aiAdd(st, replaceId){
+    var saved = { id: replaceId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), name: st.name,
+      chance: st.chance, dir: st.dir, conditions: st.conditions, refBal: st.balance, refBase: st.base,
+      sizing: { mode: 'fixed', val: 0, spMult: 0, slPct: 0, rebase: false },
+      base: st.base, sp: st.stopProfit, sl: st.stopLoss, maxb: st.maxBets, cap: 0, anyWin: st.stopOnAnyWin };
+    if (notOnProvider(saved).length) { aiErrors(['This strategy uses ' + notOnProvider(saved).join(' and ') + '.']); return; }
+    saved = normStrategy(saved);
+    if (!saved) { aiErrors(['The strategy could not be read.']); return; }
+    if (!replaceId && STRATS.user.length >= 500) { aiErrors(['You already have 500 saved strategies. Delete some first.']); return; }
+    if (replaceId) STRATS.user = STRATS.user.map(function(u){ return u.id === replaceId ? saved : u; });
+    else STRATS.user.push(saved);
+    saveStrats();
+    // load it with the balance it was written for, so its amounts mean what the model meant
+    $('sizeMode').value = 'fixed';
+    $('bal').value = r8s(st.balance); setStart(st.balance);
+    drawStratList('user:' + saved.id);
+    $('preset').value = 'user:' + saved.id; $('preset').onchange.call($('preset'));
+    aiShow(false); $('aiText').value = '';
+    $('stratMsg').className = 'banner show good';
+    $('stratMsg').textContent = (replaceId ? 'Replaced' : 'Added') + ' "' + saved.name + '" and loaded it with a balance of ' + r8s(st.balance) + '. ' +
+      (STORE.ok ? 'It is saved in this browser only.' : 'This page cannot keep it after you close it, so copy it out in Settings > Strategies if you want it later.');
+  }
+  function aiPreview(st){
+    var pv = $('aiPreview'); pv.textContent = '';
+    var dl = aiNode('dl');
+    var row = function(k, v){ dl.appendChild(aiNode('dt', k)); dl.appendChild(aiNode('dd', v)); };
+    row('Name', st.name);
+    row('Win chance', st.chance.toFixed(2) + '% ' + (st.dir === 'over' ? 'Roll Over' : 'Roll Under') + ', payout ' + E.multiplierFor(st.chance).toFixed(4) + 'x');
+    row('Balance', r8s(st.balance)); row('Base bet', r8s(st.base));
+    row('Stop on profit', st.stopProfit ? r8s(st.stopProfit) : 'Off'); row('Stop on loss', st.stopLoss ? r8s(st.stopLoss) : 'Off');
+    row('Number of bets', st.maxBets ? String(st.maxBets) : 'Off (until a stop)');
+    row('Stop on any win', st.stopOnAnyWin ? 'On' : 'Off');
+    pv.appendChild(dl);
+    pv.appendChild(aiNode('div', st.conditions.length ? 'Conditions, checked top to bottom after each bet:' : 'No conditions: every bet is the same.'));
+    if (st.conditions.length) {
+      var ol = aiNode('ol');
+      st.conditions.forEach(function(c){
+        var one = JSON.parse(JSON.stringify(c)); one.enabled = true;
+        var r = E.providerSheet({ base: st.base, chance: st.chance, dir: st.dir, balance: st.balance, conditions: [one] }, {}).rows[0];
+        ol.appendChild(aiNode('li', r ? r.on + ', then ' + r.act + (c.enabled === false ? ' (turned off)' : '') : 'A condition that could not be shown')); });
+      pv.appendChild(ol);
+    }
+    var same = STRATS.user.filter(function(u){ return u.name.toLowerCase() === st.name.toLowerCase(); })[0];
+    var bar = aiNode('div', null, 'btns left');
+    if (same) {
+      pv.appendChild(aiNode('div', 'You already have a saved strategy called "' + same.name + '". Replace it, or keep both.', 'banner show info'));
+      var rb = aiNode('button', 'Replace it', 'danger'); rb.type = 'button'; rb.id = 'aiReplace';
+      rb.onclick = function(){ aiAdd(st, same.id); };
+      var kb = aiNode('button', 'Keep both', 'primary'); kb.type = 'button'; kb.id = 'aiKeep';
+      kb.onclick = function(){ var n = aiUniqueName(st.name); if (!n) { aiErrors(['Choose another name.']); return; } st.name = n; aiAdd(st, null); };
+      bar.appendChild(kb); bar.appendChild(rb);
+    } else {
+      var ab = aiNode('button', 'Add and load it', 'primary'); ab.type = 'button'; ab.id = 'aiAdd';
+      ab.onclick = function(){ aiAdd(st, null); };
+      bar.appendChild(ab);
+    }
+    pv.appendChild(bar);
+  }
+  $('stratImport').onclick = function(){ aiShow(!$('aiPanel').classList.contains('show')); };
+  $('aiCancel').onclick = function(){ aiShow(false); };
+  $('aiText').oninput = function(){ aiPending = null; $('aiPreview').textContent = ''; $('aiMsg').className = 'banner'; };
+  $('aiCheck').onclick = function(){
+    var r = E.parseImport($('aiText').value);
+    if (!r.ok) { aiErrors(r.errors); return; }
+    aiPending = r.strategy;
+    $('aiMsg').className = 'banner show good'; $('aiMsg').textContent = 'This strategy uses only the provider\u2019s own conditions. Check it below; nothing is saved yet.';
+    aiPreview(aiPending);
+  };
+  $('aiFileBtn').onclick = function(){ $('aiFile').value = ''; $('aiFile').click(); };
+  $('aiFile').onchange = function(){
+    var f = this.files && this.files[0]; if (!f) return;
+    if (f.size > E.IMPORT.maxChars) { aiErrors(['That file is ' + f.size + ' bytes; the limit is ' + E.IMPORT.maxChars + '. A strategy is a short JSON file.']); return; }
+    var rd = new FileReader();
+    rd.onload = function(){ $('aiText').value = String(rd.result || '').slice(0, E.IMPORT.maxChars); $('aiCheck').click(); };
+    rd.onerror = function(){ aiErrors(['That file could not be read.']); };
+    rd.readAsText(f);
+  };
+
   ['sizeMode','sizeVal','spMult','slPct'].forEach(function(id){
     $(id).oninput = $(id).onchange = function(){ applySizing(); if (S && S.bets === 0) newSession(); };
   });
@@ -1247,7 +2614,9 @@
   $('csvBtn').onclick = function(){
     var rows = [['bet','nonce','client_seed','bet_amount','win_chance','direction','target','roll','win','profit','balance']];
     S.history.forEach(function(r){ rows.push([r.seq||r.n,r.nonce,r.clientSeed||seeds.clientSeed,r.bet,r.chance,r.dir,r.target,r.roll,r.win?1:0,r.profit,r.balance]); });
-    var text = rows.map(function(r){ return r.join(','); }).join('\n');
+    // quote text cells, and keep a cell that starts with = + - @ from being read as a spreadsheet formula
+    var cell = function(v){ v = String(v); if (/^[=+\-@\t\r]/.test(v) && isNaN(+v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var text = rows.map(function(r){ return r.map(cell).join(','); }).join('\n');
     var done = function(){ var b=$('csvBtn'); b.textContent='Copied '+S.history.length+' rows';
       setTimeout(function(){ b.textContent='Copy history as CSV'; },1600); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,done);
@@ -1258,7 +2627,7 @@
     b.onclick = function(){
       [].forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.remove('on'); });
       b.classList.add('on');
-      ['hist','lab','verify','real','export'].forEach(function(t){ $('tab-'+t).style.display = b.dataset.tab===t ? '' : 'none'; });
+      ['hist','lab','verify','real','export','build'].forEach(function(t){ $('tab-'+t).style.display = b.dataset.tab===t ? '' : 'none'; });
     };
   });
   $('vFill').onclick = function(){
@@ -1303,85 +2672,20 @@
     $('rWrap').innerHTML = '<table><thead><tr><th>Nonce</th><th>Your roll</th><th>This engine</th><th></th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
     $('rOut').className = 'banner show ' + (bad ? 'bad' : 'good');
     $('rOut').innerHTML = bad
-      ? '<strong>'+bad+' of '+(ok+bad)+' differ.</strong> Either the seed/client seed is not the one those bets used, or this engine diverges from the provider. Send me the mismatching rows.'
+      ? '<strong>'+bad+' of '+(ok+bad)+' differ.</strong> Either the seed/client seed is not the one those bets used, or this engine diverges from the provider. Check the server seed, client seed and nonces of the rows that differ.'
       : '<strong>All '+ok+' rolls reproduced exactly.</strong> The byte generator, float conversion and dice formula in this engine match the provider for your account.';
     var h = E.sha256Hex(ss);
     $('rOut').innerHTML += '<br>SHA-256 of that server seed = <code>'+h+'</code><br>It must equal the hash the provider showed you before those bets.';
   };
 
 
-  var PROVIDER_TRIG = { every:'Every', everyStreak:'Every streak of', firstStreak:'First streak of',
-    streakGreater:'Streak greater than', streakLower:'Streak lower than',
-    betAbove:'Bet amount above', betBelow:'Bet amount below',
-    chanceAbove:'Win chance above', chanceBelow:'Win chance below',
-    profitAbove:'Greater than', profitBelow:'Less than',
-    balanceAbove:'Balance above', balanceBelow:'Balance below' };
-  var PROVIDER_ACT = { resetBet:'Reset amount', increaseBet:'Increase amount', decreaseBet:'Decrease amount',
-    addUnits:'Increase amount by base units', subUnits:'Decrease amount by base units', setBet:'Set amount to',
-    resetChance:'Reset win chance', increaseChance:'Increase win chance', decreaseChance:'Decrease win chance',
-    addChance:'Add win chance points', subChance:'Deduct win chance points', setChance:'Set win chance to',
-    switch:'Switch over/under', stop:'Stop autoplay' };
-  function condLine(c){
-    var t = PROVIDER_TRIG[c.trigger] || c.trigger, a = PROVIDER_ACT[c.action] || c.action, on, val = '';
-    if (['betAbove','betBelow','chanceAbove','chanceBelow','profitAbove','profitBelow'].indexOf(c.trigger) >= 0) {
-      on = 'On ' + t + ' ' + fmt(c.value) + (c.trigger.indexOf('profit') === 0 ? ' Net Gain' : '');
-      if (c.trigger === 'profitBelow' && c.value < 0) {
-        var bal0 = +$('bal').value||0;
-        on += '\n         [if your editor will not take a negative Net Gain, use instead:' +
-              ' On Balance below ' + fmt(bal0 + c.value) + ']';
-      }
-    } else {
-      var word = c.on === 'bets' ? 'Bets' : c.on === 'wins' ? 'Wins' : 'Losses';
-      on = 'On ' + t + ' ' + (c.n || 1) + ' ' + word;
-    }
-    var amt = (c.amount !== undefined && c.amount !== null) ? c.amount : c.value;
-    if (['increaseBet','decreaseBet','increaseChance','decreaseChance'].indexOf(c.action) >= 0) val = '  ' + amt + '.00 %';
-    else if (['addUnits','subUnits','addChance','subChance','setBet','setChance'].indexOf(c.action) >= 0) val = '  ' + fmt(amt);
-    return { on: on, act: a + val };
-  }
   function stratName(){ var el = $('preset'), o = el.options[el.selectedIndex]; return o && o.value ? o.textContent : ''; }
+  // Export to Provider: the setup on screen as the provider's own Advanced Bet entries, plus the steps the
+  // player does by hand (the sheet itself is built by DiceEngine.providerSheet)
   function buildSteps(){
-    var ch = E.clampChance(+$('chance').value||33), dir = $('dir').value;
-    var L = [];
-    L.push('PROVIDER DICE \u2014 STRATEGY ENTRY SHEET');
-    L.push('Strategy: ' + (stratName() || '(your own conditions)'));
-    L.push('');
-    L.push('1. GAME SETTINGS (set these before opening the strategy editor)');
-    L.push('   Multiplier   ' + E.multiplierFor(ch).toFixed(4));
-    L.push('   ' + (dir === 'under' ? 'Roll Under' : 'Roll Over') + '    ' + E.targetFor(ch, dir).toFixed(2));
-    L.push('   Win Chance   ' + ch.toFixed(4) + ' %');
-    L.push('');
-    L.push('2. BET AMOUNT');
-    var mode = $('sizeMode').value, bal = +$('bal').value||0, sv = +$('sizeVal').value||0;
-    if (mode === 'div') L.push('   Balance \u00f7 ' + sv + '  =  ' + fmt(+$('base').value) + '   (recompute this each time your balance changes)');
-    else if (mode === 'pct') L.push('   ' + sv + '% of balance  =  ' + fmt(+$('base').value));
-    else L.push('   ' + fmt(+$('base').value));
-    L.push('   Number of Games   ' + (+$('maxb').value || 0));
-    L.push('');
-    L.push('3. CONDITIONS \u2014 add in this exact order (The provider runs them top to bottom)');
-    var active = conds.filter(function(c){ return c.enabled !== false; });
-    if (!active.length) L.push('   (none \u2014 flat betting)');
-    active.forEach(function(c, i){
-      var x = condLine(c);
-      L.push('   Condition ' + (i+1));
-      L.push('      ' + x.on);
-      L.push('      ' + x.act);
-    });
-    var spv = +$('sp').value||0, slv = +$('sl').value||0;
-    if (spv > 0 || slv > 0) {
-      L.push('');
-      L.push('4. STOP CONDITIONS \u2014 add as further condition blocks');
-      if (spv > 0) { L.push('   Condition ' + (active.length+1));
-        L.push('      On Greater than ' + fmt(spv) + ' Net Gain'); L.push('      Stop autoplay'); }
-      if (slv > 0) { L.push('   Condition ' + (active.length + (spv>0?2:1)));
-        L.push('      On Less than -' + fmt(slv) + ' Net Gain'); L.push('      Stop autoplay'); }
-    }
-    if ($('rebase').checked) {
-      L.push('');
-      L.push('NOTE: re-basing is on. Each time the profit stop fires, read your new balance,');
-      L.push('recompute the bet amount from it, and update the stop-profit value before restarting.');
-    }
-    return L.join('\n');
+    return E.providerSheet(cfg(), { name: stratName() || 'Your strategy',
+      sizing: { mode: $('sizeMode').value, val: +$('sizeVal').value||0 }, rebase: $('rebase').checked,
+      rotate: { mode: $('rotMode').value, n: +$('rotN').value||0 } }).text;
   }
   $('expSteps').onclick = function(){ $('expOut').value = buildSteps(); };
   $('expJson').onclick = function(){
@@ -1409,16 +2713,18 @@
 
   $('expImport').onclick = function(){
     var raw = $('expOut').value.trim();
+    if (raw.length > 65536) { $('impMsg').className='banner show bad'; $('impMsg').textContent='That is more than 65,536 characters, which is far more than a strategy takes.'; return; }
     if (!raw) { $('impMsg').className='banner show bad'; $('impMsg').textContent='Paste a strategy JSON into the box first.'; return; }
     var o;
     try { o = JSON.parse(raw); }
     catch (e) { $('impMsg').className='banner show bad'; $('impMsg').textContent='Not valid JSON: '+e.message; return; }
     if (!o || !Array.isArray(o.conditions)) { $('impMsg').className='banner show bad';
       $('impMsg').textContent='JSON needs a "conditions" array.'; return; }
-    var trigOk = E.TRIGGERS.map(function(t){return t[0];}), actOk = E.ACTIONS.map(function(a){return a[0];});
+    var whyNot = notOnProvider(o);
+    if (whyNot.length) { $('impMsg').className='banner show bad';
+      $('impMsg').textContent='Not loaded: this strategy uses ' + whyNot.join(' and ') + '. Only strategies built from the provider\'s own conditions and settings load here.'; return; }
     var clean = [], skipped = 0;
     o.conditions.forEach(function(c){
-      if (!c || trigOk.indexOf(c.trigger) < 0 || actOk.indexOf(c.action) < 0) { skipped++; return; }
       clean.push({ trigger:c.trigger, n:Math.max(1, Math.floor(+c.n||1)),
         on:['bets','wins','losses'].indexOf(c.on)>=0 ? c.on : 'bets',
         action:c.action, value:+c.value||0,
@@ -1443,28 +2749,9 @@
     if (o.sizing && o.sizing.mode === 'fixed') { if (o.stopProfit != null) $('sp').value = +o.stopProfit||0;
       if (o.stopLoss != null) $('sl').value = +o.stopLoss||0; }
     stop(); RUN = {hits:0,wagered:0,bets:0,net:0,start:null}; newSession();
-    $('impMsg').className = 'banner show ' + (skipped ? 'bad' : 'good');
+    $('impMsg').className = 'banner show good';
     $('impMsg').textContent = 'Loaded ' + clean.length + ' condition' + (clean.length===1?'':'s') +
-      ', win chance ' + (+$('chance').value).toFixed(2) + '%, bet ' + fmt(+$('base').value) +
-      (skipped ? '. Skipped ' + skipped + ' with an unrecognised trigger or action.' : '. Session reset.');
-  };
-
-
-  // Conditions cannot read the balance, but balance = starting balance + net profit.
-  // A ladder of profit thresholds that Set amount therefore tracks a fixed fraction of balance.
-
-  // Var of one bet of size b at multiplier M is b^2 (0.99M - 0.98), so holding risk constant
-  // across multipliers needs the divisor to scale as sqrt(0.99M - 0.98).
-  $('parityBtn').onclick = function(){
-    var ch = E.clampChance(+$('chance').value||33);
-    var M = E.multiplierFor(ch), M0 = E.multiplierFor(49.5);
-    var anchor = Math.max(1, +$('parityAnchor').value||312);
-    var D = Math.round(anchor * Math.sqrt((0.99*M - 0.98)/(0.99*M0 - 0.98)));
-    $('sizeMode').value = 'div'; $('sizeVal').value = D;
-    applySizing(); refresh(); if (S && S.bets === 0) newSession();
-    $('sizeHint').innerHTML = 'Risk-parity divisor <strong>' + D + '</strong> at ' + ch.toFixed(2) +
-      '% (' + M.toFixed(4) + '&times;). This keeps per-bet risk the same as divisor ' + anchor +
-      ' would at 2.0000&times;, so changing the win chance no longer silently changes how much you are risking.';
+      ', win chance ' + (+$('chance').value).toFixed(2) + '%, bet ' + fmt(+$('base').value) + '. Session reset.';
   };
 
 
@@ -1519,42 +2806,6 @@
     if ((+this.value||0) > 0) doRestore();
   };
 
-  $('buildLadder').onclick = function(){
-    var B0 = +$('bal').value||0, f = 0, mode = $('sizeMode').value, sv = +$('sizeVal').value||0;
-    if (mode === 'div' && sv > 0) f = 1/sv;
-    else if (mode === 'pct' && sv > 0) f = sv/100;
-    else f = (+$('base').value||0) / (B0||1);
-    var ratio = Math.max(1.05, +$('ladRatio').value||1.25);
-    var parts = String($('ladSteps').value||'8/6').split('/');
-    var up = Math.max(0, Math.min(20, parseInt(parts[0],10)||8));
-    var dn = Math.max(0, Math.min(20, parseInt(parts[1],10)||6));
-    if (!B0 || !f) { $('sizeHint').textContent = 'Set a balance and a sizing fraction first.'; return; }
-    var alpha = Math.max(0, +$('ladAlpha').value||1), asym = $('ladAsym').value === '1';
-    var wager = function(bal){
-      var a = (asym && bal < B0) ? 1 : alpha;
-      return f * B0 * Math.pow(bal/B0, a);
-    };
-    var out = [{ trigger:'every', n:1, on:'bets', action:'resetBet', enabled:true }];
-    for (var k = 1; k <= dn; k++) {
-      var bal = B0 * Math.pow(ratio, -k);
-      out.push({ trigger:'profitBelow', value:+(bal - B0).toFixed(8), action:'setBet',
-                 amount:+wager(bal).toFixed(8), enabled:true });
-    }
-    for (var j2 = 1; j2 <= up; j2++) {
-      var b2 = B0 * Math.pow(ratio, j2);
-      out.push({ trigger:'profitAbove', value:+(b2 - B0).toFixed(8), action:'setBet',
-                 amount:+wager(b2).toFixed(8), enabled:true });
-    }
-    conds = out;
-    markCondScale();
-    drawConds(); applySizing(); refresh(); stop(); newSession();
-    var lo = B0*Math.pow(ratio,-dn), hi = B0*Math.pow(ratio,up);
-    $('sizeHint').innerHTML = 'Built <strong>' + out.length + ' conditions</strong> tracking ' +
-      (100*f).toFixed(3) + '% of balance across ' + fmt(lo) + ' to ' + fmt(hi) +
-      '. Order matters: the anchor is first, then thresholds outward, so the furthest one you have crossed wins.' +
-      (alpha !== 1 ? ' Pressing at \u03b1=' + alpha + (asym ? ', only above the starting balance.' : ' in both directions.') : '');
-  };
-
   $('labRun').onclick = function(){
     var N = Math.max(100, Math.min(50000, +$('labN').value||4000));
     var B = Math.max(10, Math.min(5000, +$('labB').value||300));
@@ -1565,7 +2816,7 @@
       visibleBuiltins().forEach(function(n){
         var p = E.PRESETS[n], c = JSON.parse(JSON.stringify(p.conditions));
         c.forEach(function(x){ if (x.trigger==='betAbove' && x.value===0) x.value = base.base*8; });
-        list.push([n, p.chance, c]);
+        list.push([n, p.chance || base.chance, c]);   // The provider's built-ins keep your own win chance
       });
       STRATS.user.forEach(function(u){
         var c = JSON.parse(JSON.stringify(u.conditions));
@@ -1573,6 +2824,16 @@
         list.push([u.name, u.chance, c]);
       });
       list.push(['\u25b6 Your current conditions', base.chance, JSON.parse(JSON.stringify(conds))]);
+      // keep the whole run (simulation plus the exact-edge probe) to about 80 million condition checks, so the tab never freezes for long
+      var load = list.reduce(function(t, it){ return t + 2 + it[2].length; }, 0);
+      // N sessions plus a probe of at most N more, each B bets of load checks: at most 8e7 checks in all
+      var Nmax = Math.floor(4e7 / (B * load)), capped = N > Nmax;
+      if (Nmax < 20) {
+        $('labMsg').className = 'banner show bad';
+        $('labMsg').textContent = 'That is too much for one run: ' + list.length + ' strategies with ' + B.toLocaleString() + ' bets per session would freeze the page. Lower the bets per session, or hide some strategies in Settings > Strategies, then run again.';
+        return;
+      }
+      if (capped) N = Nmax;
       var rows = list.map(function(item){
         var cc = Object.assign({}, base, {chance:item[1], conditions:item[2], maxBets:B});
         var r = E.simulate(cc, N, B, 7);
@@ -1607,7 +2868,7 @@
       var byBet  = rows.slice().sort(function(a,b){ return a.lossBet - b.lossBet; })[0];
       var strip = function(n){ return n.replace('\u25b6 ',''); };
       $('labMsg').className='banner show info';
-      $('labMsg').innerHTML = 'Cheapest <em>per session</em>: <strong>'+esc(strip(bySess.name))+'</strong> ('+fmt(bySess.lossSession)+
+      $('labMsg').innerHTML = (capped ? 'Ran ' + N.toLocaleString() + ' sessions per strategy, the most that keeps this run to a few seconds. ' : '') + 'Cheapest <em>per session</em>: <strong>'+esc(strip(bySess.name))+'</strong> ('+fmt(bySess.lossSession)+
         ' expected loss) \u2014 but that mostly means its sessions end soonest, and you would just start another.<br>'+
         'Cheapest <em>per bet</em>: <strong>'+esc(strip(byBet.name))+'</strong> ('+fmt(byBet.lossBet)+
         ' per bet) \u2014 the fairer comparison if you keep playing.<br>'+
@@ -1643,7 +2904,7 @@
     else if (slOv !== null && slOv !== undefined && slOv !== '') sl = Math.max(0, +slOv || 0);
     else if (!st.builtin && st.sl > 0) sl = mode !== 'fixed' ? +r8s((st.sl / st.refBal) * bal) : st.sl;
     return { mode: mode, rebase: sz.rebase !== undefined ? !!sz.rebase : !!sz.spMult,
-      cfg: { base: base || 0.00000001, chance: st.chance || 33, dir: st.dir || 'under', balance: bal, conditions: list,
+      cfg: { base: base || 0.00000001, chance: st.chance || E.clampChance(+$('chance').value||33), dir: st.dir || $('dir').value || 'under', balance: bal, conditions: list,
              stopProfit: sp, stopLoss: sl, maxBets: st.builtin ? 0 : (+st.maxb || 0), maxBetCap: cap,
              stopOnAnyWin: !st.builtin && !!st.anyWin } };
   }
@@ -1815,7 +3076,7 @@
     if (C.startLine) {
       var seen = {};
       starts.forEach(function(v){ var y = F.Y(v).toFixed(1); if (seen[y]) return; seen[y] = 1;
-        g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + y + '" y2="' + y + '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>'); });
+        g.push('<line x1="' + F.L + '" x2="' + (F.W - F.R) + '" y1="' + y + '" y2="' + y + '" stroke="' + col(C.startColor, '--dim') + '" stroke-width="1"' + (Object.prototype.hasOwnProperty.call(DASH, C.startDash) && DASH[C.startDash] ? ' stroke-dasharray="' + DASH[C.startDash] + '"' : '') + '/>'); });
     }
     series.forEach(function(s){
       g.push('<path d="' + seriesPath(F, thin(s.pts, F.pw * 2), step) + '" fill="none" stroke="' + laneColor(s.i) + '" stroke-width="' + Math.max(0.5, Math.min(8, +C.lineW || 2)) + '" stroke-linejoin="round"/>');
@@ -1856,7 +3117,7 @@
     if (cmpTimer) { cmpStop(); return; }
     if (lanes.length && lanes.every(function(l){ return l.S && l.S.stopped; })) lanes.forEach(laneClear);
     $('cmpAuto').textContent = 'Stop all'; $('cmpAuto').classList.remove('primary');
-    cmpTimer = setInterval(function(){ if (!cmpStep(Math.max(1, +$('burst').value || 1))) { cmpStop(); queueCmp(); } }, Math.max(0, +$('speed').value || 0));
+    cmpTimer = setInterval(function(){ if (!cmpStep(Math.max(1, Math.min(1000, +$('burst').value || 1)))) { cmpStop(); queueCmp(); } }, Math.max(0, +$('speed').value || 0));
   };
 
   // ---- Settings sheet ----
@@ -1867,7 +3128,7 @@
     contrast: { name: 'High contrast', v: { bg:'#000000', panel:'#0b0b0b', panel2:'#161616', line:'#5a5a5a', line2:'#8c8c8c', ink:'#ffffff', dim:'#e2e2e2', faint:'#c4c4c4', win:'#3dff8f', lose:'#ff6b6b', red:'#ff5252', accent:'#59b3ff', gold:'#ffd84d', onwin:'#000000' } }
   };
   function applySettings(){
-    var th = (THEMES[SET.theme] || THEMES.slate).v, root = document.documentElement.style;
+    var th = (Object.prototype.hasOwnProperty.call(THEMES, SET.theme) ? THEMES[SET.theme] : THEMES.slate).v, root = document.documentElement.style;
     Object.keys(th).forEach(function(k){ root.setProperty('--' + k, th[k]); });
     if (/^#[0-9a-fA-F]{6}$/.test(SET.accent)) root.setProperty('--accent', SET.accent);
     root.setProperty('--fs', Math.max(11, Math.min(18, +SET.fontSize || 14)) + 'px');
@@ -1924,7 +3185,7 @@
     ],
     play: [
       ['launch', 'When the Lab opens', 'sel', [['zero', 'Start with everything at 0'], ['last', 'Bring back my last setup']]],
-      ['launchChance', 'Win chance after opening or Clear all (0 is not allowed)', 'num', [0.01, 98, 0.01]],
+      ['launchChance', 'Win chance after opening or Clear all (2 to 98, as on the provider)', 'num', [2, 98, 0.01]],
       ['launchDir', 'Direction after opening or Clear all', 'sel', [['under', 'Roll Under'], ['over', 'Roll Over']]],
       ['speed', 'Autoplay speed (ms per bet)', 'num', [0, 5000, 10]],
       ['burst', 'Bets per tick', 'num', [1, 1000, 1]],
@@ -2009,16 +3270,22 @@
     $('stratExp').onclick = function(){ $('stratBox').value = JSON.stringify(STRATS.user, null, 2); $('stratBox').select(); };
     $('stratImp').onclick = function(){
       var m = $('stratSetMsg'), o;
+      if (($('stratBox').value || '').length > 1000000) { m.className = 'banner show bad'; m.textContent = 'That is more than 1,000,000 characters, which is far more than saved strategies take. Nothing was added.'; return; }
       try { o = JSON.parse($('stratBox').value || ''); } catch (e) { m.className = 'banner show bad'; m.textContent = 'That is not valid JSON.'; return; }
-      var list = (Array.isArray(o) ? o : [o]).map(normStrategy).filter(Boolean), added = 0;
+      var skippedNames = [];
+      var list = (Array.isArray(o) ? o : [o]).filter(function(x){
+        if (notOnProvider(x).length) { skippedNames.push(String(x && x.name || 'Unnamed').slice(0, 60)); return false; }
+        return true; }).map(normStrategy).filter(Boolean), added = 0;
       list.forEach(function(st){
+        if (STRATS.user.length >= 500) { skippedNames.push(st.name + ' (the list holds 500 at most)'); return; }
         var same = STRATS.user.filter(function(u){ return u.id === st.id; })[0];
         if (same && st.preset && same.preset) { STRATS.user = STRATS.user.map(function(u){ return u.id === st.id ? st : u; }); added++; return; }   // importing the same file again updates it
         if (same) st.id = st.id + '-' + Math.random().toString(36).slice(2, 6);
         STRATS.user.push(st); added++; });
       saveStrats(); drawStratList();
       $('stratSetMsg').className = 'banner show ' + (added ? 'good' : 'bad');
-      $('stratSetMsg').textContent = added ? 'Added ' + added + ' strateg' + (added === 1 ? 'y' : 'ies') + '.' : 'Nothing to add. Each strategy needs a "conditions" list.';
+      $('stratSetMsg').textContent = (added ? 'Added ' + added + ' strateg' + (added === 1 ? 'y' : 'ies') + '.' : (skippedNames.length ? 'Nothing added.' : 'Nothing to add. Each strategy needs a "conditions" list.')) +
+        (skippedNames.length ? ' Not added, because ' + (skippedNames.length === 1 ? 'it uses' : 'they use') + ' conditions or settings the provider does not have: ' + skippedNames.join(', ') + '.' : '');
     };
   }
   function storageLine(){
@@ -2041,14 +3308,19 @@
     };
     $('bkImp').onclick = function(){
       var o, m = $('bkMsg');
+      if (($('bkBox').value || '').length > 1000000) { m.className = 'banner show bad'; m.textContent = 'That is more than 1,000,000 characters, which is far more than a backup takes. Nothing was loaded.'; return; }
       try { o = JSON.parse($('bkBox').value || ''); } catch (e) { m.className = 'banner show bad'; m.textContent = 'That is not valid JSON.'; return; }
       if (!o || (o.app !== 'dicelabs' && o.app !== 'dice-autobet-lab')) { m.className = 'banner show bad'; m.textContent = 'That does not look like a Lab backup.'; return; }
-      SET = merge(DEFAULTS, o.settings || {});
-      if (Array.isArray(o.strategies)) STRATS.user = o.strategies.map(normStrategy).filter(Boolean);
+      SET = loadSettings(o.settings && typeof o.settings === 'object' ? o.settings : {});
+      var bkSkipped = [];
+      if (Array.isArray(o.strategies)) STRATS.user = o.strategies.filter(function(x){
+        if (notOnProvider(x).length) { bkSkipped.push(String(x && x.name || 'Unnamed').slice(0, 60)); return false; }
+        return true; }).map(normStrategy).filter(Boolean).slice(0, 500);
       if (Array.isArray(o.hidden)) STRATS.hidden = o.hidden.filter(function(n){ return typeof n === 'string' && E.PRESETS[n]; });
       saveSettings(); saveStrats(); applySettings(); drawStratList(); drawSettings();
       $('speed').value = SET.speed; $('burst').value = SET.burst;
-      $('bkMsg').className = 'banner show good'; $('bkMsg').textContent = 'Loaded ' + STRATS.user.length + ' saved strateg' + (STRATS.user.length === 1 ? 'y' : 'ies') + ' and your settings.';
+      $('bkMsg').className = 'banner show good'; $('bkMsg').textContent = 'Loaded ' + STRATS.user.length + ' saved strateg' + (STRATS.user.length === 1 ? 'y' : 'ies') + ' and your settings.' +
+        (bkSkipped.length ? ' Left out ' + bkSkipped.join(', ') + ', because ' + (bkSkipped.length === 1 ? 'it uses' : 'they use') + ' conditions or settings the provider does not have.' : '');
     };
     $('bkReset').onclick = function(){ var b = this; armed(b, 'Tap again to reset', function(){
       SET = merge(DEFAULTS, {}); saveSettings(); applySettings(); drawSettings(); drawLanes();
@@ -2072,7 +3344,7 @@
   $('setClose').onclick = closeSettings;
   $('settings').addEventListener('pointerdown', function(e){ if (e.target === $('settings')) closeSettings(); });
   $('speed').onchange = function(){ SET.speed = Math.max(0, +this.value || 0); saveSettings(); };
-  $('burst').onchange = function(){ SET.burst = Math.max(1, +this.value || 1); saveSettings(); };
+  $('burst').onchange = function(){ SET.burst = Math.max(1, Math.min(1000, +this.value || 1)); this.value = SET.burst; saveSettings(); };
   $('trendWin').addEventListener('change', function(){ SET.chart.window = +this.value || 0; saveSettings(); });
 
   // Cards fold up when you tap their heading; which ones are folded is remembered with the settings
@@ -2098,6 +3370,7 @@
   }
   function restoreLast(){
     var o = STORE.get('diceLab.last.v1'); if (!o || !o.strategy) return;
+    if (notOnProvider(o.strategy).length) return;   // a last setup the provider could not run is not brought back
     var st = normStrategy(o.strategy); if (!st) return;
     if (o.bal > 0) $('bal').value = r8s(o.bal);
     if (o.startBal) $('startBal').value = o.startBal;
@@ -2108,6 +3381,25 @@
   window.addEventListener('pagehide', saveLast);
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') saveLast(); });
 
+
+  // builder-mount-start
+  // Strategy builder (Tools > Strategy builder). It reads the Lab only to copy the current strategy,
+  // and changes the Lab only when you press one of its "Load into the Lab" buttons.
+  window.DiceBuilderUI.mount($('builderRoot'), {
+    getLab: function(){ return { balance: +$('bal').value || 0, cfg: JSON.parse(JSON.stringify(cfg())), name: stratName() || 'From the Lab' }; },
+    loadIntoLab: function(exp, goal){
+      stop();
+      if (goal && goal.balance > 0) { $('bal').value = r8s(goal.balance); setStart(goal.balance); }
+      $('expOut').value = JSON.stringify(exp, null, 2);
+      $('expImport').onclick();
+      $('anyWin').checked = !!exp.stopOnAnyWin;
+      $('sp').value = r8s(exp.stopProfit || 0); $('sl').value = r8s(exp.stopLoss || 0);
+      spRel = null; slRel = null;
+      refresh(); newSession();
+      return true;
+    }
+  });
+  // builder-mount-end
   // Read-only hooks for the headless tests (no way to change anything through them)
   window.DiceLabDebug = Object.freeze({ cfg: function(){ return JSON.parse(JSON.stringify(cfg())); },
     stratConfig: function(key, bal, base, sp, sl){ return JSON.parse(JSON.stringify(stratConfig(stratFromKey(key), bal, base, sp, sl))); },
@@ -2129,6 +3421,9 @@
   applySettings();
   drawConds(); applySizing(); refresh(); newSession();
   if (SET.launch === 'last') restoreLast();
+  if (REMOVED_ON_LOAD.length) { $('stratMsg').className = 'banner show info';
+    $('stratMsg').textContent = 'Removed ' + REMOVED_ON_LOAD.length + ' saved strateg' + (REMOVED_ON_LOAD.length === 1 ? 'y' : 'ies') +
+      ' that used conditions or settings the provider does not have: ' + REMOVED_ON_LOAD.join(', ') + '.'; }
   newCmpPairs(true); drawLanes();
 })();
 </script>

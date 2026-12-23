@@ -134,10 +134,20 @@
   .lastroll{position:absolute;top:-34px;transform:translateX(-50%);background:var(--panel2);
     border:1px solid var(--line2);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px;
     white-space:nowrap}
-  .stratbar{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:end;margin-bottom:8px}
+  .stratbar{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:end;margin-bottom:8px}
   .stratbar button{padding:6px 10px}
   .saveas{display:none;grid-template-columns:1fr auto auto;gap:6px;margin-bottom:9px}
   .saveas.show{display:grid}
+  .imppanel{display:none;margin-bottom:9px;padding:9px;border:1px solid var(--line);border-radius:8px}
+  .imppanel.show{display:block}
+  .imppanel textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .imppanel .pv{margin-top:8px}
+  .imppanel .pv dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 6px}
+  .imppanel .pv dt{opacity:.75}
+  .imppanel .pv dd{margin:0}
+  .imppanel .pv ol{margin:4px 0 8px;padding-left:22px}
+  .imppanel .errs{margin:4px 0 6px;padding-left:20px}
+  .aiguide{margin:0 0 8px}
   /* side-by-side runs */
   .lane{display:grid;grid-template-columns:12px minmax(150px,1.6fr) repeat(4,minmax(70px,1fr)) 92px 24px;gap:5px;align-items:end;margin-bottom:6px}
   .lane label{font-size:9.5px}
@@ -172,6 +182,43 @@
   body.compact .card{padding:9px}
   body.compact .row,body.compact .row3,body.compact .f{margin-bottom:6px}
   body.compact .stats{gap:5px}
+  /* builder-css-start */
+  .bld{display:block}
+  .bld .bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:9px}
+  .bld .bgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+  @media(max-width:760px){.bld .bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .bld .bnote{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--dim);margin:0 0 10px}
+  .bld .bnote b{color:var(--ink)}
+  .bld .bh{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:650;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
+  .bld .bh:first-child{border-top:0;padding-top:0;margin-top:0}
+  .bld .rule{display:grid;grid-template-columns:22px 1.6fr .6fr .8fr 18px 1.6fr .8fr .8fr auto;gap:5px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px}
+  .bld .rule.off{opacity:.55}
+  .bld .rule .num{font-family:var(--mono);color:var(--faint);font-size:11px;text-align:center}
+  .bld .rule .arrow{color:var(--faint);text-align:center}
+  .bld .rule .acts{display:flex;gap:3px}
+  .bld .rule .acts button{padding:4px 7px;font-size:12px}
+  .bld .rule input,.bld .rule select{padding:5px 6px;font-size:12px}
+  @media(max-width:760px){.bld .rule{grid-template-columns:22px 1fr 1fr;}.bld .rule .arrow{display:none}}
+  .bld .knob{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:5px;align-items:center;margin-bottom:5px}
+  .bld .bstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0}
+  @media(max-width:760px){.bld .bstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .bld .bstat{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+  .bld .bstat .k{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  .bld .bstat .v{font-family:var(--mono);font-size:15px;margin-top:1px}
+  .bld .bstat .s{font-size:11px;color:var(--faint)}
+  .bld .bstatus{font-size:12px;color:var(--dim);margin:4px 0}
+  .bld .bbar{height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+  .bld .bbar i{display:block;height:100%;width:0;background:var(--accent)}
+  .bld .bwrap{max-height:420px;overflow:auto}
+  .bld .bwrap td.desc{white-space:normal;text-align:left;font-family:inherit;min-width:220px}
+  .bld .bwrap td .btns{flex-wrap:nowrap}
+  .bld .bwrap td button{padding:3px 8px;font-size:11.5px;flex:0 0 auto;min-width:0}
+  .bld .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);margin:0 0 6px}
+  .bld .fams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-bottom:8px}
+  .bld .bchart{width:100%;height:auto;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:7px}
+  .bld .err{color:var(--lose);font-size:12px;white-space:pre-line;margin:4px 0}
+  .bld .good{color:var(--win)}
+  /* builder-css-end */
 </style>
 </head>
 <body>
@@ -208,8 +255,8 @@
         </div>
         <div class="f">
           <label>Win chance % <span id="chLab" class="mut"></span></label>
-          <input id="chance" type="number" step="0.01" min="0.01" max="98" value="33">
-          <input id="chSlider" type="range" min="1" max="9800" value="3300" style="margin-top:5px">
+          <input id="chance" type="number" step="0.01" min="2" max="98" value="33">
+          <input id="chSlider" type="range" min="200" max="9800" value="3300" style="margin-top:5px">
         </div>
         <div class="f"><label>Start direction</label>
           <select id="dir"><option value="under">Roll Under</option><option value="over">Roll Over</option></select>
@@ -246,20 +293,6 @@
         </div>
         <div class="inline" style="margin-bottom:4px">
           <input type="checkbox" id="rebase"><label for="rebase">Re-base from the new balance after each profit stop</label>
-        </div>
-        <div class="sect">Builders</div>
-        <div class="row">
-          <div><label>Ladder step ratio</label><input id="ladRatio" type="number" step="0.05" value="1.25"></div>
-          <div><label>Steps up / down</label><input id="ladSteps" value="8/6"></div>
-        </div>
-        <div class="row">
-          <div><label>Press &alpha; (1 = proportional)</label><input id="ladAlpha" type="number" step="0.1" value="1"></div>
-          <div><label>Press applies</label><select id="ladAsym"><option value="0">Both directions</option><option value="1">Only above start</option></select></div>
-        </div>
-        <div class="btns" style="margin-bottom:9px"><button id="buildLadder">Build proportional ladder</button></div>
-        <div class="row">
-          <div><label>Risk anchor: divisor at 2.0000&times;</label><input id="parityAnchor" type="number" value="312"></div>
-          <div style="align-self:end"><button id="parityBtn" style="width:100%">Risk-parity divisor</button></div>
         </div>
         <div class="hint" id="sizeHint"></div>
       </div>
@@ -363,9 +396,11 @@
 
       <div class="card" data-card="conds">
         <h2>Strategy &amp; conditions <span class="h2x">checked top to bottom after each bet</span></h2>
+        <p class="hint aiguide">Want an AI model to build a strategy? Give it <a href="llms.txt">this site's llms.txt guide</a>, tell it your goal, then paste its reply into Import.</p>
         <div class="stratbar">
           <div><label>Strategy</label><select id="preset"></select></div>
           <button id="stratSave" title="Save the current setup as a strategy">Save as&hellip;</button>
+          <button id="stratImport" title="Add a strategy written in the DiceLabs import format, for example by an AI model">Import&hellip;</button>
           <button id="stratDel" class="danger" title="Remove the chosen strategy from the list">Delete</button>
         </div>
         <div class="saveas" id="saveAs">
@@ -373,14 +408,25 @@
           <button id="saveGo" class="primary">Save</button>
           <button id="saveCancel">Cancel</button>
         </div>
+        <div class="imppanel" id="aiPanel">
+          <p class="hint" style="margin:0 0 6px">Paste a strategy in the DiceLabs import format, or open a file. To have an AI model write one, give it the guide at <a href="llms.txt">llms.txt</a> on this site and describe what you want. Only data is read, never code, and nothing is saved until you press Add.</p>
+          <textarea id="aiText" rows="7" maxlength="65536" spellcheck="false" autocomplete="off" placeholder='{"format": "dicelabs-strategy", "version": 1, ...}'></textarea>
+          <div class="btns left" style="margin-top:6px">
+            <button id="aiCheck" class="primary">Check</button>
+            <button id="aiFileBtn">Open a file&hellip;</button>
+            <input type="file" id="aiFile" accept=".json,.txt,application/json,text/plain" hidden>
+            <button id="aiCancel">Cancel</button>
+          </div>
+          <div class="banner" id="aiMsg" style="margin-top:6px"></div>
+          <div class="pv" id="aiPreview"></div>
+        </div>
         <div class="banner" id="stratMsg"></div>
         <div id="conds"></div>
         <div class="btns" style="margin-top:8px">
           <button id="addCond">Add condition</button>
           <button id="clearCond">Clear all</button>
-          <button id="capRule">Add safety cap rule</button>
         </div>
-        <p class="hint">"Every N wins/losses" counts the running total since the session started; streak triggers count consecutive ones. A "Bet amount above X &rarr; Reset bet" rule at the bottom of the list acts as a safety net.</p>
+        <p class="hint">These are exactly the provider's conditions, run top down after every bet. "Every N wins/losses" counts the running total since the session started; streak triggers count consecutive ones, and a streak of Bets is every bet so far. Loss is the session's loss (the opposite of Profit).</p>
       </div>
 
       <div class="card" data-card="compare">
@@ -427,6 +473,7 @@
           <button data-tab="verify">Verify a roll</button>
           <button data-tab="real">Check against a real bet</button>
           <button data-tab="export">Export strategy</button>
+          <button data-tab="build">Strategy builder</button>
         </div>
 
         <div id="tab-hist">
@@ -466,9 +513,9 @@
           <div id="rWrap" style="max-height:260px;overflow:auto;margin-top:8px"></div>
         </div>
         <div id="tab-export" style="display:none">
-          <p class="hint" style="margin:0 0 9px">Entry sheet for the provider's native <strong>Create Strategy</strong> editor, in its own wording and order. Enter it once and it stays in your Select Strategy dropdown.</p>
+          <p class="hint" style="margin:0 0 9px"><strong>Export to Provider</strong> lists everything to enter in the provider's own <strong>Create Strategy</strong> editor, in the provider's wording and order: bet amount, multiplier, roll target and win chance, every condition with its values (the Lab's stops become the provider profit conditions), and any steps you have to do yourself and when.</p>
           <div class="btns" style="margin-bottom:9px">
-            <button id="expSteps" class="primary">Entry sheet</button>
+            <button id="expSteps" class="primary">Export to Provider</button>
             <button id="expJson">JSON</button>
             <button id="expCopy">Copy</button>
             <button id="expImport">Import JSON</button>
@@ -476,7 +523,10 @@
           <div class="banner" id="impMsg"></div>
           <textarea id="expOut" rows="18" style="font-size:11.5px;line-height:1.55;padding:9px"></textarea>
         </div>
-        <div id="tab-verify" style="display:none">
+
+        <div id="tab-build" style="display:none">
+          <div id="builderRoot"></div>
+        </div><!-- tab-build -->        <div id="tab-verify" style="display:none">
           <p class="hint" style="margin:0 0 9px">Recompute any roll: roll = floor(float &times; 10001) / 100, where float = sum of 4 bytes / 256^i from HMAC-SHA256(server seed, "client seed:nonce:0").</p>
           <div class="f"><label>Server seed</label><input id="vSS" placeholder="revealed server seed"></div>
           <div class="row">

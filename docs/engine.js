@@ -140,13 +140,20 @@
   }
 
   // ---------- Game rules ----------
-  var HOUSE = 99, CHANCE_MIN = 2, CHANCE_MAX = 98;   // The provider's own limits: 2% (49.5x) to 98% (1.0102x)
+  var HOUSE = 99, CHANCE_MIN = 0.01, CHANCE_MAX = 98;   // The provider's own limits: 0.01% (9900x) to 98% (1.0102x)
   // Round half up, as you would by hand. A computer stores some exact halves a hair too low
   // (99 / 70.4 x 10,000 comes out as 14062.499999999998, not 14062.5), so they would round down.
   // The nudge, a few parts in 10^16, only moves those.
   function halfUp(y) { return Math.round(y + Math.abs(y) * 4.5e-16); }
   function r8(x) { return halfUp(x * 1e8) / 1e8; }
   function r2(x) { return halfUp(x * 100) / 100; }
+  // Payouts, profit and balance keep every decimal; only what is shown is rounded to 8. A bet has 8
+  // decimals and a multiplier 4, so a payout never needs more than 12. This drops the tiny errors a
+  // computer adds past those. Very large amounts have no room for 12 decimals, so they keep 10 or 8.
+  function exactMoney(x) {
+    var a = Math.abs(x), d = a < 9e3 ? 1e12 : a < 9e5 ? 1e10 : 1e8;
+    return Math.round(x * d) / d;
+  }
   function clampChance(c) { return Math.min(CHANCE_MAX, Math.max(CHANCE_MIN, r2(c))); }
   function multiplierFor(chance) { return halfUp((HOUSE / clampChance(chance)) * 10000) / 10000; }
   function targetFor(chance, dir) { var c = clampChance(chance); return dir === 'under' ? c : r2(100 - c); }
@@ -310,6 +317,14 @@
     return false;
   }
 
+  // A win chance outside the limits is not used: the session stops, and the last allowed one stays.
+  // True when that happened, so that no later condition runs.
+  function changeChance(s, chance) {
+    chance = r2(chance);
+    if (chance >= CHANCE_MIN && chance <= CHANCE_MAX) { s.chance = chance; return false; }
+    if (!s.stopped) { s.stopped = true; s.stopReason = 'New win chance not allowed'; }
+    return true;
+  }
   function apply(c, s, cfg) {
     // level triggers keep their threshold in .value, so the action amount lives in .amount
     var v = (c.amount !== undefined && c.amount !== null) ? (+c.amount || 0) : (+c.value || 0);
@@ -321,11 +336,11 @@
       case 'subBet':         s.bet = r8(Math.max(0, s.bet - v)); break;
       case 'setBet':         s.bet = r8(Math.max(0, v)); break;
       case 'resetChance':    s.chance = clampChance(cfg.chance); break;
-      case 'increaseChance': s.chance = clampChance(s.chance * (1 + v/100)); break;
-      case 'decreaseChance': s.chance = clampChance(s.chance * (1 - v/100)); break;
-      case 'addChance':      s.chance = clampChance(s.chance + v); break;
-      case 'subChance':      s.chance = clampChance(s.chance - v); break;
-      case 'setChance':      s.chance = clampChance(v); break;
+      case 'increaseChance': return changeChance(s, s.chance * (1 + v/100));
+      case 'decreaseChance': return changeChance(s, s.chance * (1 - v/100));
+      case 'addChance':      return changeChance(s, s.chance + v);
+      case 'subChance':      return changeChance(s, s.chance - v);
+      case 'setChance':      return changeChance(s, v);
       case 'switch':         s.dir = s.dir === 'under' ? 'over' : 'under'; break;
       case 'stop':           s.stopped = true; s.stopReason = 'Condition: stop autobet'; break;
     }
@@ -340,9 +355,9 @@
 
   function settle(s, win, record) {
     var cfg = s.cfg, mult = multiplierFor(s.chance);
-    var profit = r8((win ? r8(s.bet * mult) : 0) - s.bet);   // round the payout, then take off the bet
+    var profit = exactMoney((win ? s.bet * mult : 0) - s.bet);   // the payout is not rounded
     if (s.bet > s.maxBet) s.maxBet = s.bet;
-    s.balance = r8(s.balance + profit); s.net = r8(s.net + profit); s.wagered = r8(s.wagered + s.bet);
+    s.balance = exactMoney(s.balance + profit); s.net = exactMoney(s.net + profit); s.wagered = r8(s.wagered + s.bet);
     s.bets++;
     if (win) { s.wins++; s.winStreak++; s.lossStreak = 0; } else { s.losses++; s.lossStreak++; s.winStreak = 0; }
     if (s.winStreak > s.bestWinStreak) s.bestWinStreak = s.winStreak;
@@ -351,7 +366,7 @@
     if (s.peak - s.net > s.drawdown) s.drawdown = s.peak - s.net;
     if (record) { record.profit = profit; record.balance = s.balance; record.net = s.net; s.history.push(record); }
     var conds = cfg.conditions || [];
-    for (var i = 0; i < conds.length; i++) if (conds[i].enabled !== false && fires(conds[i], s, win)) apply(conds[i], s, cfg);
+    for (var i = 0; i < conds.length; i++) if (conds[i].enabled !== false && fires(conds[i], s, win) && apply(conds[i], s, cfg)) break;
     if (!s.stopped && cfg.stopOnAnyWin && win) { s.stopped = true; s.stopReason = 'Stop on any win'; }
     if (!s.stopped && cfg.stopProfit > 0 && s.net >= cfg.stopProfit) { s.stopped = true; s.stopReason = 'Stop on profit reached'; }
     if (!s.stopped && cfg.stopLoss > 0 && -s.net >= cfg.stopLoss) { s.stopped = true; s.stopReason = 'Stop on loss reached'; }
@@ -527,7 +542,7 @@
     format: 'dicelabs-strategy', version: 1,
     maxChars: 65536, maxConditions: 50, nameMax: 60,
     maxAmount: 1e12, maxCount: 1000000, maxBets: 1000000,
-    pctUp: [0, 100000], pctDown: [0, 100], points: [0, 96],
+    pctUp: [0, 100000], pctDown: [0, 100], points: [0, +(CHANCE_MAX - CHANCE_MIN).toFixed(2)],
     topKeys: ['format', 'version', 'name', 'winChance', 'direction', 'balance', 'baseBet',
               'stopOnProfit', 'stopOnLoss', 'numberOfBets', 'stopOnAnyWin', 'conditions'],
     required: ['format', 'version', 'name', 'winChance', 'balance', 'baseBet', 'conditions'],

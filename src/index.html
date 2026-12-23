@@ -280,8 +280,8 @@
         </div>
         <div class="f">
           <label>Win chance % <span id="chLab" class="mut"></span></label>
-          <input id="chance" type="number" step="0.01" min="2" max="98" value="33">
-          <input id="chSlider" type="range" min="200" max="9800" value="3300" style="margin-top:5px">
+          <input id="chance" type="number" step="0.01" min="0.01" max="98" value="33">
+          <input id="chSlider" type="range" min="1" max="9800" value="3300" style="margin-top:5px">
         </div>
         <div class="f"><label>Start direction</label>
           <select id="dir"><option value="under">Roll Under</option><option value="over">Roll Over</option></select>
@@ -774,7 +774,7 @@
       var lo = Math.round(E.CHANCE_MIN * 100), hi = Math.round(E.CHANCE_MAX * 100);
       var c = Math.min(hi, Math.max(lo, Math.floor(9900 / m + 1e-9)));
       while (c < hi && E.multiplierFor((c + 1) / 100) >= m - 1e-12) c++;
-      while (c > lo && E.multiplierFor(c / 100) < m - 1e-12) c--;   // at the provider's 2% floor a win pays at most 49.5x
+      while (c > lo && E.multiplierFor(c / 100) < m - 1e-12) c--;   // the lowest win chance caps the multiplier
       return c / 100;
     }
     function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
@@ -934,7 +934,7 @@
     }
 
     // ---------- strategy families the optimizer can search ----------
-    var CH = [2, 3, 5, 8, 10, 12.5, 15, 20, 25, 30, 33, 40, 45, 49.5, 55, 60, 66, 70, 75, 80, 85, 90, 95, 98];
+    var CH = [0.01, 0.1, 0.5, 1, 2, 3, 5, 8, 10, 12.5, 15, 20, 25, 30, 33, 40, 45, 49.5, 55, 60, 66, 70, 75, 80, 85, 90, 95, 98].filter(function (c) { return c >= E.CHANCE_MIN && c <= E.CHANCE_MAX; });
     function r8(x) { return Math.round(x * 1e8) / 1e8; }
     function base(a, b, extra) {
       var c = { base: r8(b), chance: 49.5, dir: 'under', balance: a.bal, conditions: [], stopProfit: r8(a.G),
@@ -956,7 +956,7 @@
         describe: function (p, cfg) { return 'One bet of ' + fmtAmt(cfg.base) + ' at ' + cfg.chance + '%'; } },
       { id: 'flat', name: 'Flat bet',
         about: 'The same bet at the same win chance until the target or the stop.',
-        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: CH },
+        params: [{ key: 'chance', label: 'Win chance %', min: E.CHANCE_MIN, max: E.CHANCE_MAX, step: 0.5, minStep: 0.01, grid: CH },
                  { key: 'k', label: 'Stop-loss split into', min: 1, max: 200, step: 1, int: true, grid: [1, 2, 3, 4, 5, 6, 8, 10, 15, 20] }],
         build: function (a, p) {
           var b = a.L / Math.round(p.k);
@@ -965,7 +965,7 @@
         describe: function (p) { return 'Bet 1/' + Math.round(p.k) + ' of the stop at ' + E.clampChance(p.chance) + '%'; } },
       { id: 'martingale', name: 'Raise after losses (Martingale style)',
         about: 'Raise the bet after each loss, and go back to the base bet after a win or after a set number of losses in a row. The base bet is sized so that a full run of raises costs exactly your stop.',
-        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [10, 20, 25, 33, 40, 49.5, 60, 66, 75, 90] },
+        params: [{ key: 'chance', label: 'Win chance %', min: E.CHANCE_MIN, max: E.CHANCE_MAX, step: 0.5, minStep: 0.01, grid: [10, 20, 25, 33, 40, 49.5, 60, 66, 75, 90] },
                  { key: 'x', label: 'Raise after a loss %', min: 0, max: 400, step: 10, minStep: 1, grid: [25, 50, 100, 150, 200] },
                  { key: 'm', label: 'Losses in a row before reset', min: 1, max: 20, step: 1, int: true, grid: [2, 3, 4, 5, 6, 8, 10] }],
         build: function (a, p) {
@@ -980,7 +980,7 @@
         describe: function (p) { return 'Raise ' + (+p.x).toFixed(0) + '% per loss, reset after ' + Math.round(p.m) + ' losses in a row, ' + E.clampChance(p.chance) + '%'; } },
       { id: 'paroli', name: 'Raise after wins (Paroli style)',
         about: 'Raise the bet after each win, back to the base bet after a loss or after a set number of wins in a row.',
-        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [10, 25, 33, 49.5, 66, 80] },
+        params: [{ key: 'chance', label: 'Win chance %', min: E.CHANCE_MIN, max: E.CHANCE_MAX, step: 0.5, minStep: 0.01, grid: [10, 25, 33, 49.5, 66, 80] },
                  { key: 'x', label: 'Raise after a win %', min: 0, max: 400, step: 10, minStep: 1, grid: [50, 100, 200] },
                  { key: 'r', label: 'Wins in a row before reset', min: 1, max: 10, step: 1, int: true, grid: [2, 3, 4] },
                  { key: 'k', label: 'Stop-loss split into', min: 1, max: 200, step: 1, int: true, grid: [5, 10, 20, 50] }],
@@ -995,7 +995,7 @@
         describe: function (p) { return 'Raise ' + (+p.x).toFixed(0) + '% per win, reset after ' + Math.round(p.r) + ' wins, bet 1/' + Math.round(p.k) + ' of the stop, ' + E.clampChance(p.chance) + '%'; } },
       { id: 'dalembert', name: 'Add after a loss (D\u2019Alembert style)',
         about: 'Add a fixed step to the bet after each loss and go back to the base bet after a win (the provider\u2019s Add to bet amount and Reset bet amount).',
-        params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [25, 33, 49.5, 66] },
+        params: [{ key: 'chance', label: 'Win chance %', min: E.CHANCE_MIN, max: E.CHANCE_MAX, step: 0.5, minStep: 0.01, grid: [25, 33, 49.5, 66] },
                  { key: 'u', label: 'Step size (base bets)', min: 1, max: 5, step: 1, int: true, grid: [1, 2] },
                  { key: 'k', label: 'Stop-loss split into', min: 2, max: 200, step: 1, int: true, grid: [10, 20, 40, 80] }],
         guard: true,
@@ -1021,7 +1021,7 @@
       var e = [];
       if (!spec || typeof spec !== 'object') return { ok: false, errors: ['Strategy must be an object.'] };
       var ch = num(spec.chance);
-      if (!(ch >= E.CHANCE_MIN && ch <= E.CHANCE_MAX)) e.push('Win chance must be between 2 and 98, as the provider allows.');
+      if (!(ch >= E.CHANCE_MIN && ch <= E.CHANCE_MAX)) e.push('Win chance must be between ' + E.CHANCE_MIN + ' and ' + E.CHANCE_MAX + ', as the provider allows.');
       if (spec.dir !== undefined && spec.dir !== 'under' && spec.dir !== 'over') e.push('Direction must be "under" or "over".');
       if (!(num(spec.base) > 0)) e.push('Base bet must be above 0.');
       var conds = spec.conditions === undefined ? [] : spec.conditions;
@@ -1044,7 +1044,7 @@
             var v = T && T.kind === 'level' ? num(c.amount) : num(c.value);
             if (!isFinite(v)) e.push(at + 'needs a number for the action' + (T && T.kind === 'level' ? ' in "amount".' : ' in "value".'));
             else if (c.action === 'setBet' && !(v > 0)) e.push(at + 'Set bet amount needs an amount above 0.');
-            else if (c.action === 'setChance' && !(v >= E.CHANCE_MIN && v <= E.CHANCE_MAX)) e.push(at + 'Set win chance must be between 2 and 98.');
+            else if (c.action === 'setChance' && !(v >= E.CHANCE_MIN && v <= E.CHANCE_MAX)) e.push(at + 'Set win chance must be between ' + E.CHANCE_MIN + ' and ' + E.CHANCE_MAX + '.');
           }
         });
       }
@@ -1313,15 +1313,15 @@
     var SPEC_GUIDE = {
       format: 'DiceLabs strategy spec v1',
       provider: 'Dice at the provider (Advanced Bet). Only the provider\u2019s own conditions and limits; the goal\u2019s target and stop become "Profit greater than or equal to" and "Loss greater than or equal to" conditions that stop the autobet.',
-      fields: { name: 'text', chance: 'win chance 2 to 98 (the provider\u2019s range)', dir: '"under" or "over"', base: 'bet amount, above 0',
+      fields: { name: 'text', chance: 'win chance ' + E.CHANCE_MIN + ' to ' + E.CHANCE_MAX + ' (the provider\u2019s range)', dir: '"under" or "over"', base: 'bet amount, above 0',
         stopOnAnyWin: 'true to stop at the first win (the provider: On Every 1 Wins, Stop autobet)',
         conditions: 'list, checked in order after every bet', knobs: 'optional settings the optimizer may change: {path, min, max, step}' },
       triggers: E.TRIGGERS.map(function (t) { return { id: t[0], label: t[1], kind: t[2] }; }),
       actions: E.ACTIONS.map(function (x) { return { id: x[0], label: x[1], takesValue: x[2], valueKind: x[3] }; }),
       rules: ['Bet conditions (kind count) need n (whole number from 1) and on (bets, wins or losses). A streak of Bets is the number of bets so far.',
               'Profit conditions (kind level) compare Balance, Loss or Profit with value; their action amount goes in amount. Loss is the session loss (minus Profit).',
-              'Other actions that take a number read it from value: pct = percent, amount = currency, chance = win chance 2 to 98, points = win chance points.',
-              'Conditions run top down after every bet. Bets can not go below 0; win chance stays between 2 and 98.',
+              'Other actions that take a number read it from value: pct = percent, amount = currency, chance = win chance ' + E.CHANCE_MIN + ' to ' + E.CHANCE_MAX + ', points = win chance points.',
+              'Conditions run top down after every bet. Bets can not go below 0; win chance stays between ' + E.CHANCE_MIN + ' and ' + E.CHANCE_MAX + '.',
               'Knob paths: chance, base, conditions.<index>.n, conditions.<index>.value, conditions.<index>.amount.']
     };
 
@@ -1464,7 +1464,7 @@
     ).forEach(function (o) { startSel.appendChild(el('option', { value: o[0], text: o[1] })); });
     startSel.addEventListener('change', function () { startFrom(startSel.value); startSel.value = ''; });
     var nameI = el('input', { type: 'text', maxlength: 60, placeholder: 'Name (optional)' });
-    var chanceI = el('input', { type: 'number', step: 0.01, min: 2, max: 98 });
+    var chanceI = el('input', { type: 'number', step: 0.01, min: E.CHANCE_MIN, max: E.CHANCE_MAX });
     var dirS = el('select', null, [el('option', { value: 'under', text: 'Under' }), el('option', { value: 'over', text: 'Over' })]);
     var baseI = el('input', { type: 'number', step: 'any', min: 0 });
     var anyWinC = el('input', { type: 'checkbox' });
@@ -1478,7 +1478,7 @@
       field('Win chance %', chanceI), field('Direction', dirS)]));
     rootEl.appendChild(el('div', { cls: 'bgrid' }, [el('div', null, [el('label', { text: 'Base bet' }), baseI, basePctL]),
       el('div', null, [el('label', { text: 'Stop' }), el('label', { cls: 'chk' }, [anyWinC, 'Stop at the first win'])]),
-      el('div', { cls: 'mut', style: 'font-size:11px;align-self:end' , text: 'Target and stop loss come from your goal above and become Profit and Loss conditions. Only the provider\u2019s own conditions are offered, with win chance 2% to 98%.' })]));
+      el('div', { cls: 'mut', style: 'font-size:11px;align-self:end' , text: 'Target and stop loss come from your goal above and become Profit and Loss conditions. Only the provider\u2019s own conditions are offered, with win chance ' + E.CHANCE_MIN + '% to ' + E.CHANCE_MAX + '%.' })]));
     var rulesBox = el('div');
     rootEl.appendChild(el('label', { text: 'Conditions' }));
     rootEl.appendChild(rulesBox);
@@ -1612,7 +1612,7 @@
     }
     function currentValue(ref, f) { return typeof ref === 'string' ? n(spec[ref], 0) : n(ref[f], 0); }
     function defaultRange(ref, f, v) {
-      if (ref === 'chance') return { ref: ref, field: '', min: 1, max: 98, step: 1 };
+      if (ref === 'chance') return { ref: ref, field: '', min: Math.max(1, E.CHANCE_MIN), max: E.CHANCE_MAX, step: 1 };
       if (f === 'n') return { ref: ref, field: f, min: 1, max: Math.max(4, v * 3), step: 1 };
       var lo = v > 0 ? v / 2 : 0, hi = v > 0 ? v * 2 : 100;
       return { ref: ref, field: f, min: +lo.toFixed(8), max: +hi.toFixed(8), step: +((hi - lo) / 10).toFixed(8) || 1 };
@@ -2453,7 +2453,7 @@
   // ---- Strategies: the built-in presets plus any you save. Deleting hides a built-in (you can
   // restore it in Settings > Strategies) or removes a saved one for good. ----
   // A strategy that uses anything the provider does not have is removed, not trimmed: a condition or
-  // action the provider lacks, a win chance (or Set win chance) outside 2% to 98%.
+  // action the provider lacks, a win chance (or Set win chance) outside the engine's limits.
   // A largest-bet cap from an older version is not refused: the field is gone, so it is ignored.
   function notOnProvider(o){
     var why = [];
@@ -2466,9 +2466,9 @@
         if (!(+lv >= E.CHANCE_MIN && +lv <= E.CHANCE_MAX)) badSet++; }
     });
     if (badC) why.push(badC === 1 ? 'a condition the provider does not have' : badC + ' conditions the provider does not have');
-    if (badSet) why.push('a Set win chance outside 2% to 98%');
+    if (badSet) why.push('a Set win chance outside ' + E.CHANCE_MIN + '% to ' + E.CHANCE_MAX + '%');
     var ch = +(o.chance != null ? o.chance : o.winChance);
-    if (isFinite(ch) && ch > 0 && (ch < E.CHANCE_MIN || ch > E.CHANCE_MAX)) why.push('a ' + ch + '% win chance (the provider allows 2% to 98%)');
+    if (isFinite(ch) && ch > 0 && (ch < E.CHANCE_MIN || ch > E.CHANCE_MAX)) why.push('a ' + ch + '% win chance (the provider allows ' + E.CHANCE_MIN + '% to ' + E.CHANCE_MAX + '%)');
     if (Array.isArray(o.conditions) && o.conditions.length > E.IMPORT.maxConditions) why.push('more than ' + E.IMPORT.maxConditions + ' conditions');
     return why;
   }
@@ -3054,7 +3054,6 @@
       var strip = function(n){ return n.replace('\u25b6 ',''); };
       $('labMsg').className='banner show info';
       $('labMsg').innerHTML = (stopped ? 'Stopped: ' + rows.length + ' of ' + list.length + ' strategies ran. ' : '') +
-        (base.base < 0.000001 ? 'Your bet is so small that every payout is rounded to a whole 0.00000001, which skews these results. Use a base bet of 0.000001 or more. ' : '') +
         'Rolled ' + rows.reduce(function(t, x){ return t + x.r.bets; }, 0).toLocaleString('en-US') + ' real bets: ' + N.toLocaleString('en-US') + ' sessions per strategy' +
         (capped ? ', the most that keeps one run to about half a minute' : '') + '. Expected edge and the two loss columns are calculated from the odds of the bets played; the rest is what the dice did.<br>' +
         'Cheapest <em>per session</em>: <strong>'+esc(strip(bySess.name))+'</strong> ('+fmt(bySess.lossSession)+
@@ -3386,7 +3385,7 @@
     ],
     play: [
       ['launch', 'When the Lab opens', 'sel', [['zero', 'Start with everything at 0'], ['last', 'Bring back my last setup']]],
-      ['launchChance', 'Win chance after opening or Clear all (2 to 98, as the provider allows)', 'num', [2, 98, 0.01]],
+      ['launchChance', 'Win chance after opening or Clear all (' + E.CHANCE_MIN + ' to ' + E.CHANCE_MAX + ', as the provider allows)', 'num', [E.CHANCE_MIN, E.CHANCE_MAX, 0.01]],
       ['launchDir', 'Direction after opening or Clear all', 'sel', [['under', 'Roll Under'], ['over', 'Roll Over']]],
       ['speed', 'Autoplay speed (ms per bet)', 'num', [0, 5000, 10]],
       ['burst', 'Bets per tick', 'num', [1, 1000, 1]],

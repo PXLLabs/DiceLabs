@@ -38,7 +38,7 @@ if you know it.
 | format         | yes      | text    | exactly "dicelabs-strategy"                     |         |
 | version        | yes      | number  | exactly 1                                       |         |
 | name           | yes      | text    | 1 to 60 characters, no control characters       |         |
-| winChance      | yes      | number  | 2 to 98, at most 2 decimal places               |         |
+| winChance      | yes      | number  | 0.01 to 98, at most 2 decimal places            |         |
 | direction      | no       | text    | "under" or "over"                               | "under" |
 | balance        | yes      | number  | more than 0, up to 1000000000000, 8 decimals    |         |
 | baseBet        | yes      | number  | more than 0, no more than balance, 8 decimals   |         |
@@ -123,18 +123,19 @@ which the comparison is true:
 | `decreaseChance` | Decrease win chance        | percent: chance x (1 - value/100)   | 0 to 100           |
 | `addBet`         | Add to bet amount          | amount added to the bet             | 0 to 1000000000000 |
 | `subBet`         | Subtract from bet amount   | amount taken off the bet            | 0 to 1000000000000 |
-| `addChance`      | Add to win chance          | win chance points added             | 0 to 96            |
-| `subChance`      | Subtract from win chance   | win chance points taken off         | 0 to 96            |
+| `addChance`      | Add to win chance          | win chance points added             | 0 to 97.99         |
+| `subChance`      | Subtract from win chance   | win chance points taken off         | 0 to 97.99         |
 | `setBet`         | Set bet amount             | the new bet amount                  | 0 to 1000000000000 |
-| `setChance`      | Set win chance             | the new win chance                  | 2 to 98            |
+| `setChance`      | Set win chance             | the new win chance                  | 0.01 to 98         |
 | `switch`         | Switch over under          | no value: swaps under and over      |                    |
 | `resetBet`       | Reset bet amount           | no value: bet goes back to baseBet  |                    |
 | `resetChance`    | Reset win chance           | no value: chance back to winChance  |                    |
 | `stop`           | Stop autobet               | no value: stops the session         |                    |
 
 Percents allow up to 4 decimal places, amounts 8, chance and points 2. The bet never goes below
-0 and is rounded to 8 decimal places. The win chance always stays from 2 to 98 (a change past
-either end stops at that end) and is rounded to 2 decimal places.
+0 and is rounded to 8 decimal places. The win chance always stays from 0.01 to 98 (a change past
+either end stops the session and leaves the last allowed win chance in place) and is rounded to
+2 decimal places.
 
 
 ## How DiceLabs and the provider show a condition
@@ -158,7 +159,8 @@ they can type it into the provider's editor box by box. DiceLabs' Export to Prov
    HMAC-SHA256). With "under" the bet wins when the roll is below the win chance; with "over"
    it wins when the roll is above 100 minus the win chance.
 2. The payout multiplier is 99 / win chance, rounded to 4 decimal places (49.5% pays 2.0000x).
-   A win adds bet x (multiplier - 1); a loss takes off the bet.
+   A win adds bet x (multiplier - 1); a loss takes off the bet. Payouts, profit and balance keep
+   every decimal and are rounded to 8 only when shown.
 3. After each bet DiceLabs updates the balance, profit, totals and streaks, then checks every
    enabled condition from top to bottom. Every condition that fires applies its action at once,
    so a later condition works on the bet and chance as an earlier one left them. Order matters.

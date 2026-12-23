@@ -2,6 +2,26 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.2.4 (web page) - 2026-12-23
+
+### Changed
+- Win chance now goes from 0.01% (9900x) to 98% (1.0102x), the provider's own limits. It was 2% to 98%.
+- A condition that would take the win chance past either limit now ends the session with "New win
+  chance not allowed" and keeps the last allowed win chance. Before, the win chance was held at the
+  limit and the session went on. Going below 0.01% was checked against real bets; going above 98% is
+  treated the same way but has not been checked.
+- Payouts, profit and balance keep every decimal and are rounded only when shown. Bet sizes still
+  round to 8 decimals at each change. This replaces the 1.2.1 rule that payouts round first, and the
+  warning about bets under 0.000001 is gone.
+- Older saved strategies open as before.
+
+### Known difference
+- The provider ends a run when the next bet is under the minimum bet for your currency. DiceLabs has
+  no currency and no minimum bet, so it plays on.
+
+### Tests
+- New: tests/win_chance_limits_test.js, tests/win_chance_stop_test.js, tests/exact_money_test.js.
+
 ## 1.2.3 (web page) - 2026-12-23
 
 ### Fixed

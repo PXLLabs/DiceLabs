@@ -14,11 +14,11 @@ const ok = (c, m) => { if (c) pass++; else failN++; console.log((c ? 'ok   ' : '
 
 // 1. Every payout: 99 / win chance to 4 decimals, exact halves up.
 let bad = [];
-for (let c = 200; c <= 9800; c++) {
+for (let c = Math.round(E.CHANCE_MIN * 100); c <= Math.round(E.CHANCE_MAX * 100); c++) {
   const want = Number((2n * 99000000n + BigInt(c)) / (2n * BigInt(c))) / 1e4;   // c is the win chance x 100
   if (E.multiplierFor(c / 100) !== want) bad.push((c / 100) + '% gives ' + E.multiplierFor(c / 100) + ', not ' + want);
 }
-ok(!bad.length, 'all 9,601 payouts are 99 / win chance rounded half up' + (bad.length ? ': ' + bad.slice(0, 3).join('; ') : ''));
+ok(!bad.length, 'all payouts are 99 / win chance rounded half up' + (bad.length ? ': ' + bad.slice(0, 3).join('; ') : ''));
 
 // 2. One published example: the provider's method, checked by a third party against the provider's own calculator.
 ok(E.diceRoll('e8df2cc3b9ccb583ce5ea92336842387', '83e27f682128eb1852b048203dfd6931', 1).roll === 71.5, 'a published roll (71.50) comes out the same');
@@ -32,16 +32,17 @@ for (let i = 0; i < 300; i++) {
 }
 ok(bad === 0, '1,800 rolls with seeds of many lengths match Node (' + bad + ' wrong)');
 
-// 4. Money to the last 0.00000001: payout = bet x payout rounded half up, then the bet comes off.
+// 4. Money keeps every decimal: payout = bet x multiplier, not rounded, in whole 0.000000000001s.
 bad = 0;
+const E12 = 1000000000000;
 for (let i = 0; i < 200000; i++) {
-  const units = 1 + crypto.randomInt(5000000), c = 200 + crypto.randomInt(9601);
-  const m = (2n * 99000000n + BigInt(c)) / (2n * BigInt(c)), want = Number((2n * BigInt(units) * m + 10000n) / 20000n) - units;
+  const units = 1 + crypto.randomInt(5000000), c = Math.round(E.CHANCE_MIN * 100) + crypto.randomInt(Math.round((E.CHANCE_MAX - E.CHANCE_MIN) * 100) + 1);
+  const m = (2n * 99000000n + BigInt(c)) / (2n * BigInt(c)), want = Number(BigInt(units) * (m - 10000n));
   const s = E.newSession({ base: units / 1e8, chance: c / 100, dir: 'under', balance: 1000, conditions: [], stopProfit: 0, stopLoss: 0, maxBets: 0 });
   E.settle(s, true, null);
-  if (Math.round(s.net * 1e8) !== want) bad++;
+  if (Math.round(s.net * E12) !== want || Math.round(s.balance * E12) !== 1000 * E12 + want) bad++;
 }
-ok(bad === 0, '200,000 winning bets pay the right amount to the last decimal (' + bad + ' wrong)');
+ok(bad === 0, '200,000 winning bets pay the exact amount, with no rounding (' + bad + ' wrong)');
 
 // 5. A condition is shown with the number it plays with.
 ok(/33\.333%$/.test(E.condText({ trigger: 'every', n: 1, on: 'losses', action: 'increaseBet', value: 33.333 }).act), '33.333% is written as 33.333%, not 33.33%');

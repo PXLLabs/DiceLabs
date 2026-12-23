@@ -63,7 +63,7 @@ person's balance to "balance", the bet to "baseBet", and the stops as written.
 | threshold | Balance/Loss/Profit triggers | number  | 0 to 1000000000000, 8 decimals                  |
 | action    | every condition              | text    | one of the actions below                        |
 | value     | actions that take a value    | number  | see the actions table                           |
-| enabled   | optional                     | boolean | leave it out: The provider has no off switch           |
+| enabled   | optional                     | boolean | leave it out: there is no off switch            |
 
 A count trigger must have "count" and "on" and must not have "threshold". A Balance, Loss or
 Profit trigger must have "threshold" and must not have "count" or "on". An action that takes a
@@ -115,7 +115,7 @@ which the comparison is true:
 
 ## Actions
 
-| Action           | the provider shows                | value means                          | Allowed value      |
+| Action           | Shown as                   | value means                          | Allowed value      |
 |------------------|----------------------------|--------------------------------------|--------------------|
 | `increaseBet`    | Increase bet amount        | percent: bet = bet x (1 + value/100) | 0 to 100000       |
 | `decreaseBet`    | Decrease bet amount        | percent: bet = bet x (1 - value/100) | 0 to 100          |
@@ -149,7 +149,7 @@ kinds of block. When a block is minimized, DiceLabs and the provider show it on 
 Percents and win chances show with 2 decimals and a % sign (a percent with more decimals, such
 as 33.333%, shows all of them); amounts show with 8 decimals.
 Conditions run from top to bottom. When you explain a strategy to the person, use these words so
-they can type it into the provider box by box. DiceLabs' Export to Provider gives the same lines.
+they can type it into the provider's editor box by box. DiceLabs' Export to Provider gives the same lines.
 
 
 ## How a session runs

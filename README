@@ -53,7 +53,7 @@ Every streak of / First streak of / Streak greater than / Streak lower
 than, a number, Wins / Losses / Bets) or a Profit Condition (On Balance /
 Loss / Profit, Greater than / Greater than or equal to / Lower than /
 Lower than or equal to, an amount), and a Do row with the provider's 14
-actions. Anything you build can be entered on the provider box by box, and the
+actions. Anything you build can be entered at the provider box by box, and the
 Export to Provider sheet lists each condition in the same words.
 
 The Strategy lab plays many sessions of each strategy with real provably
@@ -78,7 +78,7 @@ Let an AI model build a strategy
 
 The model's reply is read as plain data, never run as code. Every field
 is checked against the format in the guide; anything unknown, out of
-range or not available on the provider is refused with a list of reasons you
+range or not available at the provider is refused with a list of reasons you
 can paste back to the model. Nothing is saved until you confirm.
 
 

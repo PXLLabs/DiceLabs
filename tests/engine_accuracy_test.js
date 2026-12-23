@@ -20,7 +20,7 @@ for (let c = 200; c <= 9800; c++) {
 }
 ok(!bad.length, 'all 9,601 payouts are 99 / win chance rounded half up' + (bad.length ? ': ' + bad.slice(0, 3).join('; ') : ''));
 
-// 2. One published example: The provider's method, checked by a third party against the provider's own calculator.
+// 2. One published example: the provider's method, checked by a third party against the provider's own calculator.
 ok(E.diceRoll('e8df2cc3b9ccb583ce5ea92336842387', '83e27f682128eb1852b048203dfd6931', 1).roll === 71.5, 'a published roll (71.50) comes out the same');
 
 // 3. Rolls against Node's HMAC-SHA256, both ways the engine makes them.
@@ -37,7 +37,7 @@ bad = 0;
 for (let i = 0; i < 200000; i++) {
   const units = 1 + crypto.randomInt(5000000), c = 200 + crypto.randomInt(9601);
   const m = (2n * 99000000n + BigInt(c)) / (2n * BigInt(c)), want = Number((2n * BigInt(units) * m + 10000n) / 20000n) - units;
-  const s = E.newSession({ base: units / 1e8, chance: c / 100, dir: 'under', balance: 1000, conditions: [], stopProfit: 0, stopLoss: 0, maxBets: 0, maxBetCap: 0 });
+  const s = E.newSession({ base: units / 1e8, chance: c / 100, dir: 'under', balance: 1000, conditions: [], stopProfit: 0, stopLoss: 0, maxBets: 0 });
   E.settle(s, true, null);
   if (Math.round(s.net * 1e8) !== want) bad++;
 }
@@ -60,7 +60,7 @@ setTimeout(() => {
   set('bal', '100'); set('base', '1');
   // By hand: doubling after each loss loses 1, 3, 7, 15, then 31. The largest of those totals at or under 20 is 15.
   ok(/your bets go 1\.00, 2\.00, 4\.00, 8\.00, 16\.00\./.test(hint()) && /set stop on loss to about 15\.00\./.test(hint()), 'Martingale: bets 1, 2, 4, 8, 16 and a stop of about 15 (not 18, which a losing run passes at 31)');
-  ok(!/cap/i.test(hint()) && /On Streak greater than 3 Losses > Reset bet amount/.test(hint()), 'the advice names a the provider condition, not a bet cap the provider does not have');
+  ok(!/cap/i.test(hint()) && /On Streak greater than 3 Losses > Reset bet amount/.test(hint()), 'the advice names a provider condition, not a bet cap the provider does not have');
   $('risk20').click();
   ok(+$('sl').value === 15, 'Set stop-loss to 20% gives 15 for Martingale (' + $('sl').value + ')');
   // Check by playing it: Martingale with stop on loss 15 ends a run of straight losses at exactly 15.

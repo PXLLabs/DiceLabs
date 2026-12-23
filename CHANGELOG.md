@@ -2,6 +2,19 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.2.2 (web page) - 2026-12-23
+
+### Changed
+- The dice site's name no longer appears anywhere in DiceLabs: the page, the AI guide (llms.txt),
+  the README, this changelog, the code and the tests. The page now says "the provider". The
+  conditions, their wording and their layout are unchanged.
+- The conditions test file has a new name: tests/provider_conditions_test.js.
+
+### Removed
+- The "Max bet cap" field in Stop conditions. It limited only DiceLabs' own runs, since the
+  provider has no such limit. Saved strategies, saved settings and imports that still hold a cap
+  open as before, and the cap in them is ignored.
+
 ## 1.2.1 (web page) - 2026-12-23
 
 Fixes from a check of the math engine. Rolls and win odds were already right and are unchanged.
@@ -15,7 +28,7 @@ them as closely as can be checked, but not every detail is confirmed yet.
 - The suggested stop on loss was too high for strategies that raise the bet after losses. With
   Martingale, a balance of 100 and a bet of 1, it suggested about 18 to stay under 20%, but a run
   of losses goes 1, 3, 7, 15 and then 31 lost. The suggestion now follows a run of straight losses
-  bet by bet (15 in that example), shows the bets in that run, and points to a the provider condition such
+  bet by bet (15 in that example), shows the bets in that run, and points to a provider condition such
   as "On Streak greater than 3 Losses > Reset bet amount" for keeping the bets smaller.
 - The strategy builder no longer calls a single bet "proven to be the most reliable". Splitting
   the stop into a few smaller bets can do slightly better; every option still loses money on

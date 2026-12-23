@@ -339,7 +339,7 @@
 
   function settle(s, win, record) {
     var cfg = s.cfg, mult = multiplierFor(s.chance);
-    var profit = r8((win ? r8(s.bet * mult) : 0) - s.bet);   // round the payout, then take off the wager
+    var profit = r8((win ? r8(s.bet * mult) : 0) - s.bet);   // round the payout, then take off the bet
     if (s.bet > s.maxBet) s.maxBet = s.bet;
     s.balance = r8(s.balance + profit); s.net = r8(s.net + profit); s.wagered = r8(s.wagered + s.bet);
     s.bets++;
@@ -351,7 +351,6 @@
     if (record) { record.profit = profit; record.balance = s.balance; record.net = s.net; s.history.push(record); }
     var conds = cfg.conditions || [];
     for (var i = 0; i < conds.length; i++) if (conds[i].enabled !== false && fires(conds[i], s, win)) apply(conds[i], s, cfg);
-    if (cfg.maxBetCap > 0 && s.bet > cfg.maxBetCap) s.bet = r8(cfg.maxBetCap);
     if (!s.stopped && cfg.stopOnAnyWin && win) { s.stopped = true; s.stopReason = 'Stop on any win'; }
     if (!s.stopped && cfg.stopProfit > 0 && s.net >= cfg.stopProfit) { s.stopped = true; s.stopReason = 'Stop on profit reached'; }
     if (!s.stopped && cfg.stopLoss > 0 && -s.net >= cfg.stopLoss) { s.stopped = true; s.stopReason = 'Stop on loss reached'; }
@@ -449,7 +448,7 @@
 
   // ---------- Export to Provider ----------
   // Turns a Lab setup into the provider's own Advanced Bet entries: game settings, every condition in
-  // The provider's wording and order, the Lab's stops written as the provider profit conditions, and anything
+  // the provider's wording and order, the Lab's stops written as Profit conditions, and anything
   // the player has to do by hand (or that the provider cannot do at all).
   // extras: { name, startBalance, sizing:{mode:'fixed'|'div'|'pct', val}, rebase, rotate:{mode,n} }
   function providerSheet(cfg, extras) {
@@ -469,8 +468,6 @@
     (cfg.conditions || []).forEach(function (c) { if (c.enabled !== false) addRow(c); });
     // the Lab checks these after the conditions, in this order, which is what the provider does with
     // condition blocks placed at the bottom of the list
-    if (cfg.maxBetCap > 0) cannot.push('The provider has no bet limit, so the Lab\u2019s cap of ' + a8(cfg.maxBetCap) +
-      ' cannot be copied. On the provider the bet can grow past it, so set the cap to 0 in the Lab to see what the provider will really do.');
     if (cfg.stopOnAnyWin) addRow({ trigger: 'every', n: 1, on: 'wins', action: 'stop' }, 'the Lab\u2019s Stop on any win');
     if (cfg.stopProfit > 0) addRow({ trigger: 'profitGte', value: cfg.stopProfit, action: 'stop' }, 'the Lab\u2019s stop on profit');
     if (cfg.stopLoss > 0) addRow({ trigger: 'lossGte', value: cfg.stopLoss, action: 'stop' }, 'the Lab\u2019s stop on loss');
@@ -480,7 +477,7 @@
     steps.push('Each time: choose the strategy under Select Strategy, set the Bet Amount, Number of Bets, ' +
       (dir === 'under' ? 'Roll Under' : 'Roll Over') + ' and Win Chance shown above, then press Start Autobet.');
     var usesBal = (cfg.conditions || []).some(function (c) { return c.enabled !== false && LEVEL[c.trigger] && LEVEL[c.trigger][0] === 'Balance'; });
-    if (usesBal) steps.push('Balance conditions read your real the provider balance. The amounts here are for a balance of ' + a8(bal) +
+    if (usesBal) steps.push('Balance conditions read your real balance at the provider. The amounts here are for a balance of ' + a8(bal) +
       '. If yours is different when you start, change those amounts by the same difference first.');
     if (sz.mode === 'div' || sz.mode === 'pct') steps.push('The bet amount is ' + (sz.mode === 'div' ? 'your balance divided by ' + sz.val : sz.val + '% of your balance') +
       ', which is ' + a8(cfg.base) + ' for a balance of ' + a8(bal) + '. The provider uses a fixed amount, so work it out from your balance before each start, and scale any amounts in the conditions the same way.');
@@ -505,14 +502,14 @@
     L.push('  ' + (dir === 'under' ? 'Roll Under' : 'Roll Over ') + '       ' + targetFor(ch, dir).toFixed(2));
     L.push('  Win Chance       ' + ch.toFixed(4) + ' %');
     L.push('');
-    L.push('CONDITIONS (The provider runs them top down)');
+    L.push('CONDITIONS (the provider runs them top down)');
     if (!rows.length) L.push('  None. Every bet is the same.');
     rows.forEach(function (r, i) {
       L.push('  Condition ' + (i + 1) + ' \u2013 ' + r.kind + (r.why ? '   (' + r.why + ')' : ''));
       L.push('    ' + r.on);
       L.push('    Do ' + r.act);
     });
-    if (cannot.length) { L.push(''); L.push('CANNOT BE COPIED TO PROVIDER'); cannot.forEach(function (t) { L.push('  \u2022 ' + t); }); }
+    if (cannot.length) { L.push(''); L.push('CANNOT BE COPIED TO THE PROVIDER'); cannot.forEach(function (t) { L.push('  \u2022 ' + t); }); }
     L.push('');
     L.push('YOUR STEPS');
     steps.forEach(function (t, i) { L.push('  ' + (i + 1) + '. ' + t); });

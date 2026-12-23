@@ -175,7 +175,7 @@
     E.ACTIONS.forEach(function (a) { ACT[a[0]] = { label: a[1], takesValue: a[2] }; });
 
     function pWin(chance) { return E.winOutcomes(chance) / 10001; }
-    // Highest 2dp win chance whose multiplier is at least m (so one win pays at least m x the wager).
+    // Highest 2dp win chance whose multiplier is at least m (so one win pays at least m x the bet).
     function chanceFor(m) {
       if (!(m > 0)) return E.CHANCE_MAX;
       var lo = Math.round(E.CHANCE_MIN * 100), hi = Math.round(E.CHANCE_MAX * 100);
@@ -345,7 +345,7 @@
     function r8(x) { return Math.round(x * 1e8) / 1e8; }
     function base(a, b, extra) {
       var c = { base: r8(b), chance: 49.5, dir: 'under', balance: a.bal, conditions: [], stopProfit: r8(a.G),
-                stopLoss: 0, maxBets: a.maxBets, maxBetCap: 0, stopOnAnyWin: false };
+                stopLoss: 0, maxBets: a.maxBets, stopOnAnyWin: false };
       for (var k in extra) c[k] = extra[k];
       return c;
     }
@@ -401,7 +401,7 @@
         },
         describe: function (p) { return 'Raise ' + (+p.x).toFixed(0) + '% per win, reset after ' + Math.round(p.r) + ' wins, bet 1/' + Math.round(p.k) + ' of the stop, ' + E.clampChance(p.chance) + '%'; } },
       { id: 'dalembert', name: 'Add after a loss (D\u2019Alembert style)',
-        about: 'Add a fixed step to the bet after each loss and go back to the base bet after a win (The provider\u2019s Add to bet amount and Reset bet amount).',
+        about: 'Add a fixed step to the bet after each loss and go back to the base bet after a win (the provider\u2019s Add to bet amount and Reset bet amount).',
         params: [{ key: 'chance', label: 'Win chance %', min: 2, max: 98, step: 0.5, minStep: 0.01, grid: [25, 33, 49.5, 66] },
                  { key: 'u', label: 'Step size (base bets)', min: 1, max: 5, step: 1, int: true, grid: [1, 2] },
                  { key: 'k', label: 'Stop-loss split into', min: 2, max: 200, step: 1, int: true, grid: [10, 20, 40, 80] }],
@@ -420,7 +420,7 @@
     // ---------- the strategy spec (the builder's own format, also what a future local model would write) ----------
     // spec = { name, chance, dir, base, conditions:[{trigger,n,on,action,value,amount,enabled}],
     //          stopOnAnyWin, knobs:[{path,min,max,step,int}] }
-    // Only the provider's own conditions and limits are allowed, so every spec can be entered on the provider as it is.
+    // Only the provider's own conditions and limits are allowed, so every spec can be entered at the provider as it is.
     // Amounts (base, bet and profit thresholds, Set bet values) are plain currency at the goal's balance.
     var KNOB_PATH = /^(chance|base|conditions\.(\d+)\.(n|value|amount))$/;
     function num(x) { return typeof x === 'number' ? x : (typeof x === 'string' && x.trim() !== '' ? +x : NaN); }
@@ -428,10 +428,9 @@
       var e = [];
       if (!spec || typeof spec !== 'object') return { ok: false, errors: ['Strategy must be an object.'] };
       var ch = num(spec.chance);
-      if (!(ch >= E.CHANCE_MIN && ch <= E.CHANCE_MAX)) e.push('Win chance must be between 2 and 98, as on the provider.');
+      if (!(ch >= E.CHANCE_MIN && ch <= E.CHANCE_MAX)) e.push('Win chance must be between 2 and 98, as the provider allows.');
       if (spec.dir !== undefined && spec.dir !== 'under' && spec.dir !== 'over') e.push('Direction must be "under" or "over".');
       if (!(num(spec.base) > 0)) e.push('Base bet must be above 0.');
-      if (num(spec.maxBetCap) > 0) e.push('The provider has no largest-bet limit, so a strategy cannot use one.');
       var conds = spec.conditions === undefined ? [] : spec.conditions;
       if (!Array.isArray(conds)) e.push('"conditions" must be a list.');
       else {
@@ -476,7 +475,7 @@
       });
       return { base: r8(num(spec.base)), chance: E.clampChance(num(spec.chance)), dir: spec.dir === 'over' ? 'over' : 'under',
         balance: a.bal, conditions: conds, stopProfit: r8(a.G), stopLoss: r8(a.L), maxBets: a.maxBets,
-        maxBetCap: 0, stopOnAnyWin: !!spec.stopOnAnyWin };
+        stopOnAnyWin: !!spec.stopOnAnyWin };
     }
     function setPath(spec, path, v) {
       var m = KNOB_PATH.exec(path);
@@ -707,7 +706,7 @@
       return { preset: name || 'Builder result', winChance: cfg.chance, direction: cfg.dir,
         multiplier: E.multiplierFor(cfg.chance), target: E.targetFor(cfg.chance, cfg.dir),
         sizing: { mode: 'fixed', value: 0, baseBet: cfg.base, stopProfitMultiple: 0, stopLossPercentOfBalance: 0, rebase: false },
-        stopProfit: cfg.stopProfit, stopLoss: cfg.stopLoss, numberOfGames: cfg.maxBets, maxBetCap: 0,
+        stopProfit: cfg.stopProfit, stopLoss: cfg.stopLoss, numberOfGames: cfg.maxBets,
         stopOnAnyWin: !!cfg.stopOnAnyWin, startingBalance: cfg.balance,
         conditions: (cfg.conditions || []).filter(function (c) { return c.enabled !== false; }) };
     }
@@ -720,9 +719,9 @@
     // Plain description of the format, for people and for a future local model that writes specs.
     var SPEC_GUIDE = {
       format: 'DiceLabs strategy spec v1',
-      provider: 'The provider Dice (Advanced Bet). Only the provider\u2019s own conditions and limits; the goal\u2019s target and stop become "Profit greater than or equal to" and "Loss greater than or equal to" conditions that stop the autobet.',
-      fields: { name: 'text', chance: 'win chance 2 to 98 (The provider\u2019s range)', dir: '"under" or "over"', base: 'bet amount, above 0',
-        stopOnAnyWin: 'true to stop at the first win (The provider: On Every 1 Wins, Stop autobet)',
+      provider: 'Dice at the provider (Advanced Bet). Only the provider\u2019s own conditions and limits; the goal\u2019s target and stop become "Profit greater than or equal to" and "Loss greater than or equal to" conditions that stop the autobet.',
+      fields: { name: 'text', chance: 'win chance 2 to 98 (the provider\u2019s range)', dir: '"under" or "over"', base: 'bet amount, above 0',
+        stopOnAnyWin: 'true to stop at the first win (the provider: On Every 1 Wins, Stop autobet)',
         conditions: 'list, checked in order after every bet', knobs: 'optional settings the optimizer may change: {path, min, max, step}' },
       triggers: E.TRIGGERS.map(function (t) { return { id: t[0], label: t[1], kind: t[2] }; }),
       actions: E.ACTIONS.map(function (x) { return { id: x[0], label: x[1], takesValue: x[2], valueKind: x[3] }; }),
@@ -886,7 +885,7 @@
       field('Win chance %', chanceI), field('Direction', dirS)]));
     rootEl.appendChild(el('div', { cls: 'bgrid' }, [el('div', null, [el('label', { text: 'Base bet' }), baseI, basePctL]),
       el('div', null, [el('label', { text: 'Stop' }), el('label', { cls: 'chk' }, [anyWinC, 'Stop at the first win'])]),
-      el('div', { cls: 'mut', style: 'font-size:11px;align-self:end' , text: 'Target and stop loss come from your goal above and become the provider Profit and Loss conditions. Only the provider\u2019s own conditions are offered, with win chance 2% to 98%.' })]));
+      el('div', { cls: 'mut', style: 'font-size:11px;align-self:end' , text: 'Target and stop loss come from your goal above and become Profit and Loss conditions. Only the provider\u2019s own conditions are offered, with win chance 2% to 98%.' })]));
     var rulesBox = el('div');
     rootEl.appendChild(el('label', { text: 'Conditions' }));
     rootEl.appendChild(rulesBox);
@@ -1166,7 +1165,7 @@
         var sheet = B.toProvider(res.cfg, resName);
         var ta = el('textarea', { rows: 16, spellcheck: 'false', readonly: 'readonly' });
         ta.value = sheet.text;
-        provOut.appendChild(el('label', { text: 'The provider settings and conditions to enter, and the steps you take yourself' }));
+        provOut.appendChild(el('label', { text: 'Settings and conditions to enter at the provider, and the steps you take yourself' }));
         provOut.appendChild(ta);
         var cp = el('button', { type: 'button', text: 'Copy', on: { click: function () {
           ta.focus(); ta.select();
@@ -1379,7 +1378,7 @@
   var valStep = function(a){ return valKind(a) === 'amount' ? '0.00000001' : '0.01'; };
 
   // The provider's condition blocks (see DiceCondBlocks). Open blocks are remembered by object, so moving a
-  // block keeps it open; presets and loaded strategies start minimized, as on the provider.
+  // block keeps it open; presets and loaded strategies start minimized, as at the provider.
   var condOpen = typeof WeakSet === 'function' ? new WeakSet() : { has:function(){return false;}, add:function(){}, 'delete':function(){} };
   function drawConds(){
     DiceCondBlocks.render($('conds'), conds, { open: condOpen, id: 'lab',
@@ -1449,8 +1448,6 @@
     // keep condition numbers in step with the recomputed bet
     var rescaled = 0;
     if (mode !== 'fixed' && bal > 0 && base > 0) {
-      if (condBase && Math.abs(base/condBase - 1) > 1e-12 && +$('cap').value)
-        $('cap').value = r8s((+$('cap').value) * (base/condBase));
       rescaled = applyCondScale(bal, base);
       if (rescaled && typeof drawConds === 'function') drawConds();
     }
@@ -1477,16 +1474,16 @@
     return { base:+$('base').value||0.00000001, chance:+$('chance').value||33, dir:$('dir').value,
              balance:+$('bal').value||0, conditions:conds,
              stopProfit:+$('sp').value||0, stopLoss:+$('sl').value||0,
-             maxBets:+$('maxb').value||0, maxBetCap:+$('cap').value||0,
+             maxBets:+$('maxb').value||0,
              stopOnAnyWin:$('anyWin').checked };
   }
   // A run of straight losses, played by the engine with these conditions: the bet placed each time
   // and the total lost after it. For strategies that raise the bet after losses this is the worst run,
   // so a stop on loss set at one of these totals ends that run exactly there.
-  function lossRun(list, base, cap, bal, chance, dir, upTo){
+  function lossRun(list, base, bal, chance, dir, upTo){
     // the balance is left out (set very high) so the run shows what the conditions do, not when money runs out
     var cfg = { base: base, chance: E.clampChance(chance||49.5), dir: dir === 'over' ? 'over' : 'under', balance: 1e15,
-                conditions: cleanConds(list), stopProfit: 0, stopLoss: 0, maxBets: 0, maxBetCap: cap > 0 ? cap : 0, stopOnAnyWin: false };
+                conditions: cleanConds(list), stopProfit: 0, stopLoss: 0, maxBets: 0, stopOnAnyWin: false };
     var s = E.newSession(cfg), bets = [], lost = [], flat = 0, i;
     for (i = 0; i < 5000 && !s.stopped && s.bet > 0; i++) {
       bets.push(s.bet); E.settle(s, false, null); lost.push(-s.net);
@@ -1498,17 +1495,17 @@
   }
   // The stop on loss that keeps a run of straight losses at or under upTo: the largest total lost
   // that run reaches without passing upTo (0 when even the first bet passes it).
-  function safeStopFor(list, base, cap, bal, chance, dir, upTo){
-    var r = lossRun(list, base, cap, bal, chance, dir, upTo), stop = 0, i;
+  function safeStopFor(list, base, bal, chance, dir, upTo){
+    var r = lossRun(list, base, bal, chance, dir, upTo), stop = 0, i;
     for (i = 0; i < r.lost.length; i++) if (r.lost[i] <= upTo + 1e-9) stop = Math.max(stop, r.lost[i]);
     if (r.flatBet > 0 && r.lost.length && r.lost[r.lost.length-1] <= upTo)
       stop = r.lost[r.lost.length-1] + Math.floor((upTo - r.lost[r.lost.length-1]) / r.flatBet + 1e-9) * r.flatBet;
     return { stop: +r8s(stop), run: r };
   }
   function safeStop(upTo){
-    return safeStopFor(conds, +$('base').value||0, +$('cap').value||0, +$('bal').value||0, +$('chance').value, $('dir').value, upTo);
+    return safeStopFor(conds, +$('base').value||0, +$('bal').value||0, +$('chance').value, $('dir').value, upTo);
   }
-  // A losing-streak reset is how the provider limits how far the bet can climb (The provider has no bet cap).
+  // A losing-streak reset is how the provider limits how far the bet can climb, since it has no bet limit.
   function hasLossReset(list){
     return list.some(function(c){ return c.enabled !== false && c.on === 'losses' && c.action === 'resetBet' &&
       ['streakGreater','firstStreak','everyStreak','every'].indexOf(c.trigger) >= 0 && !(c.trigger === 'every' && (+c.n||1) === 1); });
@@ -1862,7 +1859,8 @@
   // ---- Strategies: the built-in presets plus any you save. Deleting hides a built-in (you can
   // restore it in Settings > Strategies) or removes a saved one for good. ----
   // A strategy that uses anything the provider does not have is removed, not trimmed: a condition or
-  // action the provider lacks, a win chance (or Set win chance) outside 2% to 98%, or a largest-bet cap.
+  // action the provider lacks, a win chance (or Set win chance) outside 2% to 98%.
+  // A largest-bet cap from an older version is not refused: the field is gone, so it is ignored.
   function notOnProvider(o){
     var why = [];
     if (!o || typeof o !== 'object') return why;
@@ -1876,8 +1874,7 @@
     if (badC) why.push(badC === 1 ? 'a condition the provider does not have' : badC + ' conditions the provider does not have');
     if (badSet) why.push('a Set win chance outside 2% to 98%');
     var ch = +(o.chance != null ? o.chance : o.winChance);
-    if (isFinite(ch) && ch > 0 && (ch < E.CHANCE_MIN || ch > E.CHANCE_MAX)) why.push('a ' + ch + '% win chance (The provider allows 2% to 98%)');
-    if (+o.cap > 0 || +o.maxBetCap > 0) why.push('a largest-bet cap (The provider has none)');
+    if (isFinite(ch) && ch > 0 && (ch < E.CHANCE_MIN || ch > E.CHANCE_MAX)) why.push('a ' + ch + '% win chance (the provider allows 2% to 98%)');
     if (Array.isArray(o.conditions) && o.conditions.length > E.IMPORT.maxConditions) why.push('more than ' + E.IMPORT.maxConditions + ' conditions');
     return why;
   }
@@ -1936,7 +1933,7 @@
       sizing: { mode: mode, val: Math.max(0, num(sz.val)), spMult: Math.max(0, num(sz.spMult)),
                 slPct: Math.max(0, num(sz.slPct)), rebase: !!sz.rebase },
       base: Math.max(0, num(o.base)), sp: Math.max(0, num(o.sp)), sl: Math.max(0, num(o.sl)),
-      maxb: Math.max(0, Math.floor(num(o.maxb))), cap: Math.max(0, num(o.cap)), anyWin: !!o.anyWin };
+      maxb: Math.max(0, Math.floor(num(o.maxb))), anyWin: !!o.anyWin };
   }
   function builtinStrategy(name){
     var p = E.PRESETS[name]; if (!p) return null;
@@ -1952,8 +1949,7 @@
       conditions: cleanConds(conds), refBal: bal > 0 ? bal : 1, refBase: base > 0 ? base : 1,
       sizing: { mode: $('sizeMode').value, val: +$('sizeVal').value||0, spMult: +$('spMult').value||0,
                 slPct: +$('slPct').value||0, rebase: $('rebase').checked },
-      base: base, sp: +$('sp').value||0, sl: +$('sl').value||0, maxb: +$('maxb').value||0,
-      cap: +$('cap').value||0, anyWin: $('anyWin').checked };
+      base: base, sp: +$('sp').value||0, sl: +$('sl').value||0, maxb: +$('maxb').value||0, anyWin: $('anyWin').checked };
   }
   function visibleBuiltins(){ return Object.keys(E.PRESETS).filter(function(n){ return STRATS.hidden.indexOf(n) < 0; }); }
   function stratFromKey(key){
@@ -2004,7 +2000,6 @@
       var fixed = (p.mode || 'fixed') === 'fixed';
       if (fixed && st.base > 0) $('base').value = r8s(st.base);
       $('maxb').value = st.maxb || 0; $('anyWin').checked = !!st.anyWin;
-      $('cap').value = r8s(st.cap || 0);
       if (fixed) { spRel = null; slRel = null; if (!(p.spMult > 0)) $('sp').value = r8s(st.sp); if (!(p.slPct > 0)) $('sl').value = r8s(st.sl); }
       else { spRel = st.sp / st.refBal; slRel = st.sl / st.refBal; }
     }
@@ -2102,7 +2097,7 @@
     var saved = { id: replaceId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), name: st.name,
       chance: st.chance, dir: st.dir, conditions: st.conditions, refBal: st.balance, refBase: st.base,
       sizing: { mode: 'fixed', val: 0, spMult: 0, slPct: 0, rebase: false },
-      base: st.base, sp: st.stopProfit, sl: st.stopLoss, maxb: st.maxBets, cap: 0, anyWin: st.stopOnAnyWin };
+      base: st.base, sp: st.stopProfit, sl: st.stopLoss, maxb: st.maxBets, anyWin: st.stopOnAnyWin };
     if (notOnProvider(saved).length) { aiErrors(['This strategy uses ' + notOnProvider(saved).join(' and ') + '.']); return; }
     saved = normStrategy(saved);
     if (!saved) { aiErrors(['The strategy could not be read.']); return; }
@@ -2179,7 +2174,7 @@
   ['sizeMode','sizeVal','spMult','slPct'].forEach(function(id){
     $(id).oninput = $(id).onchange = function(){ applySizing(); if (S && S.bets === 0) newSession(); };
   });
-  ['base','bal','chance','sp','sl','maxb','cap','dir','anyWin'].forEach(function(id){
+  ['base','bal','chance','sp','sl','maxb','dir','anyWin'].forEach(function(id){
     $(id).onchange = function(){
       if (id === 'bal') setStart(+this.value||0);
       var B = +$('bal').value||0;
@@ -2278,7 +2273,7 @@
                 baseBet: +$('base').value, stopProfitMultiple: +$('spMult').value,
                 stopLossPercentOfBalance: +$('slPct').value, rebase: $('rebase').checked },
       stopProfit: +$('sp').value, stopLoss: +$('sl').value,
-      numberOfGames: +$('maxb').value, maxBetCap: +$('cap').value,
+      numberOfGames: +$('maxb').value,
       conditions: conds.filter(function(c){ return c.enabled !== false; })
     }, null, 2);
   };
@@ -2322,7 +2317,6 @@
       $('rebase').checked = !!o.sizing.rebase;
     }
     if (o.numberOfGames != null) $('maxb').value = +o.numberOfGames||0;
-    if (o.maxBetCap != null) $('cap').value = +o.maxBetCap||0;
     conds = clean; $('preset').value = ''; $('stratDel').disabled = true;
     markCondScale();
     drawConds(); applySizing(); refresh();
@@ -2370,7 +2364,7 @@
     $('chance').value = ch0; $('chSlider').value = Math.round(ch0 * 100); $('dir').value = SET.launchDir === 'over' ? 'over' : 'under';
     $('sizeMode').value = 'fixed'; $('sizeVal').value = '0';
     $('spMult').value = '0'; $('slPct').value = '0'; $('rebase').checked = false;
-    $('sp').value = '0'; $('sl').value = '0'; $('maxb').value = '0'; $('cap').value = '0';
+    $('sp').value = '0'; $('sl').value = '0'; $('maxb').value = '0';
     $('anyWin').checked = false;
     spRel = null; slRel = null; condBal = null; condBase = null;
     $('bal').value = keepBal;
@@ -2499,7 +2493,6 @@
     else base = (!st.builtin && st.base > 0 && (fixedBase === null || fixedBase === undefined)) ? st.base : (+fixedBase || 0);
     var list = JSON.parse(JSON.stringify(st.conditions || []));
     if (st.builtin) list.forEach(function(c){ if (c.trigger === 'betAbove' && c.value === 0) c.value = +(base * 8).toFixed(8); });
-    var cap = st.builtin ? 0 : (+st.cap || 0);
     if (mode !== 'fixed' && bal > 0 && base > 0) {
       list.forEach(function(c){
         var k = snapKind(c);
@@ -2507,18 +2500,17 @@
           c.value = +(rv * (k.value === 'bal' ? bal : base)).toFixed(8); }
         if (k.amount) c.amount = +(((+c.amount||0) / (st.refBase || 1)) * base).toFixed(8);
       });
-      if (cap && Math.abs(base / st.refBase - 1) > 1e-12) cap = +r8s(cap * (base / st.refBase));
     }
     var sp = 0, sl = 0;
     if (sz.spMult > 0) sp = +r8s(base * sz.spMult);
     else if (spOv !== null && spOv !== undefined && spOv !== '') sp = Math.max(0, +spOv || 0);
     else if (!st.builtin && st.sp > 0) sp = mode !== 'fixed' ? +r8s((st.sp / st.refBal) * bal) : st.sp;
-    if (sz.slPct > 0) sl = safeStopFor(list, base, cap, bal, st.chance != null ? st.chance : +$('chance').value, st.dir || $('dir').value, bal * sz.slPct / 100).stop;
+    if (sz.slPct > 0) sl = safeStopFor(list, base, bal, st.chance != null ? st.chance : +$('chance').value, st.dir || $('dir').value, bal * sz.slPct / 100).stop;
     else if (slOv !== null && slOv !== undefined && slOv !== '') sl = Math.max(0, +slOv || 0);
     else if (!st.builtin && st.sl > 0) sl = mode !== 'fixed' ? +r8s((st.sl / st.refBal) * bal) : st.sl;
     return { mode: mode, rebase: sz.rebase !== undefined ? !!sz.rebase : !!sz.spMult,
       cfg: { base: base || 0.00000001, chance: st.chance || E.clampChance(+$('chance').value||33), dir: st.dir || $('dir').value || 'under', balance: bal, conditions: list,
-             stopProfit: sp, stopLoss: sl, maxBets: st.builtin ? 0 : (+st.maxb || 0), maxBetCap: cap,
+             stopProfit: sp, stopLoss: sl, maxBets: st.builtin ? 0 : (+st.maxb || 0),
              stopOnAnyWin: !st.builtin && !!st.anyWin } };
   }
 
@@ -2798,7 +2790,7 @@
     ],
     play: [
       ['launch', 'When the Lab opens', 'sel', [['zero', 'Start with everything at 0'], ['last', 'Bring back my last setup']]],
-      ['launchChance', 'Win chance after opening or Clear all (2 to 98, as on the provider)', 'num', [2, 98, 0.01]],
+      ['launchChance', 'Win chance after opening or Clear all (2 to 98, as the provider allows)', 'num', [2, 98, 0.01]],
       ['launchDir', 'Direction after opening or Clear all', 'sel', [['under', 'Roll Under'], ['over', 'Roll Over']]],
       ['speed', 'Autoplay speed (ms per bet)', 'num', [0, 5000, 10]],
       ['burst', 'Bets per tick', 'num', [1, 1000, 1]],

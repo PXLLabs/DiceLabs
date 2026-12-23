@@ -53,7 +53,7 @@ ok(ex.every(t => E.parseImport('Here it is:\n```json\n' + t + '```\nEnjoy.').ok)
 // behaviour: drive the engine's own settle() with chosen wins and losses
 function run(st, seq) {
   const cfg = { base: st.base, chance: st.chance, dir: st.dir, balance: st.balance, conditions: st.conditions,
-    stopProfit: st.stopProfit, stopLoss: st.stopLoss, maxBets: st.maxBets, maxBetCap: 0, stopOnAnyWin: st.stopOnAnyWin };
+    stopProfit: st.stopProfit, stopLoss: st.stopLoss, maxBets: st.maxBets, stopOnAnyWin: st.stopOnAnyWin };
   const s = E.newSession(cfg), bets = [];
   for (const w of seq) { if (s.stopped) break; bets.push(s.bet); E.settle(s, w === 'W', null); }
   return { s, bets };

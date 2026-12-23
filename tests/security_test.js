@@ -99,7 +99,7 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
   // strategy in plain Node (jsdom runs page code far slower than a browser, so it is not timed here)
   { const Ev=require(path.join(dir,'engine.js')), B=5000, lst=[ext.conditions.length, ext.conditions.length, 2, 3, 3, 2];
     const load=lst.reduce((t,n)=>t+2+n,0), N=Math.floor(4e7/(B*load));
-    const cc={base:1e-8,chance:98,dir:'under',balance:1e12,conditions:r.strategy.conditions,stopProfit:0,stopLoss:0,maxBets:B,maxBetCap:0,stopOnAnyWin:false};
+    const cc={base:1e-8,chance:98,dir:'under',balance:1e12,conditions:r.strategy.conditions,stopProfit:0,stopLoss:0,maxBets:B,stopOnAnyWin:false};
     const t1=Date.now(); Ev.simulate(cc,N,B,7); Ev.simulate(cc,N,B,8); const lt=Date.now()-t1;
     console.log('     Strategy lab at its largest settings runs '+N+' sessions; the extreme strategy twice took '+lt+' ms in Node');
     ok(lt<8000,'the Strategy lab budget keeps the heaviest run to seconds ('+lt+' ms)'); }
@@ -124,7 +124,7 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
     ok(S2.theme==='slate' && S2.decimals==='auto' && S2.burst===1000 && w.__errs.length===0,'a restored backup is checked against the allowed choices and ranges ('+[S2.theme,S2.decimals,S2.burst].join(', ')+')');
     $('burst').value='1000000000'; $('burst').onchange(); ok(+$('burst').value===1000,'bets per tick is limited to 1,000');
     // the builder's Confirm by simulation, on a strategy that never ends (the bet drops to 0)
-    const Bd=w.DiceBuilder, cfg={base:1,chance:49.5,dir:'under',balance:100,conditions:[{trigger:'every',n:1,on:'bets',action:'decreaseBet',value:100,enabled:true}],stopProfit:0,stopLoss:0,maxBets:0,maxBetCap:0,stopOnAnyWin:false};
+    const Bd=w.DiceBuilder, cfg={base:1,chance:49.5,dir:'under',balance:100,conditions:[{trigger:'every',n:1,on:'bets',action:'decreaseBet',value:100,enabled:true}],stopProfit:0,stopLoss:0,maxBets:0,stopOnAnyWin:false};
     const job=Bd.confirmJob(cfg,{balance:100,targetPct:10,stopPct:20},50000,[101,202],{sessionCap:2000,betBudget:20000});
     let t1=Date.now(), st, n=0; do { st=job.step(50); n++; } while(!st.done && n<1000);
     ok(st.done && st.outOfBudget && st.results[0].unfinished>0 && Date.now()-t1<5000,'Confirm by simulation stops on a strategy that never ends and runs in small steps ('+n+' steps, '+(Date.now()-t1)+' ms)');

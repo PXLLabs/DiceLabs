@@ -42,7 +42,7 @@ const want = {
   'Paroli': ['On Every 1 Wins > Increase bet amount 100.00%', 'On Streak greater than 3 Wins > Reset bet amount', 'On Every 1 Losses > Reset bet amount'],
   "D'Alembert": ['On Every 1 Wins > Add to bet amount 0.00000001', 'On Every 1 Losses > Subtract from bet amount 0.00000001']
 };
-Object.keys(want).forEach(n => ok(same(E.PRESETS[n].conditions.map(c => E.condText(c).text), want[n]), n + ' reads as on the provider'));
+Object.keys(want).forEach(n => ok(same(E.PRESETS[n].conditions.map(c => E.condText(c).text), want[n]), n + ' reads as the provider shows it'));
 ok(E.condText({ trigger: 'balanceGte', value: 1, action: 'setBet', amount: 0.5 }).text === 'On Balance Greater than or equal to 1.00000000 > Set bet amount 0.50000000', 'a Profit Condition reads On Balance Greater than or equal to ...');
 ok(E.condText({ trigger: 'profitBelow', value: -5, action: 'stop' }).text === 'On Loss Greater than 5.00000000 > Stop autobet', 'a negative Profit amount is shown as the same Loss condition');
 
@@ -55,7 +55,10 @@ ok(labels(E.MENUS.action).every(a => guide.indexOf('| ' + a + ' ') > 0) && /On E
 // ---- 3 and 4. the page ----
 const dom = new JSDOM(html.replace('<script src="engine.js"></script>', '<script>' + eng + '</script>'), {
   url: 'https://example.test/DiceLabs/', runScripts: 'dangerously', pretendToBeVisual: true,
-  beforeParse(w) { w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; Object.defineProperty(w, 'crypto', { value: crypto.webcrypto }); } });
+  beforeParse(w) { w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; Object.defineProperty(w, 'crypto', { value: crypto.webcrypto });
+    // a strategy saved by an older version that still holds a largest-bet cap
+    w.localStorage.setItem('diceLab.strategies.v1', JSON.stringify({ user: [{ name: 'Old capped', chance: 49.5, dir: 'under', base: 1, cap: 5, refBal: 100, refBase: 1,
+      sizing: { mode: 'fixed' }, conditions: [{ trigger: 'every', n: 1, on: 'losses', action: 'increaseBet', value: 100 }] }], hidden: [] })); } });
 const w = dom.window, D = w.document, $ = id => D.getElementById(id);
 const errs = []; w.addEventListener('error', e => errs.push(e.message));
 const set = (el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -151,6 +154,15 @@ setTimeout(async () => {
   tips[4].click(); ok(tips[4].classList.contains('open'), 'tapping a heading opens its description');
   D.body.click(); ok(!tips[4].classList.contains('open'), 'tapping elsewhere closes it');
   ok(!/heavy-tailed|ladder/i.test(visible()), 'no "heavy-tailed" or "ladder" wording on the page');
+  // the largest-bet cap is gone; anything that still holds one opens and the cap is ignored
+  ok(!$('cap') && !/max bet cap/i.test(visible()), 'there is no Max bet cap field');
+  ok([...$('preset').options].some(o => o.textContent.trim() === 'Old capped'), 'a saved strategy that holds a cap still opens');
+  const capS = E.newSession({ base: 1, chance: 0.495, dir: 'under', balance: 1e6, conditions: [{ trigger: 'every', n: 1, on: 'losses', action: 'increaseBet', value: 100, enabled: true }], stopProfit: 0, stopLoss: 0, maxBets: 0, maxBetCap: 5 });
+  for (let i = 0; i < 4; i++) E.settle(capS, false, null);
+  ok(capS.bet === 16, 'the engine ignores a cap value it is given (bet after 4 losses is ' + capS.bet + ')');
+  $('expOut').value = JSON.stringify({ winChance: 49.5, direction: 'under', sizing: { mode: 'fixed', baseBet: 1 }, maxBetCap: 5, conditions: [{ trigger: 'every', n: 1, on: 'losses', action: 'increaseBet', value: 100 }] });
+  $('expImport').click();
+  ok(!/bad/.test($('impMsg').className), 'an exported strategy that holds a cap still imports (' + $('impMsg').textContent.slice(0, 80) + ')');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(`\n${pass} passed, ${failN} failed`);
   process.exit(failN ? 1 : 0);

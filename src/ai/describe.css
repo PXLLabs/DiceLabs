@@ -1,0 +1,17 @@
+  /* describe-css-start */
+  .ds-in{display:grid;gap:8px}
+  .ds-in textarea{font-family:inherit;font-size:14px;line-height:1.5;min-height:92px;resize:vertical}
+  .ds-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ds-row .ds-sp{flex:1}
+  .ds-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:8px 0}
+  .ds-bar i{display:block;height:100%;width:0;background:var(--accent)}
+  .ds-ex{display:flex;flex-wrap:wrap;gap:6px}
+  .ds-ex button{font-size:12px;padding:5px 9px;text-align:left}
+  .ds-out dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:8px 0;font-size:13px}
+  .ds-out dt{color:var(--dim)} .ds-out dd{margin:0;overflow-wrap:anywhere}
+  .ds-out ol{margin:6px 0 10px;padding-left:22px;font-size:13px;line-height:1.6}
+  .ds-out ul{margin:4px 0;padding-left:20px}
+  .ds-safe{margin-top:8px;font-size:13px} .ds-safe summary{cursor:pointer;color:var(--dim)} .ds-safe p{margin:6px 0} .ds-safe a{margin-right:14px;color:var(--accent)}
+  .ds-safe code{display:block;font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;user-select:all}
+  .ds-hide{display:none!important}
+  /* describe-css-end */

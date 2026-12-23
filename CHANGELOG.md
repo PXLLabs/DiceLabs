@@ -2,6 +2,21 @@
 
 All notable changes to DiceLabs. Dates are UTC.
 
+## 1.6.0 (web page) - 2026-12-23
+
+### Added
+- Describe a strategy, an optional and experimental tab. Type a strategy in plain words and a small AI model
+  on your own device writes the settings and conditions. DiceLabs checks every line and rolls the results.
+- The model (48 MB) is only downloaded when you press the button, from this same site. It is kept in your
+  browser until you remove it, and its SHA-256 is shown so you can check the file.
+
+### Security
+- The page may now make one request, for that one file from its own site. Everything else stays blocked.
+- A model file that does not match the SHA-256 is refused.
+
+### Tests
+- New: tests/describe_test.js. tests/security_test.js allows only this one request.
+
 ## 1.5.0 (web page) - 2026-12-23
 
 ### Added

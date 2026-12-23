@@ -9,12 +9,13 @@ let html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const inl=f=>'<script>'+fs.readFileSync(path.join(dir,f),'utf8').replace(/<\/script/gi,'<\\/script')+'</script>';
 html=html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'')
   .replace('<script src="engine.js"></script>',()=>inl('engine.js'));
+for (const f of ['nl-core.js','model-info.js','describe.js']) html=html.replace('<script src="'+f+'"></script>',()=>inl(f));
 if (fs.existsSync(path.join(dir,'lab.js'))) html=html.replace('<script src="lab.js"></script>',()=>inl('lab.js'));
 const P=n=>'<b class="xss" id="xss'+n+'">x</b><img src=x onerror="window.__pwn='+n+'">"\'><svg onload=1>';
 let pass=0,fail=0; const ok=(c,m)=>{ if(c)pass++; else fail++; console.log((c?'ok   ':'FAIL ')+m); };
 function load(seed){
   const dom=new JSDOM(html,{url:'https://example.test/DiceLabs/',runScripts:'dangerously',pretendToBeVisual:true,
-    beforeParse(w){ w.Element.prototype.scrollIntoView=function(){}; w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder; Object.defineProperty(w,'crypto',{value:crypto.webcrypto});
+    beforeParse(w){ w.fetch=u=>Promise.reject(new Error('unexpected request to '+u)); w.Element.prototype.scrollIntoView=function(){}; w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder; Object.defineProperty(w,'crypto',{value:crypto.webcrypto});
       w.alert=()=>{w.__pwn='alert'}; w.navigator.clipboard={writeText:()=>Promise.resolve()};
       if(seed) for(const k in seed) w.localStorage.setItem(k, typeof seed[k]==='string'?seed[k]:JSON.stringify(seed[k])); }});
   const w=dom.window; w.__errs=[]; w.addEventListener('error',e=>w.__errs.push(e.message)); return w;
@@ -29,9 +30,20 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
 (async()=>{
   // 0. static checks: no code that reaches the network, and a strict content security policy
   { const code=['lab.js','engine.js','index.html'].filter(f=>fs.existsSync(path.join(dir,f))).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
-    ok(!/fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|new Worker|https?:\/\/[a-z0-9]/i.test(code),'no network calls or outside web addresses in the page code');
-    const csp=(fs.readFileSync(path.join(dir,'index.html'),'utf8').match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)||[])[1]||'';
-    ok(/default-src 'none'/.test(csp) && /connect-src 'none'/.test(csp) && /script-src 'self'/.test(csp) && !/unsafe-eval/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp),'content security policy blocks connections, inline scripts and eval'); }
+    const NET=/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|new Worker|https?:\/\/[a-z0-9]/i;
+    ok(!NET.test(code),'no network calls or outside web addresses in the page code');
+    // The one exception is the optional Describe tab: one request for one fixed file, a worker made by the page itself,
+    // and one web address that is only a link a visitor can press.
+    const d=fs.readFileSync(path.join(dir,'describe.js'),'utf8'), rest=['nl-core.js','model-info.js'].map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
+    ok(!NET.test(rest),'no network calls or web addresses in the model runner');
+    const left=d.replace('fetch(INFO.file, {','').replace('new Worker(u)','').replace("$('dsReport').href = 'https://www.virustotal.com/gui/file/' + INFO.sha256",'');
+    ok(!NET.test(left),'the Describe tab has one request, one worker and one link, and no other way out');
+    const press=d.slice(d.indexOf("$('dsGet').onclick"),d.indexOf("$('dsFileBtn').onclick"));
+    ok(press.includes('fetch(INFO.file, {') && !/INFO\s*(\.\w+|\[[^\]]*\])\s*=[^=]/.test(d),'the request is only made by the Download button and its address never changes');
+    const info=JSON.parse(rest.match(/var DICE_MODEL_INFO = (\{.*?\});/)[1]), bin=fs.readFileSync(path.join(dir,info.file));
+    ok(/^model\/[\w-]+\.bin$/.test(info.file) && bin.length===info.bytes && crypto.createHash('sha256').update(bin).digest('hex')===info.sha256,'it asks for one file of this site, and that file has the SHA-256 the page checks');
+    const csp=(fs.readFileSync(path.join(dir,'index.html'),'utf8').match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)||[])[1]||'', rule=n=>((csp.match(new RegExp('(?:^|; )'+n+' ([^;]*)'))||[])[1]||'');
+    ok(rule('default-src')==="'none'" && rule('connect-src')==="'self'" && rule('worker-src')==='blob:' && rule('script-src')==="'self' dicelab: 'wasm-unsafe-eval'" && !/https?:|\*/.test(csp),'content security policy blocks other sites, inline scripts and eval'); }
   // 1. hostile saved strategies and settings already in storage
   const strat={ id:P(1).slice(0,30), name:P(2), chance:'49.5"><b class=xss>', dir:'under"><b class=xss>',
     conditions:[{trigger:'every',n:'1"><b class=xss>',on:'losses',action:'increaseBet',value:'100<b class=xss>'}] };

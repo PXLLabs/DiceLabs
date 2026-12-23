@@ -28,8 +28,8 @@ Open it
 -------
 
 Go to https://pxllabs.github.io/DiceLabs/
-Nothing is installed and nothing is sent anywhere; the page runs in your
-browser only.
+Nothing is installed and nothing you do is sent anywhere; the page runs in
+your browser only.
 
 
 Built-in strategies
@@ -82,6 +82,23 @@ range or not available at the provider is refused with a list of reasons you
 can paste back to the model. Nothing is saved until you confirm.
 
 
+Describe a strategy (optional, experimental)
+--------------------------------------------
+
+The Describe a strategy tab has a small AI model that runs on your own
+device. Nothing is downloaded until you press Download the model (48 MB,
+once, from this same site). It is then kept in your browser until you
+press Remove. What you type stays on your device.
+
+The model only picks settings and conditions. DiceLabs checks each one
+and rolls every result with its own engine. In testing it got about 2 in
+3 new requests right first time, so check every line before you use it.
+
+DiceLabs only runs a model file with the SHA-256 shown in the tab, which
+is also in src/ai/model.json. You can save the file and check it yourself.
+What the model is made from, and its license: docs/model/NOTICE.txt.
+
+
 Where your strategies are kept
 ------------------------------
 
@@ -129,9 +146,10 @@ session. Turning the switch off deletes it.
 Privacy and security
 --------------------
 
-  - The page makes no network requests and loads nothing from other
-    sites. Its content security policy blocks connections, inline
-    scripts and eval.
+  - The page loads nothing from other sites, and its content security
+    policy blocks connections to them, inline scripts and eval. It makes
+    one request only if you ask for the optional AI model: that file,
+    from this same site.
   - Imported strategies and backups are checked field by field and
     shown as plain text, with limits on size so a bad file cannot hang
     the page.
@@ -143,6 +161,8 @@ What is in this repository
 --------------------------
 
   src/          the page: index.html, engine.js and llms.txt (edit these)
+  src/ai/       the optional Describe a strategy tab and its model runner
+  tools/        builds docs/ from src/
   docs/         the same page, packaged for GitHub Pages (generated)
   macos/        Mac app source (Swift/AppKit) and the page packaging tools
   windows/      Windows app source (C#/.NET 8, WebView2)
@@ -158,11 +178,11 @@ Building from source
 --------------------
 
   Page:     after editing src/, run
-              node macos/tools/package_web.js . --web-only
-            then copy macos/build-web/* and src/llms.txt into docs/
+              node tools/build_docs.js
   Tests:    NODE_PATH=<folder with jsdom>/node_modules
               node tests/web_smoke_test.js
               node tests/security_test.js docs
+              node tests/describe_test.js (needs fake-indexeddb too)
               node tests/guide_test.js
               node tests/provider_conditions_test.js
               node tests/first_nonce_test.js

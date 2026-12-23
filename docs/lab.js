@@ -3077,6 +3077,8 @@
     b.onclick = function(){ aiShow(false); $('aiText').value = ''; openSettings('data'); $('bkBox').value = text; $('bkMsg').className = 'banner show info'; $('bkMsg').textContent = 'Your backup is in the box. Press Load from the box to replace your saved strategies and settings with it.'; };
     bar.appendChild(b); pv.appendChild(bar);
   }
+  // the Describe tab may read the current setup and add a checked strategy, nothing else
+  DiceDescribe.init({ current: function(){ return { chance: +$('chance').value, balance: +$('bal').value, base: +$('base').value }; }, freeName: aiUniqueName, add: function(st){ aiAdd(st, null); } });
   $('stratImport').onclick = function(){ aiShow(!$('aiPanel').classList.contains('show')); };
   $('aiCancel').onclick = function(){ aiShow(false); };
   $('aiText').oninput = function(){ aiPending = null; $('aiPreview').textContent = ''; $('aiMsg').className = 'banner'; };
@@ -3149,7 +3151,7 @@
     b.onclick = function(){
       [].forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.remove('on'); });
       b.classList.add('on');
-      ['hist','lab','verify','real','export','build'].forEach(function(t){ $('tab-'+t).style.display = b.dataset.tab===t ? '' : 'none'; });
+      ['hist','lab','verify','real','export','build','describe'].forEach(function(t){ $('tab-'+t).style.display = b.dataset.tab===t ? '' : 'none'; });
       if (b.dataset.tab === 'hist') drawHist();
     };
   });

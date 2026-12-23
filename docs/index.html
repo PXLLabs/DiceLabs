@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' dicelab:; style-src 'self' dicelab: 'unsafe-inline'; img-src 'self' dicelab: data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' dicelab: 'wasm-unsafe-eval'; style-src 'self' dicelab: 'unsafe-inline'; img-src 'self' dicelab: data:; font-src 'none'; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DiceLabs</title>
 <style>
@@ -320,6 +320,23 @@
   .bld .err{color:var(--lose);font-size:12px;white-space:pre-line;margin:4px 0}
   .bld .good{color:var(--win)}
   /* builder-css-end */
+  /* describe-css-start */
+  .ds-in{display:grid;gap:8px}
+  .ds-in textarea{font-family:inherit;font-size:14px;line-height:1.5;min-height:92px;resize:vertical}
+  .ds-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ds-row .ds-sp{flex:1}
+  .ds-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:8px 0}
+  .ds-bar i{display:block;height:100%;width:0;background:var(--accent)}
+  .ds-ex{display:flex;flex-wrap:wrap;gap:6px}
+  .ds-ex button{font-size:12px;padding:5px 9px;text-align:left}
+  .ds-out dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:8px 0;font-size:13px}
+  .ds-out dt{color:var(--dim)} .ds-out dd{margin:0;overflow-wrap:anywhere}
+  .ds-out ol{margin:6px 0 10px;padding-left:22px;font-size:13px;line-height:1.6}
+  .ds-out ul{margin:4px 0;padding-left:20px}
+  .ds-safe{margin-top:8px;font-size:13px} .ds-safe summary{cursor:pointer;color:var(--dim)} .ds-safe p{margin:6px 0} .ds-safe a{margin-right:14px;color:var(--accent)}
+  .ds-safe code{display:block;font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;user-select:all}
+  .ds-hide{display:none!important}
+  /* describe-css-end */
 </style>
 </head>
 <body>
@@ -519,6 +536,7 @@
           <button data-tab="real">Check against a real bet</button>
           <button data-tab="export">Export strategy</button>
           <button data-tab="build">Strategy builder</button>
+          <button data-tab="describe">Describe a strategy</button>
         </div>
 
         <div id="tab-hist">
@@ -588,6 +606,35 @@
           <textarea id="expOut" rows="18" style="font-size:11.5px;line-height:1.55;padding:9px"></textarea>
         </div>
 
+        <div id="tab-describe" style="display:none">
+          <div class="ds-in">
+            <p class="hint" style="margin:0"><b>Optional and experimental.</b> Type a strategy in plain words and a small AI model on this device writes the settings. In testing it got about 2 in 3 new requests right first time, so check every line. The rest of DiceLabs works without it.</p>
+            <div id="dsModel">
+              <div class="banner show info" id="dsModelMsg" role="status">Checking for the model on this device&hellip;</div>
+              <div class="ds-bar ds-hide" id="dsBarBox"><i id="dsBar"></i></div>
+              <div class="ds-row">
+                <button type="button" class="primary ds-hide" id="dsGet">Download the model</button>
+                <button type="button" class="ds-hide" id="dsFileBtn">Use a model file from this computer</button>
+                <button type="button" class="danger ds-hide" id="dsRemove">Remove the model from this device</button>
+                <input type="file" id="dsFile" accept=".bin" class="ds-hide" aria-label="Model file">
+              </div>
+              <details class="ds-safe"><summary>Check the model file yourself</summary>
+                <p class="hint">DiceLabs only runs a file with exactly this SHA-256 fingerprint:</p>
+                <code id="dsHash"></code>
+                <p class="hint"><a id="dsReport" class="ds-hide" target="_blank" rel="noopener noreferrer">See the VirusTotal report for this exact file</a> <a id="dsSave" download="dicelabs-model.bin">Save the model file</a></p>
+              </details>
+            </div>
+            <label for="dsText">Describe your strategy in plain words</label>
+            <textarea id="dsText" maxlength="600" spellcheck="true" autocomplete="off" placeholder="Bet 1 with a balance of 200 at a 49.5% win chance. Double after every loss, go back to the base bet after a win, and stop if I am down 50."></textarea>
+            <div class="ds-row">
+              <button type="button" class="primary" id="dsWrite" disabled>Write the strategy</button>
+              <span class="hint" style="margin:0" id="dsState" role="status"></span>
+            </div>
+            <div class="ds-ex" id="dsEx" aria-label="Examples to try"></div>
+            <div class="ds-out" id="dsOut" aria-live="polite"></div>
+            <p class="hint">What you type stays on this device. The model only picks settings and conditions that dice autobets have. DiceLabs then checks every line, and all results come from the DiceLabs engine, not from the model.</p>
+          </div>
+        </div>
         <div id="tab-build" style="display:none">
           <div id="builderRoot"></div>
         </div><!-- tab-build -->        <div id="tab-verify" style="display:none">
@@ -737,6 +784,9 @@
 </div>
 
 <script src="engine.js"></script>
+<script src="nl-core.js"></script>
+<script src="model-info.js"></script>
+<script src="describe.js"></script>
 <script src="lab.js"></script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+        <div id="tab-describe" style="display:none">
+          <div class="ds-in">
+            <p class="hint" style="margin:0"><b>Optional and experimental.</b> Type a strategy in plain words and a small AI model on this device writes the settings. In testing it got about 2 in 3 new requests right first time, so check every line. The rest of DiceLabs works without it.</p>
+            <div id="dsModel">
+              <div class="banner show info" id="dsModelMsg" role="status">Checking for the model on this device&hellip;</div>
+              <div class="ds-bar ds-hide" id="dsBarBox"><i id="dsBar"></i></div>
+              <div class="ds-row">
+                <button type="button" class="primary ds-hide" id="dsGet">Download the model</button>
+                <button type="button" class="ds-hide" id="dsFileBtn">Use a model file from this computer</button>
+                <button type="button" class="danger ds-hide" id="dsRemove">Remove the model from this device</button>
+                <input type="file" id="dsFile" accept=".bin" class="ds-hide" aria-label="Model file">
+              </div>
+              <details class="ds-safe"><summary>Check the model file yourself</summary>
+                <p class="hint">DiceLabs only runs a file with exactly this SHA-256 fingerprint:</p>
+                <code id="dsHash"></code>
+                <p class="hint"><a id="dsReport" class="ds-hide" target="_blank" rel="noopener noreferrer">See the VirusTotal report for this exact file</a> <a id="dsSave" download="dicelabs-model.bin">Save the model file</a></p>
+              </details>
+            </div>
+            <label for="dsText">Describe your strategy in plain words</label>
+            <textarea id="dsText" maxlength="600" spellcheck="true" autocomplete="off" placeholder="Bet 1 with a balance of 200 at a 49.5% win chance. Double after every loss, go back to the base bet after a win, and stop if I am down 50."></textarea>
+            <div class="ds-row">
+              <button type="button" class="primary" id="dsWrite" disabled>Write the strategy</button>
+              <span class="hint" style="margin:0" id="dsState" role="status"></span>
+            </div>
+            <div class="ds-ex" id="dsEx" aria-label="Examples to try"></div>
+            <div class="ds-out" id="dsOut" aria-live="polite"></div>
+            <p class="hint">What you type stays on this device. The model only picks settings and conditions that dice autobets have. DiceLabs then checks every line, and all results come from the DiceLabs engine, not from the model.</p>
+          </div>
+        </div>

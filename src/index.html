@@ -940,8 +940,8 @@
   function drawPairs(){
     if (!pairs.length) return;
     $('pairLog').innerHTML = pairs.slice().reverse().map(function(p){
-      return '<div style="margin-bottom:7px">#' + p.n + ' &middot; client <code>' + p.client + '</code> &middot; ' + p.bets + ' bets<br>' +
-        'revealed <code>' + p.seed + '</code><br>' +
+      return '<div style="margin-bottom:7px">#' + p.n + ' &middot; client <code>' + esc(p.client) + '</code> &middot; ' + p.bets + ' bets<br>' +
+        'revealed <code>' + esc(p.seed) + '</code><br>' +
         (p.ok ? '<span class="w">\u2713 SHA-256 of the revealed seed matches the hash you were shown</span>'
               : '<span class="l">\u2717 MISMATCH: the revealed seed is not the one the casino committed to. These rolls were tampered with.</span>') +
         '</div>';
@@ -1676,7 +1676,7 @@
   }
   function drawCmpPairs(){
     $('cmpPairLog').innerHTML = cmpPairs.length ? cmpPairs.map(function(p){
-      return '<div style="margin-bottom:7px">' + esc(p.label) + ' &middot; client <code>' + esc(p.client) + '</code><br>revealed <code>' + p.seed + '</code><br>' +
+      return '<div style="margin-bottom:7px">' + esc(p.label) + ' &middot; client <code>' + esc(p.client) + '</code><br>revealed <code>' + esc(p.seed) + '</code><br>' +
         (p.ok ? '<span class="w">\u2713 SHA-256 of the revealed seed matches the hash you were shown</span>' : '<span class="l">\u2717 MISMATCH with the committed hash</span>') +
         ' &middot; <span class="' + (p.good === p.n ? 'w' : 'l') + '">' + p.good + ' of ' + p.n + ' rolls reproduced</span>' + (p.n >= 2000 ? ' (last 2,000 per row)' : '') + '</div>';
     }).join('') : 'None yet.';
